@@ -375,7 +375,7 @@ int CGXDLMSPushSetup::GetDataType(int index, DLMS_DATA_TYPE& type)
                     type = DLMS_DATA_TYPE_DATETIME;
                 }
             }
-            else
+            else if (index < 8 || index > 10)
             {
                 return DLMS_ERROR_CODE_INVALID_PARAMETER;
             }
@@ -525,6 +525,13 @@ int CGXDLMSPushSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& 
     }
     if (e.GetIndex() == 8)
     {
+        if (m_PortReference == NULL)
+        {
+            unsigned char empty[6] = {0};
+            tmp = CGXDLMSVariant(empty, sizeof(empty), DLMS_DATA_TYPE_OCTET_STRING);
+            e.SetValue(tmp);
+            return DLMS_ERROR_CODE_OK;
+        }
         if ((ret = GetLogicalName(m_PortReference, tmp)) != 0)
         {
             return ret;

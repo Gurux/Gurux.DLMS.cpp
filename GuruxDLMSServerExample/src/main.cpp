@@ -58,6 +58,207 @@
 #include "../../development/include/GXDLMSAssociationLogicalName.h"
 #include "../../development/include/GXDLMSAssociationShortName.h"
 
+#define DLMS_USE_AES_HARDWARE_SECURITY_MODULE
+//MIKKO
+
+#ifdef DLMS_USE_AES_HARDWARE_SECURITY_MODULE
+#include "../../development/include/GXCryptoKeyParameter.h"
+#ifdef _WIN32
+#include <openssl/applink.c>
+#endif
+#include <openssl/evp.h>
+/**
+* External Hardware Security Module is used to encrypt the data.
+*/
+int OnCrypto(CGXCryptoKeyParameter& args)
+{
+    const EVP_CIPHER* cipher = NULL;
+    EVP_CIPHER_CTX* ctx = EVP_CIPHER_CTX_new();
+    if (args.GetSecuritySuite() != DLMS_SECURITY_SUITE_V2)
+    {
+        cipher = EVP_aes_128_gcm();
+    }
+    else
+    {
+        cipher = EVP_aes_256_gcm();
+    }
+    CGXByteBuffer iv;
+    iv.Set(args.GetSystemTitle().GetData(), args.GetSystemTitle().GetSize());
+    iv.SetUInt32(args.GetInvocationCounter());
+    if (!ctx)
+    {
+        return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+    }
+    byte* ct = NULL;
+    int len = 0;
+    CGXByteBuffer data;
+    unsigned char tag[12];
+    unsigned char expected_tag[12];
+    if (args.GetOperation() == DLMS_EHS_OPERATION_GMAC_DECRYPT && args.GetSecurity() != DLMS_SECURITY_ENCRYPTION)
+    {
+        // Get tag.
+        unsigned long size = (int)args.GetEncrypted().GetSize();
+        unsigned long pos = args.GetEncrypted().GetPosition();
+        args.GetEncrypted().SetPosition(args.GetEncrypted().GetSize() - 12);
+        args.GetEncrypted().Get(expected_tag, 12);
+        args.GetEncrypted().SetPosition(pos);
+        args.GetEncrypted().SetSize(args.GetEncrypted().GetSize() - 12);
+    }
+    data.SetUInt8(args.GetSecurity() | args.GetSecuritySuite());
+    data.Set(args.GetAuthenticationKey().GetData(), args.GetAuthenticationKey().GetSize());
+    if (args.GetSecurity() == DLMS_SECURITY_AUTHENTICATION)
+    {
+        if (args.GetOperation() == DLMS_EHS_OPERATION_GMAC_ENCRYPT)
+        {
+            data.Set(args.GetPlainText().GetData(), args.GetPlainText().GetSize());
+        }
+        else
+        {
+            data.Set(args.GetEncrypted().GetData(), args.GetEncrypted().GetSize());
+        }
+    }
+    if (args.GetOperation() == DLMS_EHS_OPERATION_GMAC_DECRYPT && args.GetSecurity() == DLMS_SECURITY_AUTHENTICATION_ENCRYPTION)
+    {
+        if (EVP_DecryptInit_ex(ctx, cipher, NULL, NULL, NULL) != 1)
+        {
+            EVP_CIPHER_CTX_free(ctx);
+            return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+        }
+        if (EVP_DecryptInit_ex(ctx, NULL, NULL, args.GetBlockCipherKey().GetData(), iv.GetData()) != 1)
+        {
+            EVP_CIPHER_CTX_free(ctx);
+            return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+        }
+        if (EVP_DecryptUpdate(ctx, NULL, &len, data.GetData(), data.GetSize()) != 1)
+        {
+            EVP_CIPHER_CTX_free(ctx);
+            return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+        }
+        unsigned long size = (int)args.GetEncrypted().GetSize();
+        ct = new byte[size];
+        if (EVP_DecryptUpdate(ctx, ct, &len, args.GetEncrypted().GetData(), (int)size) != 1)
+        {
+            EVP_CIPHER_CTX_free(ctx);
+            return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+        }
+        if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_SET_TAG, (int)12, (void*)expected_tag) != 1)
+        {
+            EVP_CIPHER_CTX_free(ctx);
+            return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+        }
+        if (EVP_DecryptFinal_ex(ctx, ct, &len) != 1)
+        {
+            EVP_CIPHER_CTX_free(ctx);
+            return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+        }
+        EVP_CIPHER_CTX_free(ctx);
+        args.GetPlainText().Set(ct, args.GetEncrypted().GetSize());
+        return DLMS_ERROR_CODE_OK;
+    }
+    if (EVP_EncryptInit_ex(ctx, cipher, NULL, NULL, NULL) != 1)
+    {
+        EVP_CIPHER_CTX_free(ctx);
+        return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+    }
+    if (EVP_EncryptInit_ex(ctx, NULL, NULL, args.GetBlockCipherKey().GetData(), iv.GetData()) != 1)
+    {
+        EVP_CIPHER_CTX_free(ctx);
+        return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+    }
+    if (EVP_EncryptUpdate(ctx, NULL, &len, data.GetData(), data.GetSize()) != 1)
+    {
+        EVP_CIPHER_CTX_free(ctx);
+        return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+    }
+    // Encrypt the data.
+    if (args.GetSecurity() != DLMS_SECURITY_AUTHENTICATION)
+    {
+        if (args.GetOperation() == DLMS_EHS_OPERATION_GMAC_ENCRYPT)
+        {
+            ct = new byte[args.GetPlainText().GetSize()];
+            if (EVP_EncryptUpdate(ctx, ct, &len, args.GetPlainText().GetData(), args.GetPlainText().GetSize()) != 1)
+            {
+                EVP_CIPHER_CTX_free(ctx);
+                return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+            }
+        }
+        else
+        {
+            unsigned long size = (int)args.GetEncrypted().GetSize();
+            ct = new byte[size];
+            if (EVP_EncryptUpdate(ctx, ct, &len, args.GetEncrypted().GetData(), size) != 1)
+            {
+                EVP_CIPHER_CTX_free(ctx);
+                return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+            }
+        }
+    }
+    if (args.GetSecurity() != DLMS_SECURITY_ENCRYPTION)
+    {
+        //Count tag.
+        if (EVP_EncryptFinal_ex(ctx, ct == NULL ? NULL : ct + len, &len) != 1)
+        {
+            EVP_CIPHER_CTX_free(ctx);
+            return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+        }
+        if (EVP_CIPHER_CTX_ctrl(ctx, EVP_CTRL_GCM_GET_TAG, (int)12, tag) != 1)
+        {
+            EVP_CIPHER_CTX_free(ctx);
+            return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+        }
+    }
+    if (args.GetOperation() == DLMS_EHS_OPERATION_GMAC_ENCRYPT)
+    {
+        if (args.GetSecurity() == DLMS_SECURITY_AUTHENTICATION)
+        {
+            args.GetEncrypted().Set(args.GetPlainText().GetData(), args.GetPlainText().GetSize());
+            args.GetEncrypted().Set(tag, 12);
+        }
+        else if (args.GetSecurity() == DLMS_SECURITY_ENCRYPTION)
+        {
+            args.GetEncrypted().Set(ct, args.GetPlainText().GetSize());
+        }
+        else if (args.GetSecurity() == DLMS_SECURITY_AUTHENTICATION_ENCRYPTION)
+        {
+            args.GetEncrypted().Set(ct, args.GetPlainText().GetSize());
+            args.GetEncrypted().Set(tag, 12);
+        }
+    }
+    else
+    {
+        if (args.GetSecurity() == DLMS_SECURITY_AUTHENTICATION)
+        {
+            args.GetPlainText().Set(args.GetEncrypted().GetData(), args.GetEncrypted().GetSize());
+        }
+        else if (args.GetSecurity() == DLMS_SECURITY_ENCRYPTION)
+        {
+            args.GetPlainText().Set(ct, args.GetEncrypted().GetSize());
+        }
+    }
+    if (ct != NULL)
+    {
+        delete[] ct;
+    }
+    if (args.GetOperation() == DLMS_EHS_OPERATION_GMAC_DECRYPT)
+    {
+        // Decrypt the data.
+        if (args.GetSecurity() != DLMS_SECURITY_ENCRYPTION)
+        {
+            if (CRYPTO_memcmp(tag, expected_tag, 12) != 0)
+            {
+                EVP_CIPHER_CTX_free(ctx);
+                args.GetPlainText().Clear();
+                return DLMS_ERROR_CODE_INVALID_TAG;
+            }
+        }
+    }
+    EVP_CIPHER_CTX_free(ctx);
+    return 0;
+}
+
+#endif //DLMS_USE_AES_HARDWARE_SECURITY_MODULE
+
+
 int Start(int port, GX_TRACE_LEVEL trace)
 {
     int ret;

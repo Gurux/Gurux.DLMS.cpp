@@ -495,11 +495,12 @@ int CGXDLMSLNCommandHandler::HandleGetRequest(
 {
     // Return error if connection is not established.
     if (xml == NULL && (settings.GetConnected() & DLMS_CONNECTION_STATE_DLMS) == 0 &&
-        cipheredCommand == DLMS_COMMAND_NONE)
+        (cipheredCommand == DLMS_COMMAND_NONE || settings.GetPreEstablishedSystemTitle().GetSize() == 0))
     {
-        CGXDLMSServer::GenerateConfirmedServiceError(DLMS_CONFIRMED_SERVICE_ERROR_INITIATE_ERROR,
-            DLMS_SERVICE_ERROR_SERVICE, DLMS_SERVICE_UNSUPPORTED,
-            *replyData);
+        if (settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_HDLC || settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_HDLC_WITH_MODE_E || settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC) replyData->Set(LLC_REPLY_BYTES, 3);
+        replyData->SetUInt8(DLMS_COMMAND_EXCEPTION_RESPONSE);
+        replyData->SetUInt8(DLMS_EXCEPTION_STATE_ERROR_SERVICE_UNKNOWN);
+        replyData->SetUInt8(DLMS_EXCEPTION_SERVICE_ERROR_SERVICE_NOT_SUPPORTED);
         return 0;
     }
     int ret;
@@ -544,9 +545,8 @@ int CGXDLMSLNCommandHandler::HandleGetRequest(
         CGXByteBuffer bb;
         settings.ResetBlockIndex();
         // Access Error : Device reports a hardware fault.
-        bb.SetUInt8(DLMS_ERROR_CODE_HARDWARE_FAULT);
         CGXDLMSLNParameters p(&settings, invokeID, DLMS_COMMAND_GET_RESPONSE,
-            type, NULL, &bb, DLMS_ERROR_CODE_OK, cipheredCommand);
+            DLMS_GET_COMMAND_TYPE_NORMAL, NULL, &bb, DLMS_ERROR_CODE_READ_WRITE_DENIED, cipheredCommand);
         ret = CGXDLMS::GetLNPdu(p, *replyData);
     }
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
@@ -1036,6 +1036,11 @@ int CGXDLMSLNCommandHandler::HandleSetRequest(
         return ret;
     }
     settings.UpdateInvokeId(invoke);
+    if (xml == NULL && (settings.GetNegotiatedConformance() & DLMS_CONFORMANCE_SET) == 0) {
+        CGXDLMSLNParameters denied(&settings, invoke, DLMS_COMMAND_SET_RESPONSE, DLMS_SET_COMMAND_TYPE_NORMAL,
+            NULL, NULL, DLMS_ERROR_CODE_READ_WRITE_DENIED, cipheredCommand);
+        return CGXDLMS::GetLNPdu(denied, *replyData);
+    }
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
     if (xml != NULL)
     {
@@ -1100,6 +1105,7 @@ int CGXDLMSLNCommandHandler::MethodRequestNormal(
     unsigned short tmp;
     CGXDLMSVariant parameters;
     CGXDLMSValueEventArg* e = NULL;
+    CGXDLMSValueEventCollection arr;
     CGXByteBuffer bb;
     // CI
     if ((ret = data.GetUInt16(&tmp)) != 0)
@@ -1169,16 +1175,20 @@ int CGXDLMSLNCommandHandler::MethodRequestNormal(
     else
     {
         e = new CGXDLMSValueEventArg(server, obj, id, 0, parameters);
-        CGXDLMSValueEventCollection arr;
         arr.push_back(e);
-        if (server->GetMethodAccess(e) == DLMS_METHOD_ACCESS_MODE_NONE)
+        bool hls = ci == DLMS_OBJECT_TYPE_ASSOCIATION_LOGICAL_NAME && id == 1 &&
+            settings.GetAuthentication() > DLMS_AUTHENTICATION_LOW &&
+            (settings.GetConnected() & DLMS_CONNECTION_STATE_DLMS) == 0;
+        if ((!hls && ((settings.GetNegotiatedConformance() & DLMS_CONFORMANCE_ACTION) == 0 ||
+                ((settings.GetConnected() & DLMS_CONNECTION_STATE_DLMS) == 0 && settings.GetPreEstablishedSystemTitle().GetSize() == 0))) ||
+            server->GetMethodAccess(e) == DLMS_METHOD_ACCESS_MODE_NONE)
         {
             error = DLMS_ERROR_CODE_READ_WRITE_DENIED;
         }
         else
         {
             server->PreAction(arr);
-            if (!e->GetHandled())
+            if (!e->GetHandled() && e->GetError() == DLMS_ERROR_CODE_OK)
             {
                 if ((ret = obj->Invoke(settings, *e)) != 0)
                 {

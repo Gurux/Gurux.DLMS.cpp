@@ -380,85 +380,61 @@ int CGXDLMSSecuritySetup::RemoveCertificateBySerial(
     return ret;
 }
 
-int CGXDLMSSecuritySetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+// Validate the complete AXDR batch against the original KEK. No key is
+// modified before every item, identifier and wrapped value has been checked.
+static int DecodeGlobalKeys(CGXDLMSSettings& settings, CGXDLMSVariant& parameters,
+    std::vector<std::pair<int, CGXByteBuffer> >& keys)
 {
-    if (e.GetIndex() == 1)
-    {
-        m_SecurityPolicy = (DLMS_SECURITY_POLICY)e.GetParameters().ToInteger();
+    if (parameters.vt != DLMS_DATA_TYPE_ARRAY || parameters.Arr.empty() || parameters.Arr.size() > 4 || settings.GetCipher() == NULL)
+        return DLMS_ERROR_CODE_READ_WRITE_DENIED;
+    CGXByteBuffer kek = settings.GetKek();
+    unsigned int seen = 0;
+    for (size_t pos = 0; pos < parameters.Arr.size(); ++pos) {
+        CGXDLMSVariant& item = parameters.Arr[pos];
+        if (item.vt != DLMS_DATA_TYPE_STRUCTURE || item.Arr.size() != 2 || item.Arr[0].vt != DLMS_DATA_TYPE_ENUM || item.Arr[1].vt != DLMS_DATA_TYPE_OCTET_STRING)
+            return DLMS_ERROR_CODE_READ_WRITE_DENIED;
+        int id = item.Arr[0].ToInteger();
+        if (id < 0 || id > 3 || id == DLMS_GLOBAL_KEY_TYPE_BROADCAST_ENCRYPTION || (seen & (1u << id)) || item.Arr[1].GetSize() != 24)
+            return DLMS_ERROR_CODE_READ_WRITE_DENIED;
+        seen |= 1u << id;
+        CGXByteBuffer wrapped, plain;
+        wrapped.Set(item.Arr[1].byteArr, item.Arr[1].GetSize());
+        if (CGXDLMSSecureClient::Decrypt(kek, wrapped, plain) != 0 || plain.GetSize() != 16)
+            return DLMS_ERROR_CODE_READ_WRITE_DENIED;
+        keys.push_back(std::make_pair(id, plain));
     }
-    else if (e.GetIndex() == 2)
-    {
-        for (std::vector<CGXDLMSVariant>::iterator it = e.GetParameters().Arr.begin(); it != e.GetParameters().Arr.end(); ++it)
-        {
-            DLMS_GLOBAL_KEY_TYPE type = (DLMS_GLOBAL_KEY_TYPE)it->Arr[0].ToInteger();
-            CGXByteBuffer data, reply;
-            CGXByteBuffer kek = settings.GetKek();
-            data.Set(it->Arr[1].byteArr, it->Arr[1].GetSize());
-            if (CGXDLMSSecureClient::Decrypt(kek, data, reply) != 0 ||
-                reply.GetSize() != 16)
-            {
-                e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
-                break;
-            }
-            //Keys are take in action after reply is generated.
-            switch (type) {
-            case DLMS_GLOBAL_KEY_TYPE_UNICAST_ENCRYPTION:
-                break;
-            case DLMS_GLOBAL_KEY_TYPE_BROADCAST_ENCRYPTION:
-                // Invalid type
-                e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
-                break;
-            case DLMS_GLOBAL_KEY_TYPE_AUTHENTICATION:
-                break;
-            case DLMS_GLOBAL_KEY_TYPE_KEK:
-                break;
-            default:
-                e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
-            }
-        }
-    }
-    else
-    {
-        e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
-    }
-    return DLMS_ERROR_CODE_OK;
+    return 0;
 }
 
+int CGXDLMSSecuritySetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+{
+    if (e.GetIndex() == 1) {
+        int policy = e.GetParameters().ToInteger();
+        if (policy < 0 || (GetVersion() == 0 ? policy > 3 : policy > 0xFC)) e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
+        else m_SecurityPolicy = (DLMS_SECURITY_POLICY)policy;
+    }
+    else if (e.GetIndex() == 2) {
+        std::vector<std::pair<int, CGXByteBuffer> > keys;
+        e.SetError((DLMS_ERROR_CODE)DecodeGlobalKeys(settings, e.GetParameters(), keys));
+    }
+    else e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
+    return 0;
+}
 
 int CGXDLMSSecuritySetup::ApplyKeys(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
 {
-    for (std::vector<CGXDLMSVariant>::iterator it = e.GetParameters().Arr.begin(); it != e.GetParameters().Arr.end(); ++it)
-    {
-        DLMS_GLOBAL_KEY_TYPE type = (DLMS_GLOBAL_KEY_TYPE)it->Arr[0].ToInteger();
-        CGXByteBuffer data, reply;
-        CGXByteBuffer kek = settings.GetKek();
-        data.Set(it->Arr[1].byteArr, it->Arr[1].GetSize());
-        if (CGXDLMSSecureClient::Decrypt(kek, data, reply) != 0 ||
-            reply.GetSize() != 16)
-        {
-            e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
-            break;
-        }
-        switch (type) {
-        case DLMS_GLOBAL_KEY_TYPE_UNICAST_ENCRYPTION:
-            settings.GetCipher()->SetBlockCipherKey(reply);
-            break;
-        case DLMS_GLOBAL_KEY_TYPE_BROADCAST_ENCRYPTION:
-            // Invalid type
-            e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
-            break;
-        case DLMS_GLOBAL_KEY_TYPE_AUTHENTICATION:
-            // if settings.Cipher is NULL non secure server is used.
-            settings.GetCipher()->SetAuthenticationKey(reply);
-            break;
-        case DLMS_GLOBAL_KEY_TYPE_KEK:
-            settings.SetKek(reply);
-            break;
-        default:
-            e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
+    if (e.GetError() != DLMS_ERROR_CODE_OK) return e.GetError();
+    std::vector<std::pair<int, CGXByteBuffer> > keys;
+    int ret = DecodeGlobalKeys(settings, e.GetParameters(), keys);
+    if (ret) { e.SetError((DLMS_ERROR_CODE)ret); return ret; }
+    for (size_t pos = 0; pos < keys.size(); ++pos) {
+        switch (keys[pos].first) {
+        case DLMS_GLOBAL_KEY_TYPE_UNICAST_ENCRYPTION: settings.GetCipher()->SetBlockCipherKey(keys[pos].second); break;
+        case DLMS_GLOBAL_KEY_TYPE_AUTHENTICATION: settings.GetCipher()->SetAuthenticationKey(keys[pos].second); break;
+        case DLMS_GLOBAL_KEY_TYPE_KEK: settings.SetKek(keys[pos].second); break;
         }
     }
-    return DLMS_ERROR_CODE_OK;
+    return 0;
 }
 
 void CGXDLMSSecuritySetup::GetValues(std::vector<std::string>& values)

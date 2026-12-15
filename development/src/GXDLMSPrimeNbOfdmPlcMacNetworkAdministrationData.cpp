@@ -418,6 +418,7 @@ int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::GetValue(CGXDLMSSettings&
             return ret;
         }
         e.SetValue(tmp);
+          ret = DLMS_ERROR_CODE_OK;
     }
     break;
     case 2:

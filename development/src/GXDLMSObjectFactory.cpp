@@ -1,40 +1,169 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
+// This file is part of Gurux Device Framework.
 //
-// Filename:        $HeadURL$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// This software is available under either of the following licenses:
 //
-// Copyright (c) Gurux Ltd
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//---------------------------------------------------------------------------
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-//  DESCRIPTION
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// This file is a part of Gurux Device Framework.
+// Commercial licensing: https://www.gurux.fi/
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General Public License for more details.
-//
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2.
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
 
 #include "../include/GXIgnore.h"
 #include "../include/GXDLMSObjectFactory.h"
 #include "../include/GXDLMSClient.h"
+#ifndef DLMS_IGNORE_TARIFF_PLAN
+#include "../include/GXDLMSTariffPlan.h"
+#endif
+#ifndef DLMS_IGNORE_ARRAY_MANAGER
+#include "../include/GXDLMSArrayManager.h"
+#endif //DLMS_IGNORE_ARRAY_MANAGER
+#ifndef DLMS_IGNORE_ATTESTATION
+#include "../include/GXDLMSAttestation.h"
+#endif //DLMS_IGNORE_ATTESTATION
+#ifndef DLMS_IGNORE_COAP_DIAGNOSTIC
+#include "../include/GXDLMSCoAPDiagnostic.h"
+#endif //DLMS_IGNORE_COAP_DIAGNOSTIC
+#ifndef DLMS_IGNORE_COAP_SETUP
+#include "../include/GXDLMSCoAPSetup.h"
+#endif //DLMS_IGNORE_COAP_SETUP
+#ifndef DLMS_IGNORE_DATA_PROTECTION
+#include "../include/GXDLMSDataProtection.h"
+#endif //DLMS_IGNORE_DATA_PROTECTION
+#ifndef DLMS_IGNORE_FUNCTION_CONTROL
+#include "../include/GXDLMSFunctionControl.h"
+#endif //DLMS_IGNORE_FUNCTION_CONTROL
+#ifndef DLMS_IGNORE_G3_PLC_6LO_WPAN
+#include "../include/GXDLMSG3Plc6LoWPan.h"
+#endif //DLMS_IGNORE_G3_PLC_6LO_WPAN
+#ifndef DLMS_IGNORE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP
+#include "../include/GXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup.h"
+#endif //DLMS_IGNORE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP
+#ifndef DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS
+#include "../include/GXDLMSG3PlcHybridRfMacLayerCounters.h"
+#endif //DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS
+#ifndef DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_SETUP
+#include "../include/GXDLMSG3PlcHybridRfMacSetup.h"
+#endif //DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_SETUP
+#ifndef DLMS_IGNORE_G3_PLC_MAC_LAYER_COUNTERS
+#include "../include/GXDLMSG3PlcMacLayerCounters.h"
+#endif //DLMS_IGNORE_G3_PLC_MAC_LAYER_COUNTERS
+#ifndef DLMS_IGNORE_G3_PLC_MAC_SETUP
+#include "../include/GXDLMSG3PlcMacSetup.h"
+#endif //DLMS_IGNORE_G3_PLC_MAC_SETUP
+#ifndef DLMS_IGNORE_HS_PLC_CPAS_SETUP
+#include "../include/GXDLMSHsplcCpasSetup.h"
+#endif //DLMS_IGNORE_HS_PLC_CPAS_SETUP
+#ifndef DLMS_IGNORE_HS_PLC_HDLC_SSAS_SETUP
+#include "../include/GXDLMSHsplcHdlcSsasSetup.h"
+#endif //DLMS_IGNORE_HS_PLC_HDLC_SSAS_SETUP
+#ifndef DLMS_IGNORE_HS_PLC_IP_SSAS_SETUP
+#include "../include/GXDLMSHsplcIpSsasSetup.h"
+#endif //DLMS_IGNORE_HS_PLC_IP_SSAS_SETUP
+#ifndef DLMS_IGNORE_HS_PLC_MAC_SETUP
+#include "../include/GXDLMSHsplcMacSetup.h"
+#endif //DLMS_IGNORE_HS_PLC_MAC_SETUP
+#ifndef DLMS_IGNORE_IEC_61334_4_32_LLC_SETUP
+#include "../include/GXDLMSIec61334432LlcSetup.h"
+#endif //DLMS_IGNORE_IEC_61334_4_32_LLC_SETUP
+#ifndef DLMS_IGNORE_IEC_62055_41_ATTRIBUTES
+#include "../include/GXDLMSIEC6205541Attributes.h"
+#endif //DLMS_IGNORE_IEC_62055_41_ATTRIBUTES
+#ifndef DLMS_IGNORE_ISO_IEC_14908_DIAGNOSTIC
+#include "../include/GXDLMSIsoIec14908Diagnostic.h"
+#endif //DLMS_IGNORE_ISO_IEC_14908_DIAGNOSTIC
+#ifndef DLMS_IGNORE_ISO_IEC_14908_IDENTIFICATION
+#include "../include/GXDLMSIsoIec14908Identification.h"
+#endif //DLMS_IGNORE_ISO_IEC_14908_IDENTIFICATION
+#ifndef DLMS_IGNORE_ISO_IEC_14908_PROTOCOL_SETUP
+#include "../include/GXDLMSIsoIec14908ProtocolSetup.h"
+#endif //DLMS_IGNORE_ISO_IEC_14908_PROTOCOL_SETUP
+#ifndef DLMS_IGNORE_ISO_IEC_14908_STATUS
+#include "../include/GXDLMSIsoIec14908Status.h"
+#endif //DLMS_IGNORE_ISO_IEC_14908_STATUS
+#ifndef DLMS_IGNORE_LORA_WAN_DIAGNOSTIC
+#include "../include/GXDLMSLoRaWanDiagnostic.h"
+#endif //DLMS_IGNORE_LORA_WAN_DIAGNOSTIC
+#ifndef DLMS_IGNORE_LORA_WAN_SETUP
+#include "../include/GXDLMSLoRaWanSetup.h"
+#endif //DLMS_IGNORE_LORA_WAN_SETUP
+#ifndef DLMS_IGNORE_LTE_MONITORING
+#include "../include/GXDLMSLteMonitoring.h"
+#endif //DLMS_IGNORE_LTE_MONITORING
+#ifndef DLMS_IGNORE_MBUS_DIAGNOSTIC
+#include "../include/GXDLMSMBusDiagnostic.h"
+#endif //DLMS_IGNORE_MBUS_DIAGNOSTIC
+#ifndef DLMS_IGNORE_MBUS_PORT_SETUP
+#include "../include/GXDLMSMBusPortSetup.h"
+#endif //DLMS_IGNORE_MBUS_PORT_SETUP
+#ifndef DLMS_IGNORE_MEASUREMENT_DATA_MONITORING
+#include "../include/GXDLMSMeasurementDataMonitoring.h"
+#endif //DLMS_IGNORE_MEASUREMENT_DATA_MONITORING
+#ifndef DLMS_IGNORE_MPL_DIAGNOSTIC
+#include "../include/GXDLMSMplDiagnostic.h"
+#endif //DLMS_IGNORE_MPL_DIAGNOSTIC
+#ifndef DLMS_IGNORE_REGISTER_TABLE
+#include "../include/GXDLMSRegisterTable.h"
+#endif //DLMS_IGNORE_REGISTER_TABLE
+#ifndef DLMS_IGNORE_RPL_DIAGNOSTIC
+#include "../include/GXDLMSRplDiagnostic.h"
+#endif //DLMS_IGNORE_RPL_DIAGNOSTIC
+#ifndef DLMS_IGNORE_SCHC_LPWAN_DIAGNOSTIC
+#include "../include/GXDLMSSchcLpwanDiagnostic.h"
+#endif //DLMS_IGNORE_SCHC_LPWAN_DIAGNOSTIC
+#ifndef DLMS_IGNORE_SCHC_LPWAN_SETUP
+#include "../include/GXDLMSSchcLpwanSetup.h"
+#endif //DLMS_IGNORE_SCHC_LPWAN_SETUP
+#ifndef DLMS_IGNORE_SENSOR_MANAGER
+#include "../include/GXDLMSSensorManager.h"
+#endif //DLMS_IGNORE_SENSOR_MANAGER
+#ifndef DLMS_IGNORE_SMTP_SETUP
+#include "../include/GXDLMSSmtpSetup.h"
+#endif //DLMS_IGNORE_SMTP_SETUP
+#ifndef DLMS_IGNORE_STATUS_MAPPING
+#include "../include/GXDLMSStatusMapping.h"
+#endif //DLMS_IGNORE_STATUS_MAPPING
+#ifndef DLMS_IGNORE_WIRELESS_MODE_Q_CHANNEL
+#include "../include/GXDLMSWirelessModeQchannel.h"
+#endif //DLMS_IGNORE_WIRELESS_MODE_Q_CHANNEL
+#ifndef DLMS_IGNORE_WI_SUN_DIAGNOSTIC
+#include "../include/GXDLMSWiSunDiagnostic.h"
+#endif //DLMS_IGNORE_WI_SUN_DIAGNOSTIC
+#ifndef DLMS_IGNORE_WI_SUN_SETUP
+#include "../include/GXDLMSWiSunSetup.h"
+#endif //DLMS_IGNORE_WI_SUN_SETUP
+#ifndef DLMS_IGNORE_ZIG_BEE_NETWORK_CONTROL
+#include "../include/GXDLMSZigBeeNetworkControl.h"
+#endif //DLMS_IGNORE_ZIG_BEE_NETWORK_CONTROL
+#ifndef DLMS_IGNORE_ZIG_BEE_SAS_APS_FRAGMENTATION
+#include "../include/GXDLMSZigBeeSasApsFragmentation.h"
+#endif //DLMS_IGNORE_ZIG_BEE_SAS_APS_FRAGMENTATION
+#ifndef DLMS_IGNORE_ZIG_BEE_SAS_JOIN
+#include "../include/GXDLMSZigBeeSasJoin.h"
+#endif //DLMS_IGNORE_ZIG_BEE_SAS_JOIN
+#ifndef DLMS_IGNORE_ZIG_BEE_SAS_STARTUP
+#include "../include/GXDLMSZigBeeSasStartup.h"
+#endif //DLMS_IGNORE_ZIG_BEE_SAS_STARTUP
+#ifndef DLMS_IGNORE_ZIG_BEE_TUNNEL_SETUP
+#include "../include/GXDLMSZigBeeTunnelSetup.h"
+#endif //DLMS_IGNORE_ZIG_BEE_TUNNEL_SETUP
+
 
 #ifndef DLMS_IGNORE_ACTION_SCHEDULE
 #include "../include/GXDLMSActionSchedule.h"
@@ -351,19 +480,19 @@ CGXDLMSObject* CGXDLMSObjectFactory::CreateObject(DLMS_OBJECT_TYPE type)
 #endif //DLMS_IGNORE_REGISTER_MONITOR
 #ifndef DLMS_IGNORE_REGISTER_TABLE
     case DLMS_OBJECT_TYPE_REGISTER_TABLE:
-        return new CGXDLMSCustomObject(type);
+        return new CGXDLMSRegisterTable();
 #endif //DLMS_IGNORE_REGISTER_TABLE
 #ifndef DLMS_IGNORE_ZIG_BEE_SAS_STARTUP
     case DLMS_OBJECT_TYPE_ZIG_BEE_SAS_STARTUP:
-        return new CGXDLMSCustomObject(type);
+        return new CGXDLMSZigBeeSasStartup();
 #endif //DLMS_IGNORE_ZIG_BEE_SAS_STARTUP
 #ifndef DLMS_IGNORE_ZIG_BEE_SAS_JOIN
     case DLMS_OBJECT_TYPE_ZIG_BEE_SAS_JOIN:
-        return new CGXDLMSCustomObject(type);
+        return new CGXDLMSZigBeeSasJoin();
 #endif //DLMS_IGNORE_ZIG_BEE_SAS_JOIN
 #ifndef DLMS_IGNORE_ZIG_BEE_SAS_APS_FRAGMENTATION
     case DLMS_OBJECT_TYPE_ZIG_BEE_SAS_APS_FRAGMENTATION:
-        return new CGXDLMSCustomObject(type);
+        return new CGXDLMSZigBeeSasApsFragmentation();
 #endif //DLMS_IGNORE_ZIG_BEE_SAS_APS_FRAGMENTATION
 #ifndef DLMS_IGNORE_SAP_ASSIGNMENT
     case DLMS_OBJECT_TYPE_SAP_ASSIGNMENT:
@@ -379,7 +508,7 @@ CGXDLMSObject* CGXDLMSObjectFactory::CreateObject(DLMS_OBJECT_TYPE type)
 #endif //DLMS_IGNORE_SCRIPT_TABLE
 #ifndef DLMS_IGNORE_SMTP_SETUP
     case DLMS_OBJECT_TYPE_SMTP_SETUP:
-        return new CGXDLMSCustomObject(type);
+        return new CGXDLMSSmtpSetup();
 #endif //DLMS_IGNORE_SMTP_SETUP
 #ifndef DLMS_IGNORE_SPECIAL_DAYS_TABLE
     case DLMS_OBJECT_TYPE_SPECIAL_DAYS_TABLE:
@@ -387,7 +516,7 @@ CGXDLMSObject* CGXDLMSObjectFactory::CreateObject(DLMS_OBJECT_TYPE type)
 #endif //DLMS_IGNORE_SPECIAL_DAYS_TABLE
 #ifndef DLMS_IGNORE_STATUS_MAPPING
     case DLMS_OBJECT_TYPE_STATUS_MAPPING:
-        return new CGXDLMSCustomObject(type);
+        return new CGXDLMSStatusMapping();
 #endif //DLMS_IGNORE_STATUS_MAPPING
 #ifndef DLMS_IGNORE_TCP_UDP_SETUP
     case DLMS_OBJECT_TYPE_TCP_UDP_SETUP:
@@ -510,6 +639,200 @@ CGXDLMSObject* CGXDLMSObjectFactory::CreateObject(DLMS_OBJECT_TYPE type)
         return new CGXDLMSCommunicationPortProtection();
 #endif //DLMS_IGNORE_COMMUNICATION_PORT_PROTECTION
 
+#ifndef DLMS_IGNORE_ARRAY_MANAGER
+    case DLMS_OBJECT_TYPE_ARRAY_MANAGER:
+        return new CGXDLMSArrayManager();
+#endif //DLMS_IGNORE_ARRAY_MANAGER
+
+#ifndef DLMS_IGNORE_ATTESTATION
+    case DLMS_OBJECT_TYPE_ATTESTATION:
+        return new CGXDLMSAttestation();
+#endif //DLMS_IGNORE_ATTESTATION
+
+#ifndef DLMS_IGNORE_COAP_DIAGNOSTIC
+    case DLMS_OBJECT_TYPE_COAP_DIAGNOSTIC:
+        return new CGXDLMSCoAPDiagnostic();
+#endif //DLMS_IGNORE_COAP_DIAGNOSTIC
+
+#ifndef DLMS_IGNORE_COAP_SETUP
+    case DLMS_OBJECT_TYPE_COAP_SETUP:
+        return new CGXDLMSCoAPSetup();
+#endif //DLMS_IGNORE_COAP_SETUP
+
+#ifndef DLMS_IGNORE_DATA_PROTECTION
+    case DLMS_OBJECT_TYPE_DATA_PROTECTION:
+        return new CGXDLMSDataProtection();
+#endif //DLMS_IGNORE_DATA_PROTECTION
+
+#ifndef DLMS_IGNORE_FUNCTION_CONTROL
+    case DLMS_OBJECT_TYPE_FUNCTION_CONTROL:
+        return new CGXDLMSFunctionControl();
+#endif //DLMS_IGNORE_FUNCTION_CONTROL
+
+#ifndef DLMS_IGNORE_G3_PLC_6LO_WPAN
+    case DLMS_OBJECT_TYPE_G3_PLC_6LO_WPAN:
+        return new CGXDLMSG3Plc6LoWPan();
+#endif //DLMS_IGNORE_G3_PLC_6LO_WPAN
+
+#ifndef DLMS_IGNORE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP
+    case DLMS_OBJECT_TYPE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP:
+        return new CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup();
+#endif //DLMS_IGNORE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP
+
+#ifndef DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS
+    case DLMS_OBJECT_TYPE_G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS:
+        return new CGXDLMSG3PlcHybridRfMacLayerCounters();
+#endif //DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS
+
+#ifndef DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_SETUP
+    case DLMS_OBJECT_TYPE_G3_PLC_HYBRID_RF_MAC_SETUP:
+        return new CGXDLMSG3PlcHybridRfMacSetup();
+#endif //DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_SETUP
+
+#ifndef DLMS_IGNORE_G3_PLC_MAC_LAYER_COUNTERS
+    case DLMS_OBJECT_TYPE_G3_PLC_MAC_LAYER_COUNTERS:
+        return new CGXDLMSG3PlcMacLayerCounters();
+#endif //DLMS_IGNORE_G3_PLC_MAC_LAYER_COUNTERS
+
+#ifndef DLMS_IGNORE_G3_PLC_MAC_SETUP
+    case DLMS_OBJECT_TYPE_G3_PLC_MAC_SETUP:
+        return new CGXDLMSG3PlcMacSetup();
+#endif //DLMS_IGNORE_G3_PLC_MAC_SETUP
+
+#ifndef DLMS_IGNORE_HS_PLC_CPAS_SETUP
+    case DLMS_OBJECT_TYPE_HS_PLC_CPAS_SETUP:
+        return new CGXDLMSHsplcCpasSetup();
+#endif //DLMS_IGNORE_HS_PLC_CPAS_SETUP
+
+#ifndef DLMS_IGNORE_HS_PLC_HDLC_SSAS_SETUP
+    case DLMS_OBJECT_TYPE_HS_PLC_HDLC_SSAS_SETUP:
+        return new CGXDLMSHsplcHdlcSsasSetup();
+#endif //DLMS_IGNORE_HS_PLC_HDLC_SSAS_SETUP
+
+#ifndef DLMS_IGNORE_HS_PLC_IP_SSAS_SETUP
+    case DLMS_OBJECT_TYPE_HS_PLC_IP_SSAS_SETUP:
+        return new CGXDLMSHsplcIpSsasSetup();
+#endif //DLMS_IGNORE_HS_PLC_IP_SSAS_SETUP
+
+#ifndef DLMS_IGNORE_HS_PLC_MAC_SETUP
+    case DLMS_OBJECT_TYPE_HS_PLC_MAC_SETUP:
+        return new CGXDLMSHsplcMacSetup();
+#endif //DLMS_IGNORE_HS_PLC_MAC_SETUP
+
+#ifndef DLMS_IGNORE_IEC_61334_4_32_LLC_SETUP
+    case DLMS_OBJECT_TYPE_IEC_61334_4_32_LLC_SETUP:
+        return new CGXDLMSIec61334432LlcSetup();
+#endif //DLMS_IGNORE_IEC_61334_4_32_LLC_SETUP
+
+#ifndef DLMS_IGNORE_IEC_62055_41_ATTRIBUTES
+    case DLMS_OBJECT_TYPE_IEC_62055_41_ATTRIBUTES:
+        return new CGXDLMSIEC6205541Attributes();
+#endif //DLMS_IGNORE_IEC_62055_41_ATTRIBUTES
+
+#ifndef DLMS_IGNORE_ISO_IEC_14908_DIAGNOSTIC
+    case DLMS_OBJECT_TYPE_ISO_IEC_14908_DIAGNOSTIC:
+        return new CGXDLMSIsoIec14908Diagnostic();
+#endif //DLMS_IGNORE_ISO_IEC_14908_DIAGNOSTIC
+
+#ifndef DLMS_IGNORE_ISO_IEC_14908_IDENTIFICATION
+    case DLMS_OBJECT_TYPE_ISO_IEC_14908_IDENTIFICATION:
+        return new CGXDLMSIsoIec14908Identification();
+#endif //DLMS_IGNORE_ISO_IEC_14908_IDENTIFICATION
+
+#ifndef DLMS_IGNORE_ISO_IEC_14908_PROTOCOL_SETUP
+    case DLMS_OBJECT_TYPE_ISO_IEC_14908_PROTOCOL_SETUP:
+        return new CGXDLMSIsoIec14908ProtocolSetup();
+#endif //DLMS_IGNORE_ISO_IEC_14908_PROTOCOL_SETUP
+
+#ifndef DLMS_IGNORE_ISO_IEC_14908_STATUS
+    case DLMS_OBJECT_TYPE_ISO_IEC_14908_STATUS:
+        return new CGXDLMSIsoIec14908Status();
+#endif //DLMS_IGNORE_ISO_IEC_14908_STATUS
+
+#ifndef DLMS_IGNORE_LORA_WAN_DIAGNOSTIC
+    case DLMS_OBJECT_TYPE_LORA_WAN_DIAGNOSTIC:
+        return new CGXDLMSLoRaWanDiagnostic();
+#endif //DLMS_IGNORE_LORA_WAN_DIAGNOSTIC
+
+#ifndef DLMS_IGNORE_LORA_WAN_SETUP
+    case DLMS_OBJECT_TYPE_LORA_WAN_SETUP:
+        return new CGXDLMSLoRaWanSetup();
+#endif //DLMS_IGNORE_LORA_WAN_SETUP
+
+#ifndef DLMS_IGNORE_LTE_MONITORING
+    case DLMS_OBJECT_TYPE_LTE_MONITORING:
+        return new CGXDLMSLteMonitoring();
+#endif //DLMS_IGNORE_LTE_MONITORING
+
+#ifndef DLMS_IGNORE_MBUS_DIAGNOSTIC
+    case DLMS_OBJECT_TYPE_MBUS_DIAGNOSTIC:
+        return new CGXDLMSMBusDiagnostic();
+#endif //DLMS_IGNORE_MBUS_DIAGNOSTIC
+
+#ifndef DLMS_IGNORE_MBUS_PORT_SETUP
+    case DLMS_OBJECT_TYPE_MBUS_PORT_SETUP:
+        return new CGXDLMSMBusPortSetup();
+#endif //DLMS_IGNORE_MBUS_PORT_SETUP
+
+#ifndef DLMS_IGNORE_MEASUREMENT_DATA_MONITORING
+    case DLMS_OBJECT_TYPE_MEASUREMENT_DATA_MONITORING:
+        return new CGXDLMSMeasurementDataMonitoring();
+#endif //DLMS_IGNORE_MEASUREMENT_DATA_MONITORING
+
+#ifndef DLMS_IGNORE_MPL_DIAGNOSTIC
+    case DLMS_OBJECT_TYPE_MPL_DIAGNOSTIC:
+        return new CGXDLMSMplDiagnostic();
+#endif //DLMS_IGNORE_MPL_DIAGNOSTIC
+
+#ifndef DLMS_IGNORE_RPL_DIAGNOSTIC
+    case DLMS_OBJECT_TYPE_RPL_DIAGNOSTIC:
+        return new CGXDLMSRplDiagnostic();
+#endif //DLMS_IGNORE_RPL_DIAGNOSTIC
+
+#ifndef DLMS_IGNORE_SCHC_LPWAN_DIAGNOSTIC
+    case DLMS_OBJECT_TYPE_SCHC_LPWAN_DIAGNOSTIC:
+        return new CGXDLMSSchcLpwanDiagnostic();
+#endif //DLMS_IGNORE_SCHC_LPWAN_DIAGNOSTIC
+
+#ifndef DLMS_IGNORE_SCHC_LPWAN_SETUP
+    case DLMS_OBJECT_TYPE_SCHC_LPWAN_SETUP:
+        return new CGXDLMSSchcLpwanSetup();
+#endif //DLMS_IGNORE_SCHC_LPWAN_SETUP
+
+#ifndef DLMS_IGNORE_SENSOR_MANAGER
+    case DLMS_OBJECT_TYPE_SENSOR_MANAGER:
+        return new CGXDLMSSensorManager();
+#endif //DLMS_IGNORE_SENSOR_MANAGER
+
+#ifndef DLMS_IGNORE_WIRELESS_MODE_Q_CHANNEL
+    case DLMS_OBJECT_TYPE_WIRELESS_MODE_Q_CHANNEL:
+        return new CGXDLMSWirelessModeQchannel();
+#endif //DLMS_IGNORE_WIRELESS_MODE_Q_CHANNEL
+
+#ifndef DLMS_IGNORE_WI_SUN_DIAGNOSTIC
+    case DLMS_OBJECT_TYPE_WI_SUN_DIAGNOSTIC:
+        return new CGXDLMSWiSunDiagnostic();
+#endif //DLMS_IGNORE_WI_SUN_DIAGNOSTIC
+
+#ifndef DLMS_IGNORE_WI_SUN_SETUP
+    case DLMS_OBJECT_TYPE_WI_SUN_SETUP:
+        return new CGXDLMSWiSunSetup();
+#endif //DLMS_IGNORE_WI_SUN_SETUP
+
+#ifndef DLMS_IGNORE_ZIG_BEE_NETWORK_CONTROL
+    case DLMS_OBJECT_TYPE_ZIG_BEE_NETWORK_CONTROL:
+        return new CGXDLMSZigBeeNetworkControl();
+#endif //DLMS_IGNORE_ZIG_BEE_NETWORK_CONTROL
+
+#ifndef DLMS_IGNORE_ZIG_BEE_TUNNEL_SETUP
+    case DLMS_OBJECT_TYPE_ZIG_BEE_TUNNEL_SETUP:
+        return new CGXDLMSZigBeeTunnelSetup();
+#endif //DLMS_IGNORE_ZIG_BEE_TUNNEL_SETUP
+
+#ifndef DLMS_IGNORE_TARIFF_PLAN
+    case DLMS_OBJECT_TYPE_TARIFF_PLAN:
+        return new CGXDLMSTariffPlan();
+#endif
     default:
 #ifdef _DEBUG
         printf("Unknown object: %d\r\n", type);

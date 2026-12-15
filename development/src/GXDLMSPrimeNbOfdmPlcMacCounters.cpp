@@ -240,6 +240,7 @@ int CGXDLMSPrimeNbOfdmPlcMacCounters::GetValue(CGXDLMSSettings& settings, CGXDLM
         }
         e.SetValue(tmp);
     }
+        break;
     case 2:
         e.SetValue(m_TxDataPktCount);
         break;

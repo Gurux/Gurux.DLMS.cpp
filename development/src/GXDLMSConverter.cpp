@@ -1,36 +1,29 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
+// This file is part of Gurux Device Framework.
 //
-// Filename:        $HeadURL$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// This software is available under either of the following licenses:
 //
-// Copyright (c) Gurux Ltd
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//---------------------------------------------------------------------------
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-//  DESCRIPTION
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// This file is a part of Gurux Device Framework.
+// Commercial licensing: https://www.gurux.fi/
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General Public License for more details.
-//
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2.
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
 
 #include "../include/GXDLMSConverter.h"
 #include "../include/errorcodes.h"
@@ -1302,9 +1295,87 @@ const char* CGXDLMSConverter::ToString(DLMS_SECURITY value)
 
 const char* CGXDLMSConverter::ToString(DLMS_OBJECT_TYPE type)
 {
+    if (type == DLMS_OBJECT_TYPE_TARIFF_PLAN)
+    {
+        return "GXDLMSTariffPlan";
+    }
     const char* str;
     switch (type)
     {
+    case DLMS_OBJECT_TYPE_ZIG_BEE_TUNNEL_SETUP:
+        return "GXDLMSZigBeeTunnelSetup";
+    case DLMS_OBJECT_TYPE_WI_SUN_SETUP:
+        return "GXDLMSWiSunSetup";
+    case DLMS_OBJECT_TYPE_WI_SUN_DIAGNOSTIC:
+        return "GXDLMSWiSunDiagnostic";
+    case DLMS_OBJECT_TYPE_WIRELESS_MODE_Q_CHANNEL:
+        return "GXDLMSWirelessModeQchannel";
+    case DLMS_OBJECT_TYPE_SENSOR_MANAGER:
+        return "GXDLMSSensorManager";
+    case DLMS_OBJECT_TYPE_SCHC_LPWAN_SETUP:
+        return "GXDLMSSchcLpwanSetup";
+    case DLMS_OBJECT_TYPE_SCHC_LPWAN_DIAGNOSTIC:
+        return "GXDLMSSchcLpwanDiagnostic";
+    case DLMS_OBJECT_TYPE_RPL_DIAGNOSTIC:
+        return "GXDLMSRplDiagnostic";
+    case DLMS_OBJECT_TYPE_MPL_DIAGNOSTIC:
+        return "GXDLMSMplDiagnostic";
+    case DLMS_OBJECT_TYPE_MEASUREMENT_DATA_MONITORING:
+        return "GXDLMSMeasurementDataMonitoring";
+    case DLMS_OBJECT_TYPE_MBUS_PORT_SETUP:
+        return "GXDLMSMBusPortSetup";
+    case DLMS_OBJECT_TYPE_MBUS_DIAGNOSTIC:
+        return "GXDLMSMBusDiagnostic";
+    case DLMS_OBJECT_TYPE_LTE_MONITORING:
+        return "GXDLMSLteMonitoring";
+    case DLMS_OBJECT_TYPE_LORA_WAN_SETUP:
+        return "GXDLMSLoRaWanSetup";
+    case DLMS_OBJECT_TYPE_LORA_WAN_DIAGNOSTIC:
+        return "GXDLMSLoRaWanDiagnostic";
+    case DLMS_OBJECT_TYPE_ISO_IEC_14908_STATUS:
+        return "GXDLMSIsoIec14908Status";
+    case DLMS_OBJECT_TYPE_ISO_IEC_14908_PROTOCOL_SETUP:
+        return "GXDLMSIsoIec14908ProtocolSetup";
+    case DLMS_OBJECT_TYPE_ISO_IEC_14908_IDENTIFICATION:
+        return "GXDLMSIsoIec14908Identification";
+    case DLMS_OBJECT_TYPE_ISO_IEC_14908_DIAGNOSTIC:
+        return "GXDLMSIsoIec14908Diagnostic";
+    case DLMS_OBJECT_TYPE_IEC_62055_41_ATTRIBUTES:
+        return "GXDLMSIEC6205541Attributes";
+    case DLMS_OBJECT_TYPE_IEC_61334_4_32_LLC_SETUP:
+        return "GXDLMSIec61334432LlcSetup";
+    case DLMS_OBJECT_TYPE_HS_PLC_MAC_SETUP:
+        return "GXDLMSHsplcMacSetup";
+    case DLMS_OBJECT_TYPE_HS_PLC_IP_SSAS_SETUP:
+        return "GXDLMSHsplcIpSsasSetup";
+    case DLMS_OBJECT_TYPE_HS_PLC_HDLC_SSAS_SETUP:
+        return "GXDLMSHsplcHdlcSsasSetup";
+    case DLMS_OBJECT_TYPE_HS_PLC_CPAS_SETUP:
+        return "GXDLMSHsplcCpasSetup";
+    case DLMS_OBJECT_TYPE_G3_PLC_MAC_SETUP:
+        return "GXDLMSG3PlcMacSetup";
+    case DLMS_OBJECT_TYPE_G3_PLC_MAC_LAYER_COUNTERS:
+        return "GXDLMSG3PlcMacLayerCounters";
+    case DLMS_OBJECT_TYPE_G3_PLC_HYBRID_RF_MAC_SETUP:
+        return "GXDLMSG3PlcHybridRfMacSetup";
+    case DLMS_OBJECT_TYPE_G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS:
+        return "GXDLMSG3PlcHybridRfMacLayerCounters";
+    case DLMS_OBJECT_TYPE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP:
+        return "GXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup";
+    case DLMS_OBJECT_TYPE_G3_PLC_6LO_WPAN:
+        return "GXDLMSG3Plc6LoWPan";
+    case DLMS_OBJECT_TYPE_FUNCTION_CONTROL:
+        return "GXDLMSFunctionControl";
+    case DLMS_OBJECT_TYPE_DATA_PROTECTION:
+        return "GXDLMSDataProtection";
+    case DLMS_OBJECT_TYPE_COAP_SETUP:
+        return "GXDLMSCoAPSetup";
+    case DLMS_OBJECT_TYPE_COAP_DIAGNOSTIC:
+        return "GXDLMSCoAPDiagnostic";
+    case DLMS_OBJECT_TYPE_ATTESTATION:
+        return "GXDLMSAttestation";
+    case DLMS_OBJECT_TYPE_ARRAY_MANAGER:
+        return "GXDLMSArrayManager";
     case DLMS_OBJECT_TYPE_ACTION_SCHEDULE:
         str = "GXDLMSActionSchedule";
         break;
@@ -1541,6 +1612,187 @@ const char* CGXDLMSConverter::ToString(DLMS_OBJECT_TYPE type)
 
 DLMS_OBJECT_TYPE CGXDLMSConverter::ValueOfObjectType(const char* value)
 {
+    if (strcmp(value, "GXDLMSTariffPlan") == 0)
+    {
+        return DLMS_OBJECT_TYPE_TARIFF_PLAN;
+    }
+    if (strcmp(value, "GXDLMSArrayManager") == 0)
+    {
+        return DLMS_OBJECT_TYPE_ARRAY_MANAGER;
+    }
+    if (strcmp(value, "GXDLMSAttestation") == 0)
+    {
+        return DLMS_OBJECT_TYPE_ATTESTATION;
+    }
+    if (strcmp(value, "GXDLMSCoAPDiagnostic") == 0)
+    {
+        return DLMS_OBJECT_TYPE_COAP_DIAGNOSTIC;
+    }
+    if (strcmp(value, "GXDLMSCoAPSetup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_COAP_SETUP;
+    }
+    if (strcmp(value, "GXDLMSDataProtection") == 0)
+    {
+        return DLMS_OBJECT_TYPE_DATA_PROTECTION;
+    }
+    if (strcmp(value, "GXDLMSFunctionControl") == 0)
+    {
+        return DLMS_OBJECT_TYPE_FUNCTION_CONTROL;
+    }
+    if (strcmp(value, "GXDLMSG3Plc6LoWPan") == 0)
+    {
+        return DLMS_OBJECT_TYPE_G3_PLC_6LO_WPAN;
+    }
+    if (strcmp(value, "GXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP;
+    }
+    if (strcmp(value, "GXDLMSG3PlcHybridRfMacLayerCounters") == 0)
+    {
+        return DLMS_OBJECT_TYPE_G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS;
+    }
+    if (strcmp(value, "GXDLMSG3PlcHybridRfMacSetup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_G3_PLC_HYBRID_RF_MAC_SETUP;
+    }
+    if (strcmp(value, "GXDLMSG3PlcMacLayerCounters") == 0)
+    {
+        return DLMS_OBJECT_TYPE_G3_PLC_MAC_LAYER_COUNTERS;
+    }
+    if (strcmp(value, "GXDLMSG3PlcMacSetup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_G3_PLC_MAC_SETUP;
+    }
+    if (strcmp(value, "GXDLMSHsplcCpasSetup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_HS_PLC_CPAS_SETUP;
+    }
+    if (strcmp(value, "GXDLMSHsplcHdlcSsasSetup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_HS_PLC_HDLC_SSAS_SETUP;
+    }
+    if (strcmp(value, "GXDLMSHsplcIpSsasSetup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_HS_PLC_IP_SSAS_SETUP;
+    }
+    if (strcmp(value, "GXDLMSHsplcMacSetup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_HS_PLC_MAC_SETUP;
+    }
+    if (strcmp(value, "GXDLMSIec61334432LlcSetup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_IEC_61334_4_32_LLC_SETUP;
+    }
+    if (strcmp(value, "GXDLMSIEC6205541Attributes") == 0)
+    {
+        return DLMS_OBJECT_TYPE_IEC_62055_41_ATTRIBUTES;
+    }
+    if (strcmp(value, "GXDLMSIsoIec14908Diagnostic") == 0)
+    {
+        return DLMS_OBJECT_TYPE_ISO_IEC_14908_DIAGNOSTIC;
+    }
+    if (strcmp(value, "GXDLMSIsoIec14908Identification") == 0)
+    {
+        return DLMS_OBJECT_TYPE_ISO_IEC_14908_IDENTIFICATION;
+    }
+    if (strcmp(value, "GXDLMSIsoIec14908ProtocolSetup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_ISO_IEC_14908_PROTOCOL_SETUP;
+    }
+    if (strcmp(value, "GXDLMSIsoIec14908Status") == 0)
+    {
+        return DLMS_OBJECT_TYPE_ISO_IEC_14908_STATUS;
+    }
+    if (strcmp(value, "GXDLMSLoRaWanDiagnostic") == 0)
+    {
+        return DLMS_OBJECT_TYPE_LORA_WAN_DIAGNOSTIC;
+    }
+    if (strcmp(value, "GXDLMSLoRaWanSetup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_LORA_WAN_SETUP;
+    }
+    if (strcmp(value, "GXDLMSLteMonitoring") == 0)
+    {
+        return DLMS_OBJECT_TYPE_LTE_MONITORING;
+    }
+    if (strcmp(value, "GXDLMSMBusDiagnostic") == 0)
+    {
+        return DLMS_OBJECT_TYPE_MBUS_DIAGNOSTIC;
+    }
+    if (strcmp(value, "GXDLMSMBusPortSetup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_MBUS_PORT_SETUP;
+    }
+    if (strcmp(value, "GXDLMSMeasurementDataMonitoring") == 0)
+    {
+        return DLMS_OBJECT_TYPE_MEASUREMENT_DATA_MONITORING;
+    }
+    if (strcmp(value, "GXDLMSMplDiagnostic") == 0)
+    {
+        return DLMS_OBJECT_TYPE_MPL_DIAGNOSTIC;
+    }
+    if (strcmp(value, "GXDLMSRegisterTable") == 0)
+    {
+        return DLMS_OBJECT_TYPE_REGISTER_TABLE;
+    }
+    if (strcmp(value, "GXDLMSRplDiagnostic") == 0)
+    {
+        return DLMS_OBJECT_TYPE_RPL_DIAGNOSTIC;
+    }
+    if (strcmp(value, "GXDLMSSchcLpwanDiagnostic") == 0)
+    {
+        return DLMS_OBJECT_TYPE_SCHC_LPWAN_DIAGNOSTIC;
+    }
+    if (strcmp(value, "GXDLMSSchcLpwanSetup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_SCHC_LPWAN_SETUP;
+    }
+    if (strcmp(value, "GXDLMSSensorManager") == 0)
+    {
+        return DLMS_OBJECT_TYPE_SENSOR_MANAGER;
+    }
+    if (strcmp(value, "GXDLMSSmtpSetup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_SMTP_SETUP;
+    }
+    if (strcmp(value, "GXDLMSStatusMapping") == 0)
+    {
+        return DLMS_OBJECT_TYPE_STATUS_MAPPING;
+    }
+    if (strcmp(value, "GXDLMSWirelessModeQchannel") == 0)
+    {
+        return DLMS_OBJECT_TYPE_WIRELESS_MODE_Q_CHANNEL;
+    }
+    if (strcmp(value, "GXDLMSWiSunDiagnostic") == 0)
+    {
+        return DLMS_OBJECT_TYPE_WI_SUN_DIAGNOSTIC;
+    }
+    if (strcmp(value, "GXDLMSWiSunSetup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_WI_SUN_SETUP;
+    }
+    if (strcmp(value, "GXDLMSZigBeeNetworkControl") == 0)
+    {
+        return DLMS_OBJECT_TYPE_ZIG_BEE_NETWORK_CONTROL;
+    }
+    if (strcmp(value, "GXDLMSZigBeeSasApsFragmentation") == 0)
+    {
+        return DLMS_OBJECT_TYPE_ZIG_BEE_SAS_APS_FRAGMENTATION;
+    }
+    if (strcmp(value, "GXDLMSZigBeeSasJoin") == 0)
+    {
+        return DLMS_OBJECT_TYPE_ZIG_BEE_SAS_JOIN;
+    }
+    if (strcmp(value, "GXDLMSZigBeeSasStartup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_ZIG_BEE_SAS_STARTUP;
+    }
+    if (strcmp(value, "GXDLMSZigBeeTunnelSetup") == 0)
+    {
+        return DLMS_OBJECT_TYPE_ZIG_BEE_TUNNEL_SETUP;
+    }
+
     DLMS_OBJECT_TYPE type;
     if (strcmp(value, "GXDLMSActionSchedule") == 0)
         type = DLMS_OBJECT_TYPE_ACTION_SCHEDULE;

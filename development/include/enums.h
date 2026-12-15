@@ -1,36 +1,30 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
+// This file is part of Gurux Device Framework.
 //
-// Filename:        $HeadURL$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// This software is available under either of the following licenses:
 //
-// Copyright (c) Gurux Ltd
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//---------------------------------------------------------------------------
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-//  DESCRIPTION
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// This file is a part of Gurux Device Framework.
+// Commercial licensing: https://www.gurux.fi/
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General Public License for more details.
-//
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2.
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
+
 #ifndef ENUMS_H
 #define ENUMS_H
 
@@ -140,7 +134,7 @@ enum DLMS_BAUD_RATE
 enum DLMS_OPTICAL_PROTOCOL_MODE
 {
     /*
-     Protocol according to IEC 62056-21 (modes A…E),
+     Protocol according to IEC 62056-21 (modes Aï¿½E),
     */
     DLMS_OPTICAL_PROTOCOL_MODE_DEFAULT = 0,
     /*
@@ -799,7 +793,15 @@ typedef enum
     /**
     * OFDM PLC PRIME is defined in IEC 62056-8-4.
     */
-    DLMS_INTERFACE_TYPE_PLC_PRIME
+    DLMS_INTERFACE_TYPE_PLC_PRIME,
+    /** IEC 62056 application data carried in wired M-Bus long frames. */
+    DLMS_INTERFACE_TYPE_WIRED_MBUS,
+    /** RFC 7252 CoAP messages carrying DLMS application PDUs. */
+    DLMS_INTERFACE_TYPE_COAP,
+    /** Two one-byte application addressing fields followed by a DLMS PDU. */
+    DLMS_INTERFACE_TYPE_SMS,
+    /** PRIME data-concentrator profile using the IEC 62056 wrapper header. */
+    DLMS_INTERFACE_TYPE_PRIME_DC_WRAPPER
 } DLMS_INTERFACE_TYPE;
 
 typedef enum
@@ -964,7 +966,7 @@ typedef enum
     /*
     * G3-PLC 6LoWPAN.
     */
-    DLMS_OBJECT_TYPE_G3_PLC6_LO_WPAN = 92,
+    DLMS_OBJECT_TYPE_G3_PLC_6LO_WPAN = 92,
 
     /*NTP Setup is used for time synchronisation.*/
     DLMS_OBJECT_TYPE_NTP_SETUP = 100,
@@ -997,7 +999,73 @@ typedef enum
     /*
     * Communication port protection.
     */
-    DLMS_OBJECT_TYPE_COMMUNICATION_PORT_PROTECTION = 124
+    DLMS_OBJECT_TYPE_COMMUNICATION_PORT_PROTECTION = 124,
+    /** Italian tariff-switching plan (UNI/TS 11291-11). */
+    DLMS_OBJECT_TYPE_TARIFF_PLAN = 8192,
+    /** COSEM class 123: ArrayManager. */
+    DLMS_OBJECT_TYPE_ARRAY_MANAGER = 123,
+    /** COSEM class 170: Attestation. */
+    DLMS_OBJECT_TYPE_ATTESTATION = 170,
+    /** COSEM class 153: CoAPDiagnostic. */
+    DLMS_OBJECT_TYPE_COAP_DIAGNOSTIC = 153,
+    /** COSEM class 152: CoAPSetup. */
+    DLMS_OBJECT_TYPE_COAP_SETUP = 152,
+    /** COSEM class 30: DataProtection. */
+    DLMS_OBJECT_TYPE_DATA_PROTECTION = 30,
+    /** COSEM class 122: FunctionControl. */
+    DLMS_OBJECT_TYPE_FUNCTION_CONTROL = 122,
+    /** COSEM class 162: G3PlcHybrid6LoWPANAdaptationLayerSetup. */
+    DLMS_OBJECT_TYPE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP = 162,
+    /** COSEM class 160: G3PlcHybridRfMacLayerCounters. */
+    DLMS_OBJECT_TYPE_G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS = 160,
+    /** COSEM class 161: G3PlcHybridRfMacSetup. */
+    DLMS_OBJECT_TYPE_G3_PLC_HYBRID_RF_MAC_SETUP = 161,
+    /** COSEM class 141: HsplcCpasSetup. */
+    DLMS_OBJECT_TYPE_HS_PLC_CPAS_SETUP = 141,
+    /** COSEM class 143: HsplcHdlcSsasSetup. */
+    DLMS_OBJECT_TYPE_HS_PLC_HDLC_SSAS_SETUP = 143,
+    /** COSEM class 142: HsplcIpSsasSetup. */
+    DLMS_OBJECT_TYPE_HS_PLC_IP_SSAS_SETUP = 142,
+    /** COSEM class 140: HsplcMacSetup. */
+    DLMS_OBJECT_TYPE_HS_PLC_MAC_SETUP = 140,
+    /** COSEM class 116: IEC6205541Attributes. */
+    DLMS_OBJECT_TYPE_IEC_62055_41_ATTRIBUTES = 116,
+    /** COSEM class 133: IsoIec14908Diagnostic. */
+    DLMS_OBJECT_TYPE_ISO_IEC_14908_DIAGNOSTIC = 133,
+    /** COSEM class 130: IsoIec14908Identification. */
+    DLMS_OBJECT_TYPE_ISO_IEC_14908_IDENTIFICATION = 130,
+    /** COSEM class 131: IsoIec14908ProtocolSetup. */
+    DLMS_OBJECT_TYPE_ISO_IEC_14908_PROTOCOL_SETUP = 131,
+    /** COSEM class 132: IsoIec14908Status. */
+    DLMS_OBJECT_TYPE_ISO_IEC_14908_STATUS = 132,
+    /** COSEM class 129: LoRaWanDiagnostic. */
+    DLMS_OBJECT_TYPE_LORA_WAN_DIAGNOSTIC = 129,
+    /** COSEM class 128: LoRaWanSetup. */
+    DLMS_OBJECT_TYPE_LORA_WAN_SETUP = 128,
+    /** COSEM class 151: LteMonitoring. */
+    DLMS_OBJECT_TYPE_LTE_MONITORING = 151,
+    /** COSEM class 77: MBusDiagnostic. */
+    DLMS_OBJECT_TYPE_MBUS_DIAGNOSTIC = 77,
+    /** COSEM class 76: MBusPortSetup. */
+    DLMS_OBJECT_TYPE_MBUS_PORT_SETUP = 76,
+    /** COSEM class 66: MeasurementDataMonitoring. */
+    DLMS_OBJECT_TYPE_MEASUREMENT_DATA_MONITORING = 66,
+    /** COSEM class 98: MplDiagnostic. */
+    DLMS_OBJECT_TYPE_MPL_DIAGNOSTIC = 98,
+    /** COSEM class 97: RplDiagnostic. */
+    DLMS_OBJECT_TYPE_RPL_DIAGNOSTIC = 97,
+    /** COSEM class 127: SchcLpwanDiagnostic. */
+    DLMS_OBJECT_TYPE_SCHC_LPWAN_DIAGNOSTIC = 127,
+    /** COSEM class 126: SchcLpwanSetup. */
+    DLMS_OBJECT_TYPE_SCHC_LPWAN_SETUP = 126,
+    /** COSEM class 67: SensorManager. */
+    DLMS_OBJECT_TYPE_SENSOR_MANAGER = 67,
+    /** COSEM class 96: WiSunDiagnostic. */
+    DLMS_OBJECT_TYPE_WI_SUN_DIAGNOSTIC = 96,
+    /** COSEM class 95: WiSunSetup. */
+    DLMS_OBJECT_TYPE_WI_SUN_SETUP = 95,
+    /** COSEM class 105: ZigBeeTunnelSetup. */
+    DLMS_OBJECT_TYPE_ZIG_BEE_TUNNEL_SETUP = 105
 } DLMS_OBJECT_TYPE;
 
 /*
@@ -1227,6 +1295,10 @@ typedef enum
     * General ciphering.
     */
     DLMS_COMMAND_GENERAL_CIPHERING = 0xDD,
+    /** General-signing envelope containing signed application or protected data. */
+    DLMS_COMMAND_GENERAL_SIGNING = 0xDF,
+    /** Acknowledgement of a data notification, preserving all long-invoke bits. */
+    DLMS_COMMAND_DATA_NOTIFICATION_CONFIRM = 0x10,
     /*
     * Information Report request.
     */

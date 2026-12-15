@@ -42,5 +42,7 @@ public:
     CGXDLMSServerLN(CGXDLMSAssociationLogicalName* ln,
         CGXDLMSIecHdlcSetup* hdlc) : CGXDLMSBase(ln, hdlc)
     {
+        ln->SetClientSAP(10);
+        ln->SetServerSAP(1);
     }
 };

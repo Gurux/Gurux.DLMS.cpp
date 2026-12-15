@@ -35,6 +35,9 @@
 #include "../include/GXDLMSImageTransfer.h"
 #include "../include/GXDLMSClient.h"
 #include <sstream>
+#include <fstream>
+#include <cstdint>
+#include <algorithm>
 
 #ifndef DLMS_IGNORE_IMAGE_TRANSFER
 //Constructor.
@@ -47,6 +50,8 @@ CGXDLMSImageTransfer::CGXDLMSImageTransfer(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_IMAGE_TRANSFER, ln, sn)
 {
     m_ImageBlockSize = 200;
+    m_MaximumImageSize = m_DeclaredImageSize = 0;
+    m_VerifyImage = m_ActivateImage = NULL;
     m_ImageFirstNotTransferredBlockNumber = 0;
     m_ImageTransferEnabled = true;
     m_ImageTransferStatus = DLMS_IMAGE_TRANSFER_STATUS_NOT_INITIATED;
@@ -317,91 +322,92 @@ void CGXDLMSImageTransfer::GetAttributeIndexToRead(bool all, std::vector<int>& a
     }
 }
 
+int CGXDLMSImageTransfer::SaveTransferState()
+{
+    if (m_ImageFile.empty()) return DLMS_ERROR_CODE_HARDWARE_FAULT;
+    std::ofstream out((m_ImageFile + ".state").c_str(), std::ios::binary | std::ios::trunc);
+    uint32_t header[] = {0x47584932, (uint32_t)m_DeclaredImageSize, (uint32_t)m_ImageBlockSize,
+        (uint32_t)m_ImageTransferStatus, (uint32_t)m_ImageTransferredBlocksStatus.size()};
+    out.write((char*)header, sizeof(header));
+    out.write(m_ImageTransferredBlocksStatus.data(), m_ImageTransferredBlocksStatus.size());
+    return out ? 0 : DLMS_ERROR_CODE_HARDWARE_FAULT;
+}
+
+int CGXDLMSImageTransfer::ConfigureStorage(std::string path, unsigned long maximumImageSize,
+    int (*verify)(const char*, unsigned long), int (*activate)(const char*, unsigned long))
+{
+    if (path.empty() || !maximumImageSize || maximumImageSize > 16 * 1024 * 1024 || !m_ImageBlockSize) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    m_ImageFile = path; m_MaximumImageSize = maximumImageSize; m_VerifyImage = verify; m_ActivateImage = activate;
+    std::ifstream in((path + ".state").c_str(), std::ios::binary);
+    if (!in) return 0;
+    uint32_t header[5];
+    if (!in.read((char*)header, sizeof(header)) || header[0] != 0x47584932 || !header[1] || header[1] > maximumImageSize ||
+        header[2] != m_ImageBlockSize || header[3] > DLMS_IMAGE_TRANSFER_STATUS_ACTIVATION_FAILED ||
+        header[4] != (header[1] + m_ImageBlockSize - 1) / m_ImageBlockSize) return DLMS_ERROR_CODE_HARDWARE_FAULT;
+    std::string bits(header[4], '0');
+    if (!in.read(&bits[0], bits.size()) || bits.find_first_not_of("01") != std::string::npos) return DLMS_ERROR_CODE_HARDWARE_FAULT;
+    m_DeclaredImageSize = header[1]; m_ImageTransferStatus = (DLMS_IMAGE_TRANSFER_STATUS)header[3]; m_ImageTransferredBlocksStatus = bits;
+    m_ImageFirstNotTransferredBlockNumber = (unsigned long)bits.find('0');
+    if (m_ImageFirstNotTransferredBlockNumber > bits.size()) m_ImageFirstNotTransferredBlockNumber = (unsigned long)bits.size();
+    return 0;
+}
+
 int CGXDLMSImageTransfer::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
 {
-    //Image transfer initiate
-    if (e.GetIndex() == 1)
-    {
-        m_ImageFirstNotTransferredBlockNumber = 0;
-        m_ImageTransferredBlocksStatus = "";
-        int s = e.GetParameters().Arr[0].GetSize();
-        if (s <= 0)
-        {
-            e.SetError(DLMS_ERROR_CODE_INVALID_PARAMETER);
-            return 0;
+    if (!m_ImageTransferEnabled || m_ImageFile.empty()) { e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED); return 0; }
+    CGXDLMSVariant& args = e.GetParameters();
+    if (e.GetIndex() == 1) {
+        if (args.vt != DLMS_DATA_TYPE_STRUCTURE || args.Arr.size() != 2 || args.Arr[0].vt != DLMS_DATA_TYPE_OCTET_STRING ||
+            args.Arr[0].GetSize() < 1 || args.Arr[0].GetSize() > 128 || args.Arr[1].vt != DLMS_DATA_TYPE_UINT32 || !m_ImageBlockSize) {
+            e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED); return 0;
         }
-        unsigned long size = (unsigned long)s;
-        unsigned char* imageIdentifier = e.GetParameters().Arr[0].byteArr;
-        if (imageIdentifier == NULL)
-        {
-            e.SetError(DLMS_ERROR_CODE_INVALID_PARAMETER);
-            return 0;
-        }
-        int ImageSize = e.GetParameters().Arr[1].ToInteger();
-        if (ImageSize <= 0)
-        {
-            e.SetError(DLMS_ERROR_CODE_INVALID_PARAMETER);
-            return 0;
-        }
+        unsigned long size = args.Arr[1].ToInteger();
+        if (!size || size > m_MaximumImageSize) { e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED); return 0; }
+        std::ofstream image(m_ImageFile.c_str(), std::ios::binary | std::ios::trunc);
+        if (!image) { e.SetError(DLMS_ERROR_CODE_HARDWARE_FAULT); return 0; }
+        image.seekp(size - 1); image.put(0); image.close();
+        if (!image) { e.SetError(DLMS_ERROR_CODE_HARDWARE_FAULT); return 0; }
+        m_DeclaredImageSize = size; m_ImageFirstNotTransferredBlockNumber = 0;
+        m_ImageTransferredBlocksStatus.assign((size + m_ImageBlockSize - 1) / m_ImageBlockSize, '0');
         m_ImageTransferStatus = DLMS_IMAGE_TRANSFER_STATUS_INITIATED;
-        CGXDLMSImageActivateInfo* item = NULL;
-        for (std::vector<CGXDLMSImageActivateInfo*>::iterator it = m_ImageActivateInfo.begin(); it != m_ImageActivateInfo.end(); ++it)
-        {
-            if ((*it)->GetIdentification().Compare(imageIdentifier, size) == 0)
-            {
-                item = *it;
-                break;
-            }
-        }
-        if (item == NULL)
-        {
-            item = new CGXDLMSImageActivateInfo();
-            m_ImageActivateInfo.push_back(item);
-        }
-        item->SetSize(ImageSize);
-        CGXByteBuffer tmp;
-        tmp.Set(imageIdentifier, size);
-        item->SetIdentification(tmp);
-        int cnt = ImageSize / m_ImageBlockSize;
-        if (ImageSize % m_ImageBlockSize != 0)
-        {
-            ++cnt;
-        }
-        for (int pos = 0; pos < cnt; ++pos)
-        {
-            m_ImageTransferredBlocksStatus.push_back('0');
-        }
-        return 0;
+        for (size_t pos = 0; pos < m_ImageActivateInfo.size(); ++pos) delete m_ImageActivateInfo[pos];
+        m_ImageActivateInfo.clear(); CGXDLMSImageActivateInfo* item = new CGXDLMSImageActivateInfo();
+        item->SetSize(size); CGXByteBuffer id; id.Set(args.Arr[0].byteArr, args.Arr[0].GetSize()); item->SetIdentification(id); m_ImageActivateInfo.push_back(item);
+        e.SetError((DLMS_ERROR_CODE)SaveTransferState());
     }
-    //Image block transfer
-    else if (e.GetIndex() == 2)
-    {
-        int imageIndex = e.GetParameters().Arr[0].ToInteger();
-        if (imageIndex < 0 || imageIndex >= (int)m_ImageTransferredBlocksStatus.length())
-        {
-            e.SetError(DLMS_ERROR_CODE_INVALID_PARAMETER);
-            return 0;
+    else if (e.GetIndex() == 2) {
+        if (args.vt != DLMS_DATA_TYPE_STRUCTURE || args.Arr.size() != 2 || args.Arr[0].vt != DLMS_DATA_TYPE_UINT32 ||
+            args.Arr[1].vt != DLMS_DATA_TYPE_OCTET_STRING || m_ImageTransferStatus != DLMS_IMAGE_TRANSFER_STATUS_INITIATED) {
+            e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED); return 0;
         }
-        m_ImageTransferredBlocksStatus[imageIndex] = '1';
-        m_ImageFirstNotTransferredBlockNumber = imageIndex + 1;
-        m_ImageTransferStatus = DLMS_IMAGE_TRANSFER_STATUS_INITIATED;
-        return 0;
+        unsigned long block = args.Arr[0].ToInteger();
+        if (block >= m_ImageTransferredBlocksStatus.size()) { e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED); return 0; }
+        unsigned long offset = block * m_ImageBlockSize;
+        unsigned long expected = std::min(m_ImageBlockSize, m_DeclaredImageSize - offset);
+        if ((unsigned long)args.Arr[1].GetSize() != expected) { e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED); return 0; }
+        std::fstream image(m_ImageFile.c_str(), std::ios::binary | std::ios::in | std::ios::out);
+        image.seekp(offset); image.write((char*)args.Arr[1].byteArr, expected); image.close();
+        if (!image) { e.SetError(DLMS_ERROR_CODE_HARDWARE_FAULT); return 0; }
+        m_ImageTransferredBlocksStatus[block] = '1';
+        size_t first = m_ImageTransferredBlocksStatus.find('0');
+        m_ImageFirstNotTransferredBlockNumber = (unsigned long)(first == std::string::npos ? m_ImageTransferredBlocksStatus.size() : first);
+        e.SetError((DLMS_ERROR_CODE)SaveTransferState());
     }
-    //Image verify
-    else if (e.GetIndex() == 3)
-    {
-        return 0;
+    else if (e.GetIndex() == 3) {
+        if (!m_DeclaredImageSize || m_ImageTransferredBlocksStatus.find('0') != std::string::npos || !m_VerifyImage ||
+            m_VerifyImage(m_ImageFile.c_str(), m_DeclaredImageSize) != 0) {
+            m_ImageTransferStatus = DLMS_IMAGE_TRANSFER_STATUS_VERIFICATION_FAILED; e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
+        } else m_ImageTransferStatus = DLMS_IMAGE_TRANSFER_STATUS_VERIFICATION_SUCCESSFUL;
+        int ret = SaveTransferState(); if (ret) e.SetError((DLMS_ERROR_CODE)ret);
     }
-    //Image activate.
-    else if (e.GetIndex() == 4)
-    {
-        return 0;
+    else if (e.GetIndex() == 4) {
+        if (m_ImageTransferStatus != DLMS_IMAGE_TRANSFER_STATUS_VERIFICATION_SUCCESSFUL || !m_VerifyImage ||
+            m_VerifyImage(m_ImageFile.c_str(), m_DeclaredImageSize) != 0 || !m_ActivateImage || m_ActivateImage(m_ImageFile.c_str(), m_DeclaredImageSize) != 0) {
+            m_ImageTransferStatus = DLMS_IMAGE_TRANSFER_STATUS_ACTIVATION_FAILED; e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
+        } else m_ImageTransferStatus = DLMS_IMAGE_TRANSFER_STATUS_ACTIVATION_SUCCESSFUL;
+        int ret = SaveTransferState(); if (ret) e.SetError((DLMS_ERROR_CODE)ret);
     }
-    else
-    {
-        e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
-        return 0;
-    }
+    else e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
     return 0;
 }
 

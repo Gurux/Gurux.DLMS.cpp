@@ -1,36 +1,29 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
+// This file is part of Gurux Device Framework.
 //
-// Filename:        $HeadURL$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// This software is available under either of the following licenses:
 //
-// Copyright (c) Gurux Ltd
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//---------------------------------------------------------------------------
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-//  DESCRIPTION
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// This file is a part of Gurux Device Framework.
+// Commercial licensing: https://www.gurux.fi/
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General License
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General License for more details.
-//
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General License v2.
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
 
 #ifndef GXDLMS_H
 #define GXDLMS_H
@@ -51,6 +44,8 @@ class CGXDLMS
 private:
     friend class CGXDLMSClient;
     friend class CGXDLMSServer;
+    // Translator reuses the bounded transport decoders without a client session.
+    friend class CGXDLMSTranslator;
 
     static int AppendMultipleSNBlocks(
         CGXDLMSSNParameters& p,
@@ -324,6 +319,15 @@ public:
     // creditFields: Credit fields.
     // data: Data to add.
     // reply: MAC frame.
+    /** @brief Encodes a PLC or PLC-HDLC frame without I/O.
+     * @param settings Borrowed session; serialize concurrent access.
+     * @param frame HDLC control byte, or zero to use session sequencing.
+     * @param creditFields Packed initial/current/delta credit bits.
+     * @param data Input consumed by the emitted frame; disjoint from reply.
+     * May be NULL for an empty HDLC control frame.
+     * @param reply Receives a complete frame; previous contents are replaced.
+     * @return Zero, a DLMS validation/allocation error, or NOT_IMPLEMENTED when disabled.
+     * @note PLC-HDLC limits the HDLC transmit information size to fit S-FSK subframes. */
     static int GetMacFrame(
         CGXDLMSSettings& settings,
         unsigned char frame,
@@ -337,6 +341,13 @@ public:
     // settings: DLMS settings.
     // data: Data to add.
     // reply: MAC frame.
+    /** @brief Encodes a raw S-FSK frame without I/O.
+     * @param settings Borrowed session; serialize concurrent access.
+     * @param creditFields Packed initial/current/delta credit bits.
+     * @param data Input consumed by the emitted frame; disjoint from reply.
+     * Must not be NULL. At most 134 payload bytes are consumed.
+     * @param reply Receives a complete frame; previous contents are replaced.
+     * @return Zero, a DLMS validation/allocation error, or NOT_IMPLEMENTED when disabled. */
     static int GetPlcFrame(
         CGXDLMSSettings& settings,
         unsigned char creditFields,
@@ -351,6 +362,15 @@ public:
     // creditFields: Credit fields.
     // data: Data to add.
     // reply: MAC frame.
+    /** @brief Encodes a PLC-HDLC frame without I/O.
+     * @param settings Borrowed session; serialize concurrent access.
+     * @param frame HDLC control byte, or zero to use session sequencing.
+     * @param creditFields Packed initial/current/delta credit bits.
+     * @param data Input consumed by the emitted frame; disjoint from reply.
+     * May be NULL for an empty HDLC control frame.
+     * @param reply Receives a complete frame; previous contents are replaced.
+     * @return Zero, a DLMS validation/allocation error, or NOT_IMPLEMENTED when disabled.
+     * @note PLC-HDLC limits the HDLC transmit information size to fit S-FSK subframes. */
     static int GetMacHdlcFrame(
         CGXDLMSSettings& settings,
         unsigned char frame,

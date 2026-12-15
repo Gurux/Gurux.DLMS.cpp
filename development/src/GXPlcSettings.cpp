@@ -1,36 +1,29 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
+// This file is part of Gurux Device Framework.
 //
-// Filename:        $HeadURL$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// This software is available under either of the following licenses:
 //
-// Copyright (c) Gurux Ltd
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//---------------------------------------------------------------------------
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-//  DESCRIPTION
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// This file is a part of Gurux Device Framework.
+// Commercial licensing: https://www.gurux.fi/
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General Public License for more details.
-//
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2.
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
 
 #include "../include/GXPlcSettings.h"
 #include "../include/GXDLMSSettings.h"
@@ -137,9 +130,9 @@ void CGXPlcSettings::Reset()
     m_CurrentCredit = 7;
     m_DeltaCredit = 0;
     // New device addresses are used.
-    if (m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC)
+    if (m_Settings != NULL && m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC)
     {
-        if (m_Settings->IsServer())
+        if (m_Settings != NULL && m_Settings->IsServer())
         {
             m_MacSourceAddress = DLMS_PLC_SOURCE_ADDRESS_NEW;
             m_MacDestinationAddress = DLMS_PLC_SOURCE_ADDRESS_INITIATOR;
@@ -152,7 +145,7 @@ void CGXPlcSettings::Reset()
     }
     else
     {
-        if (m_Settings->IsServer())
+        if (m_Settings != NULL && m_Settings->IsServer())
         {
             m_MacSourceAddress = DLMS_PLC_SOURCE_ADDRESS_NEW;
             m_MacDestinationAddress = DLMS_PLC_HDLC_SOURCE_ADDRESS_INITIATOR;
@@ -180,289 +173,348 @@ CGXPlcSettings::CGXPlcSettings(CGXDLMSSettings* settings)
     Reset();
 }
 
-int CGXPlcSettings::DiscoverRequest(CGXByteBuffer& data)
+/** Validate transport selection before a management operation changes state. */
+static int CheckPlcSettings(CGXDLMSSettings* settings)
 {
-    if (m_Settings->GetInterfaceType() != DLMS_INTERFACE_TYPE_PLC && m_Settings->GetInterfaceType() != DLMS_INTERFACE_TYPE_PLC_HDLC)
+#ifdef DLMS_IGNORE_PLC
+    return DLMS_ERROR_CODE_NOT_IMPLEMENTED;
+#else
+    if (settings == NULL || (settings->GetInterfaceType() != DLMS_INTERFACE_TYPE_PLC &&
+        settings->GetInterfaceType() != DLMS_INTERFACE_TYPE_PLC_HDLC) ||
+        settings->GetPlcSettings().GetInitialCredit() > 7 ||
+        settings->GetPlcSettings().GetCurrentCredit() > 7 ||
+        settings->GetPlcSettings().GetDeltaCredit() > 3)
     {
         return DLMS_ERROR_CODE_INVALID_PARAMETER;
     }
-    int ret;
-    CGXByteBuffer bb;
-    if (m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC)
+    return 0;
+#endif //DLMS_IGNORE_PLC
+}
+
+/** Restore temporary management addressing on every return path.
+ * The session is borrowed and must outlive this scope; no I/O is performed. */
+class PlcAddressScope
+{
+    CGXDLMSSettings& m_Settings;
+    unsigned long m_Client;
+    unsigned long m_Server;
+    unsigned short m_Source;
+    unsigned short m_Destination;
+    PlcAddressScope(const PlcAddressScope&);
+    PlcAddressScope& operator=(const PlcAddressScope&);
+public:
+    PlcAddressScope(CGXDLMSSettings& settings) : m_Settings(settings),
+        m_Client(settings.GetClientAddress()), m_Server(settings.GetServerAddress()),
+        m_Source(settings.GetPlcSettings().GetMacSourceAddress()),
+        m_Destination(settings.GetPlcSettings().GetMacDestinationAddress())
     {
-        bb.Set(LLC_SEND_BYTES, 3);
     }
-    bb.SetUInt8(DLMS_COMMAND_DISCOVER_REQUEST);
-    bb.SetUInt8(GetResponseProbability());
-    bb.SetUInt16(GetAllowedTimeSlots());
-    // DiscoverReport initial credit
-    bb.SetUInt8(0);
-    // IC Equal credit
-    bb.SetUInt8(0);
-    int val = 0;
-    uint32_t clientAddress = m_Settings->GetClientAddress();
-    uint32_t serverAddress = m_Settings->GetServerAddress();
-    uint16_t da = m_Settings->GetPlcSettings().GetMacDestinationAddress();
-    uint16_t sa = m_Settings->GetPlcSettings().GetMacSourceAddress();
-    // 10.4.6.4 Source and destination APs and addresses of CI-PDUs
-    // Client address is No-station in discoverReport.
-    if (m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC)
+    ~PlcAddressScope()
     {
-        m_Settings->GetPlcSettings().SetInitialCredit(0);
-        m_Settings->GetPlcSettings().SetCurrentCredit(0);
-        m_Settings->GetPlcSettings().SetMacSourceAddress(0xC01);
-        m_Settings->GetPlcSettings().SetMacDestinationAddress(0xFFF);
-        m_Settings->SetClientAddress(0x66);
-        // All-station
-        m_Settings->SetServerAddress(0x33FF);
+        m_Settings.SetClientAddress(m_Client);
+        m_Settings.SetServerAddress(m_Server);
+        m_Settings.GetPlcSettings().SetMacSourceAddress(m_Source);
+        m_Settings.GetPlcSettings().SetMacDestinationAddress(m_Destination);
     }
-    else
+};
+
+int CGXPlcSettings::DiscoverRequest(CGXByteBuffer& data)
+{
+    int ret = CheckPlcSettings(m_Settings);
+    if (ret != 0)
     {
-        val = m_Settings->GetPlcSettings().GetInitialCredit() << 5;
-        val |= m_Settings->GetPlcSettings().GetCurrentCredit() << 2;
-        val |= m_Settings->GetPlcSettings().GetDeltaCredit() & 0x3;
-        m_Settings->GetPlcSettings().SetMacSourceAddress(0xC00);
-        m_Settings->SetClientAddress(1);
-        m_Settings->SetServerAddress(0);
+        return ret;
     }
-    ret = CGXDLMS::GetMacFrame(*m_Settings, 0x13, val, &bb, data);
-    //Return original values.
-    m_Settings->SetClientAddress(clientAddress);
-    m_Settings->SetServerAddress(serverAddress);
-    m_Settings->GetPlcSettings().SetMacDestinationAddress(da);
-    m_Settings->GetPlcSettings().SetMacSourceAddress(sa);
-    return ret;
+    CGXByteBuffer payload;
+    bool hdlc = m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC;
+    if (hdlc)
+    {
+        payload.Set(LLC_SEND_BYTES, 3);
+    }
+    payload.SetUInt8(DLMS_COMMAND_DISCOVER_REQUEST);
+    payload.SetUInt8(m_ResponseProbability);
+    payload.SetUInt16(m_AllowedTimeSlots);
+    payload.SetUInt8(0);
+    payload.SetUInt8(0);
+    PlcAddressScope scope(*m_Settings);
+    unsigned char credit = hdlc ? 0 : (unsigned char)((m_InitialCredit << 5) |
+        (m_CurrentCredit << 2) | m_DeltaCredit);
+    m_MacSourceAddress = hdlc ? (unsigned short)DLMS_PLC_HDLC_SOURCE_ADDRESS_INITIATOR : (unsigned short)DLMS_PLC_SOURCE_ADDRESS_INITIATOR;
+    m_MacDestinationAddress = DLMS_PLC_DESTINATION_ADDRESS_ALL_PHYSICAL;
+    m_Settings->SetClientAddress(hdlc ? 0x66 : 1);
+    m_Settings->SetServerAddress(hdlc ? 0x33FF : 0);
+    return CGXDLMS::GetMacFrame(*m_Settings, 0x13, credit, &payload, data);
 }
 
 int CGXPlcSettings::DiscoverReport(CGXByteBuffer& systemTitle, bool newMeter, CGXByteBuffer& data)
 {
-    if (m_Settings->GetInterfaceType() != DLMS_INTERFACE_TYPE_PLC && m_Settings->GetInterfaceType() != DLMS_INTERFACE_TYPE_PLC_HDLC)
+    int ret = CheckPlcSettings(m_Settings);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    bool hdlc = m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC;
+    if (&systemTitle == &data || systemTitle.GetSize() != (hdlc ? 8UL : 6UL))
     {
         return DLMS_ERROR_CODE_INVALID_PARAMETER;
     }
-    CGXByteBuffer bb;
-    int ret;
-    unsigned char alarmDescription;
-    if (m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC)
+    CGXByteBuffer payload;
+    if (hdlc)
     {
-        alarmDescription = (newMeter ? 1 : 0x82);
+        payload.Set(LLC_REPLY_BYTES, 3);
     }
-    else
+    payload.SetUInt8(DLMS_COMMAND_DISCOVER_REPORT);
+    payload.SetUInt8(1);
+    payload.Set(systemTitle.GetData(), systemTitle.GetSize());
+    payload.SetUInt8(hdlc ? 0 : 1);
+    if (!hdlc)
     {
-        alarmDescription = 0;
+        payload.SetUInt8(newMeter ? 1 : 0x82);
     }
-    if (m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC)
+    PlcAddressScope scope(*m_Settings);
+    m_MacDestinationAddress = hdlc ? (unsigned short)DLMS_PLC_HDLC_SOURCE_ADDRESS_INITIATOR : (unsigned short)DLMS_PLC_SOURCE_ADDRESS_INITIATOR;
+    if (hdlc)
     {
-        bb.Set(LLC_REPLY_BYTES, sizeof(LLC_REPLY_BYTES));
-    }
-    bb.SetUInt8(DLMS_COMMAND_DISCOVER_REPORT);
-    bb.SetUInt8(1);
-    bb.Set(&systemTitle);
-    if (alarmDescription != 0)
-    {
-        bb.SetUInt8(1);
-    }
-    bb.SetUInt8(alarmDescription);
-    int clientAddress = m_Settings->GetClientAddress();
-    int serverAddress = m_Settings->GetServerAddress();
-    int macSourceAddress = m_Settings->GetPlcSettings().GetMacSourceAddress();
-    int macTargetAddress = m_Settings->GetPlcSettings().GetMacDestinationAddress();
-    // 10.4.6.4 Source and destination APs and addresses of CI-PDUs
-    // Client address is No-station in discoverReport.
-    if (m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC)
-    {
-        m_Settings->GetPlcSettings().SetMacDestinationAddress(DLMS_PLC_HDLC_SOURCE_ADDRESS_INITIATOR);
+        m_Settings->SetClientAddress(0x66);
+        m_Settings->SetServerAddress(0x33FF);
     }
     else
     {
         m_Settings->SetClientAddress(0);
         m_Settings->SetServerAddress(0xFD);
     }
-    ret = CGXDLMS::GetMacFrame(*m_Settings, 0x13, 0, &bb, data);
-    //Restore original values.
-    m_Settings->SetClientAddress(clientAddress);
-    m_Settings->SetServerAddress(serverAddress);
-    m_Settings->GetPlcSettings().SetMacSourceAddress(macSourceAddress);
-    m_Settings->GetPlcSettings().SetMacDestinationAddress(macTargetAddress);
-    return ret;
+    return CGXDLMS::GetMacFrame(*m_Settings, 0x13, 0, &payload, data);
 }
 
-int CGXPlcSettings::ParseDiscover(CGXByteBuffer& value, uint16_t sa, uint16_t da, std::vector<CGXDLMSPlcMeterInfo>& list)
+int CGXPlcSettings::ParseDiscover(CGXByteBuffer& value, uint16_t sa, uint16_t da,
+    std::vector<CGXDLMSPlcMeterInfo>& list)
 {
-    int ret;
-    unsigned char ch, count;
-    if ((ret = value.GetUInt8(&count)) == 0)
+    int ret = CheckPlcSettings(m_Settings);
+    if (ret != 0)
     {
-        // Get System title.
-        CGXByteBuffer st;
-        if (m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC)
-        {
-            st.SetSize(8);
-        }
-        else
-        {
-            st.SetSize(6);
-        }
-        for (int pos = 0; pos != count; ++pos)
-        {
-            CGXDLMSPlcMeterInfo info;
-            info.SetSourceAddress(sa);
-            info.SetDestinationAddress(da);
-            // Get System title.
-            value.Get(st.GetData(), st.GetSize());
-            info.SetSystemTitle(st);
-            // Alarm descriptor of the reporting system.
-            // Alarm-Descriptor presence flag
-            if ((ret = value.GetUInt8(&ch)) != 0)
-            {
-                break;
-            }
-            if (ch != 0)
-            {
-                if ((ret = value.GetUInt8(&ch)) != 0)
-                {
-                    break;
-                }
-                // Alarm-Descriptor
-                info.SetAlarmDescriptor(ch);
-            }
-            list.push_back(info);
-        }
+        return ret;
     }
-    return ret;
+    unsigned long start = value.GetPosition();
+    if (value.Available() < 1)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    unsigned char count;
+    value.GetUInt8(&count);
+    unsigned long length = m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC ? 8 : 6;
+    std::vector<CGXDLMSPlcMeterInfo> meters;
+    for (unsigned int index = 0; index != count; ++index)
+    {
+        if (value.Available() < length + 1)
+        {
+            value.SetPosition(start);
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        }
+        CGXDLMSPlcMeterInfo meter;
+        meter.SetSourceAddress(sa);
+        meter.SetDestinationAddress(da);
+        meter.SetAlarmDescriptor(0);
+        CGXByteBuffer title;
+        ret = title.Set(value.GetData() + value.GetPosition(), length);
+        if (ret != 0)
+        {
+            value.SetPosition(start);
+            return ret;
+        }
+        value.SetPosition(value.GetPosition() + length);
+        meter.SetSystemTitle(title);
+        unsigned char flag;
+        value.GetUInt8(&flag);
+        if (flag > 1 || (flag != 0 && value.Available() < 1))
+        {
+            value.SetPosition(start);
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        }
+        if (flag != 0)
+        {
+            unsigned char alarm;
+            value.GetUInt8(&alarm);
+            meter.SetAlarmDescriptor(alarm);
+        }
+        meters.push_back(meter);
+    }
+    list.insert(list.end(), meters.begin(), meters.end());
+    return 0;
 }
 
-int CGXPlcSettings::RegisterRequest(CGXByteBuffer& initiatorSystemTitle, CGXByteBuffer& systemTitle, CGXByteBuffer& data)
+int CGXPlcSettings::RegisterRequest(CGXByteBuffer& initiatorSystemTitle,
+    CGXByteBuffer& systemTitle, CGXByteBuffer& data)
 {
-    CGXByteBuffer bb;
-    bb.SetUInt8(DLMS_COMMAND_REGISTER_REQUEST);
-    bb.Set(initiatorSystemTitle.GetData(), initiatorSystemTitle.GetSize());
-    // LEN
-    bb.SetUInt8(0x1);
-    bb.Set(systemTitle.GetData(), systemTitle.GetSize());
-    // MAC address.
-    bb.SetUInt16(GetMacSourceAddress());
-    int ret;
-    int val = m_Settings->GetPlcSettings().GetInitialCredit() << 5;
-    val |= m_Settings->GetPlcSettings().GetCurrentCredit() << 2;
-    val |= m_Settings->GetPlcSettings().GetDeltaCredit() & 0x3;
-    int clientAddress = m_Settings->GetClientAddress();
-    int serverAddress = m_Settings->GetServerAddress();
-    int macSourceAddress = m_Settings->GetPlcSettings().GetMacSourceAddress();
-    int macTargetAddress = m_Settings->GetPlcSettings().GetMacDestinationAddress();
-    // 10.4.6.4 Source and destination APs and addresses of CI-PDUs
-    // Client address is No-station in discoverReport.
-    if (m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC) {
-        m_Settings->GetPlcSettings().SetInitialCredit(0);
-        m_Settings->GetPlcSettings().SetCurrentCredit(0);
-        m_Settings->GetPlcSettings().SetMacSourceAddress(0xC01);
-        m_Settings->GetPlcSettings().SetMacDestinationAddress(0xFFF);
-        m_Settings->SetClientAddress(0x66);
-        // All-station
-        m_Settings->SetServerAddress(0x33FF);
-    }
-    else
+    int ret = CheckPlcSettings(m_Settings);
+    if (ret != 0)
     {
-        m_Settings->SetClientAddress(1);
-        m_Settings->SetServerAddress(0);
-        m_Settings->GetPlcSettings().SetMacSourceAddress(0xC00);
-        m_Settings->GetPlcSettings().SetMacDestinationAddress(0xFFF);
+        return ret;
     }
-    ret = CGXDLMS::GetMacFrame(*m_Settings, 0x13, val, &bb, data);
-    m_Settings->SetClientAddress(clientAddress);
-    m_Settings->SetServerAddress(serverAddress);
-    m_Settings->GetPlcSettings().SetMacSourceAddress(macSourceAddress);
-    m_Settings->GetPlcSettings().SetMacDestinationAddress(macTargetAddress);
-    return ret;
+    bool hdlc = m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC;
+    unsigned long length = hdlc ? 8 : 6;
+    if (&data == &initiatorSystemTitle || &data == &systemTitle ||
+        initiatorSystemTitle.GetSize() != length || systemTitle.GetSize() != length ||
+        m_MacSourceAddress > 0xFFF)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    CGXByteBuffer payload;
+    if (hdlc)
+    {
+        payload.Set(LLC_SEND_BYTES, 3);
+    }
+    payload.SetUInt8(DLMS_COMMAND_REGISTER_REQUEST);
+    payload.Set(initiatorSystemTitle.GetData(), length);
+    payload.SetUInt8(1);
+    payload.Set(systemTitle.GetData(), length);
+    payload.SetUInt16(m_MacSourceAddress);
+    PlcAddressScope scope(*m_Settings);
+    unsigned char credit = hdlc ? 0 : (unsigned char)((m_InitialCredit << 5) |
+        (m_CurrentCredit << 2) | m_DeltaCredit);
+    m_MacSourceAddress = hdlc ? (unsigned short)DLMS_PLC_HDLC_SOURCE_ADDRESS_INITIATOR : (unsigned short)DLMS_PLC_SOURCE_ADDRESS_INITIATOR;
+    m_MacDestinationAddress = DLMS_PLC_DESTINATION_ADDRESS_ALL_PHYSICAL;
+    m_Settings->SetClientAddress(hdlc ? 0x66 : 1);
+    m_Settings->SetServerAddress(hdlc ? 0x33FF : 0);
+    return CGXDLMS::GetMacFrame(*m_Settings, 0x13, credit, &payload, data);
 }
 
 int CGXPlcSettings::ParseRegisterRequest(CGXByteBuffer& value)
 {
-    // Get System title.
-    CGXByteBuffer st;
-    if (m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC)
-    {
-        st.SetSize(8);
-    }
-    else
-    {
-        st.SetSize(6);
-    }
-    value.Get(st.GetData(), st.GetSize());
-    int ret;
-    unsigned char pos, count;
-    uint16_t v;
-    if ((ret = value.GetUInt8(&count)) != 0)
+    int ret = CheckPlcSettings(m_Settings);
+    if (ret != 0)
     {
         return ret;
     }
-    for (pos = 0; pos != count; ++pos)
+    unsigned long length = m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC ? 8 : 6;
+    if (value.Available() < length + 1)
     {
-        value.Get(st.GetData(), st.GetSize());
-        SetSystemTitle(st);
-        // MAC address.
-        if ((ret = value.GetUInt16(&v)) != 0)
-        {
-            break;
-        }
-        SetMacSourceAddress(v);
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
     }
-    return ret;
+    unsigned long start = value.GetPosition();
+    unsigned char count = value.GetData()[start + length];
+    if (value.Available() != length + 1 + count * (length + 2))
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    // Validate the entire list before publishing any assigned address or title.
+    for (unsigned int index = 0; index != count; ++index)
+    {
+        unsigned long offset = start + length + 1 + index * (length + 2) + length;
+        unsigned short address;
+        value.GetUInt16(offset, &address);
+        if (address > 0xFFF)
+        {
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        }
+    }
+    CGXByteBuffer initiator;
+    if ((ret = initiator.Set(value.GetData() + start, length)) != 0)
+    {
+        return ret;
+    }
+    if (count != 0)
+    {
+        unsigned long offset = start + length + 1 + (count - 1) * (length + 2);
+        CGXByteBuffer title;
+        if ((ret = title.Set(value.GetData() + offset, length)) != 0)
+        {
+            return ret;
+        }
+        unsigned short address;
+        value.GetUInt16(offset + length, &address);
+        SetSystemTitle(title);
+        m_MacSourceAddress = address;
+    }
+    SetClientSystemTitle(initiator);
+    value.SetPosition(value.GetSize());
+    return 0;
 }
 
 int CGXPlcSettings::ParseDiscoverRequest(CGXByteBuffer& value, CGXDLMSPlcRegister& reg)
 {
-    int ret;
-    unsigned char ch;
-    uint16_t v;
-    if ((ret = value.GetUInt8(&ch)) != 0)
+    int ret = CheckPlcSettings(m_Settings);
+    if (ret != 0)
     {
         return ret;
     }
-    reg.SetResponseProbability(ch);
-    if ((ret = value.GetUInt16(&v)) != 0)
+    if (value.Available() != 5)
     {
-        return ret;
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
     }
-    reg.SetAllowedTimeSlots(v);
-    if ((ret = value.GetUInt8(&ch)) != 0)
-    {
-        return ret;
-    }
-    reg.SetDiscoverReportInitialCredit(ch);
-    if ((ret = value.GetUInt8(&ch)) != 0)
-    {
-        return ret;
-    }
-    reg.SetICEqualCredit(ch);
+    const unsigned char* bytes = value.GetData() + value.GetPosition();
+    reg.SetResponseProbability(bytes[0]);
+    reg.SetAllowedTimeSlots((unsigned short)((bytes[1] << 8) | bytes[2]));
+    reg.SetDiscoverReportInitialCredit(bytes[3]);
+    reg.SetICEqualCredit(bytes[4]);
+    value.SetPosition(value.GetSize());
     return 0;
 }
 
 int CGXPlcSettings::PingRequest(CGXByteBuffer& systemTitle, CGXByteBuffer& data)
 {
-    CGXByteBuffer bb;
-    // Control byte.
-    bb.SetUInt8(DLMS_COMMAND_PING_REQUEST);
-    bb.Set(systemTitle.GetData(), systemTitle.GetSize());
-    return CGXDLMS::GetMacFrame(*m_Settings, 0x13, 0, &bb, data);
+    int ret = CheckPlcSettings(m_Settings);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    bool hdlc = m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC;
+    if (&systemTitle == &data || systemTitle.GetSize() != (hdlc ? 8UL : 6UL))
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    CGXByteBuffer payload;
+    if (hdlc)
+    {
+        payload.Set(LLC_SEND_BYTES, 3);
+    }
+    payload.SetUInt8(DLMS_COMMAND_PING_REQUEST);
+    payload.Set(systemTitle.GetData(), systemTitle.GetSize());
+    return CGXDLMS::GetMacFrame(*m_Settings, 0x13, 0, &payload, data);
 }
 
 int CGXPlcSettings::ParsePing(CGXByteBuffer& data, CGXByteBuffer& value)
 {
-    data.Clear();
-    return value.Set(&data, 1, 6);
+    int ret = CheckPlcSettings(m_Settings);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    unsigned long length = m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC ? 8 : 6;
+    unsigned long start = data.GetPosition();
+    if (&data == &value || (data.Available() != length &&
+        (data.Available() != length + 1 || data.GetData()[start] != DLMS_COMMAND_PING_RESPONSE)))
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    if (data.Available() == length + 1)
+    {
+        ++start;
+    }
+    CGXByteBuffer title;
+    if ((ret = title.Set(data.GetData() + start, length)) != 0)
+    {
+        return ret;
+    }
+    value = title;
+    data.SetPosition(start + length);
+    return 0;
 }
 
 int CGXPlcSettings::RepeaterCallRequest(CGXByteBuffer& data)
 {
-    CGXByteBuffer bb;
-    // Control byte.
-    bb.SetUInt8(DLMS_COMMAND_REPEAT_CALL_REQUEST);
-    // MaxAdrMac.
-    bb.SetUInt16(0x63);
-    // Nb_Tslot_For_New
-    bb.SetUInt8(0);
-    // Reception-Threshold default value
-    bb.SetUInt8(0);
-    return CGXDLMS::GetMacFrame(*m_Settings, 0x13, 0xFC, &bb, data);
+    int ret = CheckPlcSettings(m_Settings);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    CGXByteBuffer payload;
+    if (m_Settings->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC)
+    {
+        payload.Set(LLC_SEND_BYTES, 3);
+    }
+    payload.SetUInt8(DLMS_COMMAND_REPEAT_CALL_REQUEST);
+    payload.SetUInt16(0x63);
+    payload.SetUInt8(0);
+    payload.SetUInt8(0);
+    return CGXDLMS::GetMacFrame(*m_Settings, 0x13, 0xFC, &payload, data);
 }

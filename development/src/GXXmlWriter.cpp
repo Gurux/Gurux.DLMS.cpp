@@ -1,39 +1,168 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
+// This file is part of Gurux Device Framework.
 //
-// Filename:        $HeadURL$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// This software is available under either of the following licenses:
 //
-// Copyright (c) Gurux Ltd
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//---------------------------------------------------------------------------
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-//  DESCRIPTION
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// This file is a part of Gurux Device Framework.
+// Commercial licensing: https://www.gurux.fi/
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General Public License for more details.
-//
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2.
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
 
 #include <string>
 #include "../include/GXIgnore.h"
+#include "../include/GXDLMSCosemCodec.h"
+#ifndef DLMS_IGNORE_TARIFF_PLAN
+#include "../include/GXDLMSTariffPlan.h"
+#endif
+#ifndef DLMS_IGNORE_ARRAY_MANAGER
+#include "../include/GXDLMSArrayManager.h"
+#endif //DLMS_IGNORE_ARRAY_MANAGER
+#ifndef DLMS_IGNORE_ATTESTATION
+#include "../include/GXDLMSAttestation.h"
+#endif //DLMS_IGNORE_ATTESTATION
+#ifndef DLMS_IGNORE_COAP_DIAGNOSTIC
+#include "../include/GXDLMSCoAPDiagnostic.h"
+#endif //DLMS_IGNORE_COAP_DIAGNOSTIC
+#ifndef DLMS_IGNORE_COAP_SETUP
+#include "../include/GXDLMSCoAPSetup.h"
+#endif //DLMS_IGNORE_COAP_SETUP
+#ifndef DLMS_IGNORE_DATA_PROTECTION
+#include "../include/GXDLMSDataProtection.h"
+#endif //DLMS_IGNORE_DATA_PROTECTION
+#ifndef DLMS_IGNORE_FUNCTION_CONTROL
+#include "../include/GXDLMSFunctionControl.h"
+#endif //DLMS_IGNORE_FUNCTION_CONTROL
+#ifndef DLMS_IGNORE_G3_PLC_6LO_WPAN
+#include "../include/GXDLMSG3Plc6LoWPan.h"
+#endif //DLMS_IGNORE_G3_PLC_6LO_WPAN
+#ifndef DLMS_IGNORE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP
+#include "../include/GXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup.h"
+#endif //DLMS_IGNORE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP
+#ifndef DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS
+#include "../include/GXDLMSG3PlcHybridRfMacLayerCounters.h"
+#endif //DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS
+#ifndef DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_SETUP
+#include "../include/GXDLMSG3PlcHybridRfMacSetup.h"
+#endif //DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_SETUP
+#ifndef DLMS_IGNORE_G3_PLC_MAC_LAYER_COUNTERS
+#include "../include/GXDLMSG3PlcMacLayerCounters.h"
+#endif //DLMS_IGNORE_G3_PLC_MAC_LAYER_COUNTERS
+#ifndef DLMS_IGNORE_G3_PLC_MAC_SETUP
+#include "../include/GXDLMSG3PlcMacSetup.h"
+#endif //DLMS_IGNORE_G3_PLC_MAC_SETUP
+#ifndef DLMS_IGNORE_HS_PLC_CPAS_SETUP
+#include "../include/GXDLMSHsplcCpasSetup.h"
+#endif //DLMS_IGNORE_HS_PLC_CPAS_SETUP
+#ifndef DLMS_IGNORE_HS_PLC_HDLC_SSAS_SETUP
+#include "../include/GXDLMSHsplcHdlcSsasSetup.h"
+#endif //DLMS_IGNORE_HS_PLC_HDLC_SSAS_SETUP
+#ifndef DLMS_IGNORE_HS_PLC_IP_SSAS_SETUP
+#include "../include/GXDLMSHsplcIpSsasSetup.h"
+#endif //DLMS_IGNORE_HS_PLC_IP_SSAS_SETUP
+#ifndef DLMS_IGNORE_HS_PLC_MAC_SETUP
+#include "../include/GXDLMSHsplcMacSetup.h"
+#endif //DLMS_IGNORE_HS_PLC_MAC_SETUP
+#ifndef DLMS_IGNORE_IEC_61334_4_32_LLC_SETUP
+#include "../include/GXDLMSIec61334432LlcSetup.h"
+#endif //DLMS_IGNORE_IEC_61334_4_32_LLC_SETUP
+#ifndef DLMS_IGNORE_IEC_62055_41_ATTRIBUTES
+#include "../include/GXDLMSIEC6205541Attributes.h"
+#endif //DLMS_IGNORE_IEC_62055_41_ATTRIBUTES
+#ifndef DLMS_IGNORE_ISO_IEC_14908_DIAGNOSTIC
+#include "../include/GXDLMSIsoIec14908Diagnostic.h"
+#endif //DLMS_IGNORE_ISO_IEC_14908_DIAGNOSTIC
+#ifndef DLMS_IGNORE_ISO_IEC_14908_IDENTIFICATION
+#include "../include/GXDLMSIsoIec14908Identification.h"
+#endif //DLMS_IGNORE_ISO_IEC_14908_IDENTIFICATION
+#ifndef DLMS_IGNORE_ISO_IEC_14908_PROTOCOL_SETUP
+#include "../include/GXDLMSIsoIec14908ProtocolSetup.h"
+#endif //DLMS_IGNORE_ISO_IEC_14908_PROTOCOL_SETUP
+#ifndef DLMS_IGNORE_ISO_IEC_14908_STATUS
+#include "../include/GXDLMSIsoIec14908Status.h"
+#endif //DLMS_IGNORE_ISO_IEC_14908_STATUS
+#ifndef DLMS_IGNORE_LORA_WAN_DIAGNOSTIC
+#include "../include/GXDLMSLoRaWanDiagnostic.h"
+#endif //DLMS_IGNORE_LORA_WAN_DIAGNOSTIC
+#ifndef DLMS_IGNORE_LORA_WAN_SETUP
+#include "../include/GXDLMSLoRaWanSetup.h"
+#endif //DLMS_IGNORE_LORA_WAN_SETUP
+#ifndef DLMS_IGNORE_LTE_MONITORING
+#include "../include/GXDLMSLteMonitoring.h"
+#endif //DLMS_IGNORE_LTE_MONITORING
+#ifndef DLMS_IGNORE_MBUS_DIAGNOSTIC
+#include "../include/GXDLMSMBusDiagnostic.h"
+#endif //DLMS_IGNORE_MBUS_DIAGNOSTIC
+#ifndef DLMS_IGNORE_MBUS_PORT_SETUP
+#include "../include/GXDLMSMBusPortSetup.h"
+#endif //DLMS_IGNORE_MBUS_PORT_SETUP
+#ifndef DLMS_IGNORE_MEASUREMENT_DATA_MONITORING
+#include "../include/GXDLMSMeasurementDataMonitoring.h"
+#endif //DLMS_IGNORE_MEASUREMENT_DATA_MONITORING
+#ifndef DLMS_IGNORE_MPL_DIAGNOSTIC
+#include "../include/GXDLMSMplDiagnostic.h"
+#endif //DLMS_IGNORE_MPL_DIAGNOSTIC
+#ifndef DLMS_IGNORE_REGISTER_TABLE
+#include "../include/GXDLMSRegisterTable.h"
+#endif //DLMS_IGNORE_REGISTER_TABLE
+#ifndef DLMS_IGNORE_RPL_DIAGNOSTIC
+#include "../include/GXDLMSRplDiagnostic.h"
+#endif //DLMS_IGNORE_RPL_DIAGNOSTIC
+#ifndef DLMS_IGNORE_SCHC_LPWAN_DIAGNOSTIC
+#include "../include/GXDLMSSchcLpwanDiagnostic.h"
+#endif //DLMS_IGNORE_SCHC_LPWAN_DIAGNOSTIC
+#ifndef DLMS_IGNORE_SCHC_LPWAN_SETUP
+#include "../include/GXDLMSSchcLpwanSetup.h"
+#endif //DLMS_IGNORE_SCHC_LPWAN_SETUP
+#ifndef DLMS_IGNORE_SENSOR_MANAGER
+#include "../include/GXDLMSSensorManager.h"
+#endif //DLMS_IGNORE_SENSOR_MANAGER
+#ifndef DLMS_IGNORE_SMTP_SETUP
+#include "../include/GXDLMSSmtpSetup.h"
+#endif //DLMS_IGNORE_SMTP_SETUP
+#ifndef DLMS_IGNORE_STATUS_MAPPING
+#include "../include/GXDLMSStatusMapping.h"
+#endif //DLMS_IGNORE_STATUS_MAPPING
+#ifndef DLMS_IGNORE_WIRELESS_MODE_Q_CHANNEL
+#include "../include/GXDLMSWirelessModeQchannel.h"
+#endif //DLMS_IGNORE_WIRELESS_MODE_Q_CHANNEL
+#ifndef DLMS_IGNORE_WI_SUN_DIAGNOSTIC
+#include "../include/GXDLMSWiSunDiagnostic.h"
+#endif //DLMS_IGNORE_WI_SUN_DIAGNOSTIC
+#ifndef DLMS_IGNORE_WI_SUN_SETUP
+#include "../include/GXDLMSWiSunSetup.h"
+#endif //DLMS_IGNORE_WI_SUN_SETUP
+#ifndef DLMS_IGNORE_ZIG_BEE_NETWORK_CONTROL
+#include "../include/GXDLMSZigBeeNetworkControl.h"
+#endif //DLMS_IGNORE_ZIG_BEE_NETWORK_CONTROL
+#ifndef DLMS_IGNORE_ZIG_BEE_SAS_APS_FRAGMENTATION
+#include "../include/GXDLMSZigBeeSasApsFragmentation.h"
+#endif //DLMS_IGNORE_ZIG_BEE_SAS_APS_FRAGMENTATION
+#ifndef DLMS_IGNORE_ZIG_BEE_SAS_JOIN
+#include "../include/GXDLMSZigBeeSasJoin.h"
+#endif //DLMS_IGNORE_ZIG_BEE_SAS_JOIN
+#ifndef DLMS_IGNORE_ZIG_BEE_SAS_STARTUP
+#include "../include/GXDLMSZigBeeSasStartup.h"
+#endif //DLMS_IGNORE_ZIG_BEE_SAS_STARTUP
+#ifndef DLMS_IGNORE_ZIG_BEE_TUNNEL_SETUP
+#include "../include/GXDLMSZigBeeTunnelSetup.h"
+#endif //DLMS_IGNORE_ZIG_BEE_TUNNEL_SETUP
 #include "../include/GXXmlWriter.h"
 #ifndef DLMS_IGNORE_ACTION_SCHEDULE
 #include "../include/GXDLMSActionSchedule.h"
@@ -227,6 +356,11 @@
 #ifndef DLMS_IGNORE_COMMUNICATION_PORT_PROTECTION
 #include "../include/GXDLMSCommunicationPortProtection.h"
 #endif //DLMS_IGNORE_COMMUNICATION_PORT_PROTECTION
+
+// Use the PPP setup accessor instead of the Windows API name macro.
+#ifdef GetUserName
+#undef GetUserName
+#endif
 
 CGXXmlWriter::CGXXmlWriter(FILE* f, bool skipDefaults)
 {
@@ -2746,10 +2880,1342 @@ int SaveTariffPlan(CGXXmlWriter* writer, CGXDLMSTariffPlan* obj)
 }
 */
 
+/** Preserve each attribute's numeric width and composite DLMS tags in XML. */
+static int SaveCosemValue(CGXXmlWriter* writer, const char* name, CGXDLMSVariant& value)
+{
+    switch (value.vt)
+    {
+    case DLMS_DATA_TYPE_BOOLEAN:
+        return writer->WriteElementString(name, value.boolVal);
+    case DLMS_DATA_TYPE_INT8:
+        return writer->WriteElementString(name, (int)value.cVal);
+    case DLMS_DATA_TYPE_INT16:
+        return writer->WriteElementString(name, (int)value.iVal);
+    case DLMS_DATA_TYPE_INT32:
+        return writer->WriteElementString(name, value.lVal);
+    case DLMS_DATA_TYPE_ENUM:
+    case DLMS_DATA_TYPE_UINT8:
+        return writer->WriteElementString(name, (unsigned int)value.bVal);
+    case DLMS_DATA_TYPE_UINT16:
+        return writer->WriteElementString(name, (unsigned int)value.uiVal);
+    case DLMS_DATA_TYPE_UINT32:
+        return writer->WriteElementString(name, value.ulVal);
+    case DLMS_DATA_TYPE_INT64:
+    case DLMS_DATA_TYPE_UINT64:
+    case DLMS_DATA_TYPE_BIT_STRING:
+    case DLMS_DATA_TYPE_STRING:
+    case DLMS_DATA_TYPE_STRING_UTF8:
+        return writer->WriteElementString(name, value.ToString());
+    case DLMS_DATA_TYPE_OCTET_STRING:
+        return writer->WriteElementString(name, GXHelpers::BytesToHex(value.byteArr, value.GetSize()));
+    default:
+        return writer->WriteElementObject(name, value);
+    }
+}
+
+#ifndef DLMS_IGNORE_ARRAY_MANAGER
+/** Persist GXDLMSArrayManager using the existing object XML writer. */
+static int SaveArrayManager(CGXXmlWriter* writer, CGXDLMSArrayManager* object)
+{
+    const char* names[] = {"Elements"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_ARRAY_MANAGER
+
+#ifndef DLMS_IGNORE_ATTESTATION
+/** Persist GXDLMSAttestation using the existing object XML writer. */
+static int SaveAttestation(CGXXmlWriter* writer, CGXDLMSAttestation* object)
+{
+    const char* names[] = {"AttestationToken", "Certificates", "QualificationDeclaration"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_ATTESTATION
+
+#ifndef DLMS_IGNORE_COAP_DIAGNOSTIC
+/** Persist GXDLMSCoAPDiagnostic using the existing object XML writer. */
+static int SaveCoAPDiagnostic(CGXXmlWriter* writer, CGXDLMSCoAPDiagnostic* object)
+{
+    const char* names[] = {"MessagesCounter", "RequestResponseCounter", "BtCounter", "CaptureTime"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_COAP_DIAGNOSTIC
+
+#ifndef DLMS_IGNORE_COAP_SETUP
+/** Persist GXDLMSCoAPSetup using the existing object XML writer. */
+static int SaveCoAPSetup(CGXXmlWriter* writer, CGXDLMSCoAPSetup* object)
+{
+    const char* names[] = {"UdpReference", "AckTimeout", "AckRandomFactor", "MaxRetransmit", "NStart", "DelayAckTimeout", "ExponentialBackOff", "ProbingRate", "CoAPUriPath", "TransportMode", "WrapperVersion", "TokenLength"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        if (index == 10)
+        {
+            std::string text;
+            if (value.GetSize() != 0)
+            {
+                text.assign((const char*)value.byteArr, value.GetSize());
+            }
+            ret = writer->WriteElementString(names[index - 2], text);
+        }
+        else
+        {
+            ret = SaveCosemValue(writer, names[index - 2], value);
+        }
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_COAP_SETUP
+
+#ifndef DLMS_IGNORE_DATA_PROTECTION
+/** Persist GXDLMSDataProtection using the existing object XML writer. */
+static int SaveDataProtection(CGXXmlWriter* writer, CGXDLMSDataProtection* object)
+{
+    const char* names[] = {"Buffer", "Objects", "GetParameters", "SetParameters", "RequiredProtection"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_DATA_PROTECTION
+
+#ifndef DLMS_IGNORE_FUNCTION_CONTROL
+/** Persist GXDLMSFunctionControl using the existing object XML writer. */
+static int SaveFunctionControl(CGXXmlWriter* writer, CGXDLMSFunctionControl* object)
+{
+    const char* names[] = {"ActivationStatus", "FunctionList"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_FUNCTION_CONTROL
+
+#ifndef DLMS_IGNORE_G3_PLC_6LO_WPAN
+/** Persist GXDLMSG3Plc6LoWPan using the existing object XML writer. */
+static int SaveG3Plc6LoWPan(CGXXmlWriter* writer, CGXDLMSG3Plc6LoWPan* object)
+{
+    const char* names[] = {"MaxHops", "WeakLqiValue", "SecurityLevel", "PrefixTable", "RoutingConfiguration", "BroadcastLogTableEntryTtl", "RoutingTable", "ContextInformationTable", "BlacklistTable", "BroadcastLogTable", "GroupTable", "MaxJoinWaitTime", "PathDiscoveryTime", "ActiveKeyIndex", "MetricType", "CoordShortAddress", "DisableDefaultRouting", "DeviceType", "DefaultCoordRouteEnabled", "DestinationAddress", "LowLQI", "HighLQI"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_G3_PLC_6LO_WPAN
+
+#ifndef DLMS_IGNORE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP
+/** Persist GXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup using the existing object XML writer. */
+static int SaveG3PlcHybrid6LoWPANAdaptationLayerSetup(CGXXmlWriter* writer, CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup* object)
+{
+    const char* names[] = {"AdpRoutingTable", "AdpBlacklistTable", "AdpLowLqiValueRf", "AdpHighLqiValueRf", "AdpRoutingConfigurationRf", "AdpUseBackupMedia", "AdpWeakLqiValueRf", "AdpTrickleLqiThresholdLowRf", "AdpDelayLowLqiRf", "AdpDelayHighLqiRf", "AdpRreqJitterLowLqiRf", "AdpRreqJitterHighLqiRf", "AdpClusterTrickleIRf", "AdpClusterTrickleKRf", "AdpClusterMinLqiRf", "AdpLastGasp", "AdpProbingInterval", "AdpTrickleLqiThresholdHighRf"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP
+
+#ifndef DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS
+/** Persist GXDLMSG3PlcHybridRfMacLayerCounters using the existing object XML writer. */
+static int SaveG3PlcHybridRfMacLayerCounters(CGXXmlWriter* writer, CGXDLMSG3PlcHybridRfMacLayerCounters* object)
+{
+    const char* names[] = {"MacRetryCountRf", "MacMultipleRetryCountRf", "MacTxFailCountRf", "MacTxSuccessCountRf", "MacFcsErrorCountRf", "MacSecurityFailureCountRf", "MacDuplicateFrameCountRf", "MacRxSuccessCountRf"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS
+
+#ifndef DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_SETUP
+/** Persist GXDLMSG3PlcHybridRfMacSetup using the existing object XML writer. */
+static int SaveG3PlcHybridRfMacSetup(CGXXmlWriter* writer, CGXDLMSG3PlcHybridRfMacSetup* object)
+{
+    const char* names[] = {"MacMaxBeRf", "MacMaxCsmaBackoffsRf", "MacMaxFrameRetriesRf", "MacMinBeRf", "MacFrameCounterRf", "MacDuplicateDetectionTtlRf", "MacPosTableRf", "MacOperatingModeRf", "MacChannelNumberRf", "MacDutyCycleUsageRf", "MacDutyCyclePeriodRf", "MacDutyCycleLimitRf", "MacDutyCycleThresholdRf", "MacDisablePhyRf", "MacFrequencyBandRf", "MacTransmitAttenRf", "MacAdaptivePowerStepRf", "MacAdaptivePowerHighBoundRf", "MacAdaptivePowerLowBoundRf", "MacPosRecentEntriesRf", "MacHoppingEnabledRf", "MacBroadcastIntervalDurationRf", "MacBroadcastSlotDurationRf", "MacUnicastSlotDurationRf", "MacExtendedBitmapRf", "MacBeaconRandomizationWindowLengthRf", "MacAdditionalChannelScanTimeRf", "MacMaxCcaAttemptsRetriesRf", "MacMinInterTxIntervalRf", "MacInitialRetryTimeRf", "MacMaximumRetryTimeRf", "MacMaxClockDriftRf", "MacFhUnicastScheduleAddressRf", "MacFhUnicastSlotNumberRf", "MacFhUnicastOffsetRf", "MacMinGuardTimeRf", "MacMaxBcastResyncWaitUnitRf"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_SETUP
+
+#ifndef DLMS_IGNORE_G3_PLC_MAC_LAYER_COUNTERS
+/** Persist GXDLMSG3PlcMacLayerCounters using the existing object XML writer. */
+static int SaveG3PlcMacLayerCounters(CGXXmlWriter* writer, CGXDLMSG3PlcMacLayerCounters* object)
+{
+    const char* names[] = {"TxDataPacketCount", "RxDataPacketCount", "TxCmdPacketCount", "RxCmdPacketCount", "CSMAFailCount", "CSMANoAckCount", "BadCrcCount", "TxDataBroadcastCount", "RxDataBroadcastCount"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_G3_PLC_MAC_LAYER_COUNTERS
+
+#ifndef DLMS_IGNORE_G3_PLC_MAC_SETUP
+/** Persist GXDLMSG3PlcMacSetup using the existing object XML writer. */
+static int SaveG3PlcMacSetup(CGXXmlWriter* writer, CGXDLMSG3PlcMacSetup* object)
+{
+    const char* names[] = {"ShortAddress", "RcCoord", "PANId", "KeyTable", "FrameCounter", "ToneMask", "TmrTtl", "MaxFrameRetries", "NeighbourTableEntryTtl", "NeighbourTable", "HighPriorityWindowSize", "CscmFairnessLimit", "BeaconRandomizationWindowLength", "A", "K", "MinCwAttempts", "CenelecLegacyMode", "FccLegacyMode", "MaxBe", "MaxCsmaBackoffs", "MinBe", "MacBroadcastMaxCwEnabled", "MacTransmitAtten", "MacPosTable", "MacDuplicateDetectionTtl"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_G3_PLC_MAC_SETUP
+
+#ifndef DLMS_IGNORE_HS_PLC_CPAS_SETUP
+/** Persist GXDLMSHsplcCpasSetup using the existing object XML writer. */
+static int SaveHsplcCpasSetup(CGXXmlWriter* writer, CGXDLMSHsplcCpasSetup* object)
+{
+    const char* names[] = {"CpasAddress", "CpasEtherType", "MasterStationCpasAddress"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_HS_PLC_CPAS_SETUP
+
+#ifndef DLMS_IGNORE_HS_PLC_HDLC_SSAS_SETUP
+/** Persist GXDLMSHsplcHdlcSsasSetup using the existing object XML writer. */
+static int SaveHsplcHdlcSsasSetup(CGXXmlWriter* writer, CGXDLMSHsplcHdlcSsasSetup* object)
+{
+    const char* names[] = {"MasterStationId"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_HS_PLC_HDLC_SSAS_SETUP
+
+#ifndef DLMS_IGNORE_HS_PLC_IP_SSAS_SETUP
+/** Persist GXDLMSHsplcIpSsasSetup using the existing object XML writer. */
+static int SaveHsplcIpSsasSetup(CGXXmlWriter* writer, CGXDLMSHsplcIpSsasSetup* object)
+{
+    const char* names[] = {"IpHeaderCompType", "IpAliveTime"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_HS_PLC_IP_SSAS_SETUP
+
+#ifndef DLMS_IGNORE_HS_PLC_MAC_SETUP
+/** Persist GXDLMSHsplcMacSetup using the existing object XML writer. */
+static int SaveHsplcMacSetup(CGXXmlWriter* writer, CGXDLMSHsplcMacSetup* object)
+{
+    const char* names[] = {"GroupId", "SecondaryGroupId", "StationId", "ParentStationId", "RepeaterStatus", "EncryptionMode", "InitialEncryptionKey", "RtsCts"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_HS_PLC_MAC_SETUP
+
+#ifndef DLMS_IGNORE_IEC_61334_4_32_LLC_SETUP
+/** Persist GXDLMSIec61334432LlcSetup using the existing object XML writer. */
+static int SaveIec61334432LlcSetup(CGXXmlWriter* writer, CGXDLMSIec61334432LlcSetup* object)
+{
+    const char* names[] = {"MaxFrameLength", "ReplyStatusList"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_IEC_61334_4_32_LLC_SETUP
+
+#ifndef DLMS_IGNORE_IEC_62055_41_ATTRIBUTES
+/** Persist GXDLMSIEC6205541Attributes using the existing object XML writer. */
+static int SaveIEC6205541Attributes(CGXXmlWriter* writer, CGXDLMSIEC6205541Attributes* object)
+{
+    const char* names[] = {"MeterPan", "Commodity", "TokenCarrierTypes", "EncryptionAlgorithm", "SupplyGroupCode", "TariffIndex", "KeyRevisionNumber", "KeyType", "KeyExpiryNumber", "KctSupported", "StsCertificate"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_IEC_62055_41_ATTRIBUTES
+
+#ifndef DLMS_IGNORE_ISO_IEC_14908_DIAGNOSTIC
+/** Persist GXDLMSIsoIec14908Diagnostic using the existing object XML writer. */
+static int SaveIsoIec14908Diagnostic(CGXXmlWriter* writer, CGXDLMSIsoIec14908Diagnostic* object)
+{
+    const char* names[] = {"PlcSignalQualityStatus", "ComModuleState", "ReceivedMessageStatus", "NoReceiveBuffer", "TransmitNoData", "BacklogOverflows", "LateAck", "FrequencyInvalid"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_ISO_IEC_14908_DIAGNOSTIC
+
+#ifndef DLMS_IGNORE_ISO_IEC_14908_IDENTIFICATION
+/** Persist GXDLMSIsoIec14908Identification using the existing object XML writer. */
+static int SaveIsoIec14908Identification(CGXXmlWriter* writer, CGXDLMSIsoIec14908Identification* object)
+{
+    const char* names[] = {"NodeId", "SubnetId", "DomainId", "ProgramId", "UniqueNodeId"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_ISO_IEC_14908_IDENTIFICATION
+
+#ifndef DLMS_IGNORE_ISO_IEC_14908_PROTOCOL_SETUP
+/** Persist GXDLMSIsoIec14908ProtocolSetup using the existing object XML writer. */
+static int SaveIsoIec14908ProtocolSetup(CGXXmlWriter* writer, CGXDLMSIsoIec14908ProtocolSetup* object)
+{
+    const char* names[] = {"InactivityTimeout"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_ISO_IEC_14908_PROTOCOL_SETUP
+
+#ifndef DLMS_IGNORE_ISO_IEC_14908_STATUS
+/** Persist GXDLMSIsoIec14908Status using the existing object XML writer. */
+static int SaveIsoIec14908Status(CGXXmlWriter* writer, CGXDLMSIsoIec14908Status* object)
+{
+    const char* names[] = {"TransmissionErrors", "TransmitTxFailure", "TransmitTxRetries", "ReceiveTxFull", "LostMessages", "MissedMessages", "Layer2Received", "Layer3Received", "MessagesReceived", "MessagesValidated"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_ISO_IEC_14908_STATUS
+
+#ifndef DLMS_IGNORE_LORA_WAN_DIAGNOSTIC
+/** Persist GXDLMSLoRaWanDiagnostic using the existing object XML writer. */
+static int SaveLoRaWanDiagnostic(CGXXmlWriter* writer, CGXDLMSLoRaWanDiagnostic* object)
+{
+    const char* names[] = {"InternalErrorCode", "OutFramesUnconfirmedCounter", "OutFramesConfirmedCounter", "InFramesUnconfirmedCounter", "InFramesConfirmedCounter", "InMacCommandCounter", "InMacAnswerErrorCounter", "InMacIgnoredCounter", "PacketErrorRate", "MeanRssiRx1", "MeanSnrRx1", "MeanRssiRx2", "MeanSnrRx2"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_LORA_WAN_DIAGNOSTIC
+
+#ifndef DLMS_IGNORE_LORA_WAN_SETUP
+/** Persist GXDLMSLoRaWanSetup using the existing object XML writer. */
+static int SaveLoRaWanSetup(CGXXmlWriter* writer, CGXDLMSLoRaWanSetup* object)
+{
+    const char* names[] = {"Class", "State", "MaximumTransmitEirpSetting", "AdaptiveDataRateMode", "RegionalParameters", "DeviceOperation", "ModemVersions", "DeviceAddress", "JoinStrategy", "MulticastParameters"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_LORA_WAN_SETUP
+
+#ifndef DLMS_IGNORE_LTE_MONITORING
+/** Persist GXDLMSLteMonitoring using the existing object XML writer. */
+static int SaveLteMonitoring(CGXXmlWriter* writer, CGXDLMSLteMonitoring* object)
+{
+    const char* names[] = {"NetworkParameters", "QualityOfService"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_LTE_MONITORING
+
+#ifndef DLMS_IGNORE_MBUS_DIAGNOSTIC
+/** Persist GXDLMSMBusDiagnostic using the existing object XML writer. */
+static int SaveMBusDiagnostic(CGXXmlWriter* writer, CGXDLMSMBusDiagnostic* object)
+{
+    const char* names[] = {"ReceivedSignalStrength", "ChannelId", "LinkStatus", "BroadcastFrames", "Transmissions", "ReceivedFrames", "FailedReceivedFrames", "CaptureTime"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_MBUS_DIAGNOSTIC
+
+#ifndef DLMS_IGNORE_MBUS_PORT_SETUP
+/** Persist GXDLMSMBusPortSetup using the existing object XML writer. */
+static int SaveMBusPortSetup(CGXXmlWriter* writer, CGXDLMSMBusPortSetup* object)
+{
+    const char* names[] = {"ProfileSelection", "PortCommunicationStatus", "DataHeaderType", "PrimaryAddress", "IdentificationNumber", "ManufacturerId", "MBusVersion", "DeviceType", "MaxPduSize", "ListeningWindow"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        if (index == 2)
+        {
+            std::string logicalName;
+            if (value.vt != DLMS_DATA_TYPE_OCTET_STRING || value.GetSize() != 6)
+            {
+                return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            }
+            GXHelpers::GetLogicalName(value.byteArr, logicalName);
+            ret = writer->WriteElementString(names[index - 2], logicalName);
+        }
+        else
+        {
+            ret = SaveCosemValue(writer, names[index - 2], value);
+        }
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_MBUS_PORT_SETUP
+
+#ifndef DLMS_IGNORE_MEASUREMENT_DATA_MONITORING
+/** Persist GXDLMSMeasurementDataMonitoring using the existing object XML writer. */
+static int SaveMeasurementDataMonitoring(CGXXmlWriter* writer, CGXDLMSMeasurementDataMonitoring* object)
+{
+    const char* names[] = {"WaveformData", "TriggerTime", "TriggerSource", "Status", "SamplingRate", "NumberOfSamplesBeforeTrigger", "NumberOfSamplesAfterTrigger", "ScalerUnit"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return writer->WriteElementString("WaveformDataType", (int)object->GetWaveformDataType());
+}
+#endif //DLMS_IGNORE_MEASUREMENT_DATA_MONITORING
+
+#ifndef DLMS_IGNORE_MPL_DIAGNOSTIC
+/** Persist GXDLMSMplDiagnostic using the existing object XML writer. */
+static int SaveMplDiagnostic(CGXXmlWriter* writer, CGXDLMSMplDiagnostic* object)
+{
+    const char* names[] = {"ProactiveForwarding", "Z", "TimeUnit", "SeedEntryLifetime", "DataMessageK", "DataMessageMinimumInterval", "DataMessageMaximumInterval", "DataMessageTimerExpirations", "ControlMessageK", "ControlMessageMinimumInterval", "ControlMessageMaximumInterval", "ControlMessageTimerExpirations"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_MPL_DIAGNOSTIC
+
+#ifndef DLMS_IGNORE_REGISTER_TABLE
+/** Persist GXDLMSRegisterTable using the existing object XML writer. */
+static int SaveRegisterTable(CGXXmlWriter* writer, CGXDLMSRegisterTable* object)
+{
+    const char* names[] = {"TableCellValues", "TableCellDefinition", "ScalerUnit"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_REGISTER_TABLE
+
+#ifndef DLMS_IGNORE_RPL_DIAGNOSTIC
+/** Persist GXDLMSRplDiagnostic using the existing object XML writer. */
+static int SaveRplDiagnostic(CGXXmlWriter* writer, CGXDLMSRplDiagnostic* object)
+{
+    const char* names[] = {"RplInstanceId", "DodagVersionNumber", "DodagRank", "Grounded", "ModeOfOperation", "DodagPreference", "DodagDestinationAdvertisementTriggerSequenceNumber", "DodagId"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_RPL_DIAGNOSTIC
+
+#ifndef DLMS_IGNORE_SCHC_LPWAN_DIAGNOSTIC
+/** Persist GXDLMSSchcLpwanDiagnostic using the existing object XML writer. */
+static int SaveSchcLpwanDiagnostic(CGXXmlWriter* writer, CGXDLMSSchcLpwanDiagnostic* object)
+{
+    const char* names[] = {"PacketsTxCounter", "PacketsRxCounter", "FragmentsTxCounter", "FragmentsRxCounter", "AckTxCounter", "AckRxCounter"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_SCHC_LPWAN_DIAGNOSTIC
+
+#ifndef DLMS_IGNORE_SCHC_LPWAN_SETUP
+/** Persist GXDLMSSchcLpwanSetup using the existing object XML writer. */
+static int SaveSchcLpwanSetup(CGXXmlWriter* writer, CGXDLMSSchcLpwanSetup* object)
+{
+    const char* names[] = {"LpwanReference", "CompressionDecompressionRules", "FragmentationReassemblyParameters"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        if (index == 2)
+        {
+            std::string logicalName;
+            if (value.vt != DLMS_DATA_TYPE_OCTET_STRING || value.GetSize() != 6)
+            {
+                return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            }
+            GXHelpers::GetLogicalName(value.byteArr, logicalName);
+            ret = writer->WriteElementString(names[index - 2], logicalName);
+        }
+        else
+        {
+            ret = SaveCosemValue(writer, names[index - 2], value);
+        }
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_SCHC_LPWAN_SETUP
+
+#ifndef DLMS_IGNORE_SENSOR_MANAGER
+/** Persist GXDLMSSensorManager using the existing object XML writer. */
+static int SaveSensorManager(CGXXmlWriter* writer, CGXDLMSSensorManager* object)
+{
+    const char* names[] = {"SerialNumber", "MetrologicalIdentification", "OutputType", "AdjustmentMethod", "SealingMethod", "RawValue", "ScalerUnit", "Status", "CaptureTime", "RawValueThresholds", "RawValueActions", "ProcessedValue", "ProcessedValueThresholds", "ProcessedValueActions"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return writer->WriteElementObject("DefaultRawValue", object->GetDefaultRawValue());
+}
+#endif //DLMS_IGNORE_SENSOR_MANAGER
+
+#ifndef DLMS_IGNORE_SMTP_SETUP
+/** Persist GXDLMSSmtpSetup using the existing object XML writer. */
+static int SaveSmtpSetup(CGXXmlWriter* writer, CGXDLMSSmtpSetup* object)
+{
+    const char* names[] = {"ServerPort", "UserName", "LoginPassword", "ServerAddress", "SenderAddress"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_SMTP_SETUP
+
+#ifndef DLMS_IGNORE_STATUS_MAPPING
+/** Persist GXDLMSStatusMapping using the existing object XML writer. */
+static int SaveStatusMapping(CGXXmlWriter* writer, CGXDLMSStatusMapping* object)
+{
+    const char* names[] = {"StatusWord", "MappingTable"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_STATUS_MAPPING
+
+#ifndef DLMS_IGNORE_WIRELESS_MODE_Q_CHANNEL
+/** Persist GXDLMSWirelessModeQchannel using the existing object XML writer. */
+static int SaveWirelessModeQchannel(CGXXmlWriter* writer, CGXDLMSWirelessModeQchannel* object)
+{
+    const char* names[] = {"AddressState", "DeviceAddress", "AddressMask"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_WIRELESS_MODE_Q_CHANNEL
+
+#ifndef DLMS_IGNORE_WI_SUN_DIAGNOSTIC
+/** Persist GXDLMSWiSunDiagnostic using the existing object XML writer. */
+static int SaveWiSunDiagnostic(CGXXmlWriter* writer, CGXDLMSWiSunDiagnostic* object)
+{
+    const char* names[] = {"SystemDescription", "InterfaceNumber", "InterfaceTable", "NeighbourTableInformation", "TransmissionInformation"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_WI_SUN_DIAGNOSTIC
+
+#ifndef DLMS_IGNORE_WI_SUN_SETUP
+/** Persist GXDLMSWiSunSetup using the existing object XML writer. */
+static int SaveWiSunSetup(CGXXmlWriter* writer, CGXDLMSWiSunSetup* object)
+{
+    const char* names[] = {"NetworkName", "RoutingMethod", "PanId", "DiscoveryMinimumInterval", "DiscoveryMaximumInterval", "DataMessageMinimumInterval", "DataMessageMaximumInterval", "DefaultDioIntervalMinimum", "DefaultDioIntervalDoublings", "ChannelPlan", "ChannelFunction", "ExcludedChannels", "JoinState", "RegulatoryChannelExclusions"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_WI_SUN_SETUP
+
+#ifndef DLMS_IGNORE_ZIG_BEE_NETWORK_CONTROL
+/** Persist GXDLMSZigBeeNetworkControl using the existing object XML writer. */
+static int SaveZigBeeNetworkControl(CGXXmlWriter* writer, CGXDLMSZigBeeNetworkControl* object)
+{
+    const char* names[] = {"EnableDisableJoining", "JoinTimeout", "ActiveDevices"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_ZIG_BEE_NETWORK_CONTROL
+
+#ifndef DLMS_IGNORE_ZIG_BEE_SAS_APS_FRAGMENTATION
+/** Persist GXDLMSZigBeeSasApsFragmentation using the existing object XML writer. */
+static int SaveZigBeeSasApsFragmentation(CGXXmlWriter* writer, CGXDLMSZigBeeSasApsFragmentation* object)
+{
+    const char* names[] = {"ApsInterframeDelay", "ApsMaxWindowSize"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_ZIG_BEE_SAS_APS_FRAGMENTATION
+
+#ifndef DLMS_IGNORE_ZIG_BEE_SAS_JOIN
+/** Persist GXDLMSZigBeeSasJoin using the existing object XML writer. */
+static int SaveZigBeeSasJoin(CGXXmlWriter* writer, CGXDLMSZigBeeSasJoin* object)
+{
+    const char* names[] = {"ScanAttempts", "TimeBetweenScans", "RejoinInterval", "RejoinRetryInterval"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_ZIG_BEE_SAS_JOIN
+
+#ifndef DLMS_IGNORE_ZIG_BEE_SAS_STARTUP
+/** Persist GXDLMSZigBeeSasStartup using the existing object XML writer. */
+static int SaveZigBeeSasStartup(CGXXmlWriter* writer, CGXDLMSZigBeeSasStartup* object)
+{
+    const char* names[] = {"ShortAddress", "ExtendedPanId", "PanId", "ChannelMask", "ProtocolVersion", "StackProfile", "StartUpControl", "TrustCenterAddress", "LinkKey", "NetworkKey", "UseInsecureJoin"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_ZIG_BEE_SAS_STARTUP
+
+#ifndef DLMS_IGNORE_ZIG_BEE_TUNNEL_SETUP
+/** Persist GXDLMSZigBeeTunnelSetup using the existing object XML writer. */
+static int SaveZigBeeTunnelSetup(CGXXmlWriter* writer, CGXDLMSZigBeeTunnelSetup* object)
+{
+    const char* names[] = {"MaximumIncomingTransferSize", "MaximumOutgoingTransferSize", "ProtocolAddress", "CloseTunnelTimeout"};
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= object->GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        ret = SaveCosemValue(writer, names[index - 2], value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif //DLMS_IGNORE_ZIG_BEE_TUNNEL_SETUP
+
+#ifndef DLMS_IGNORE_TARIFF_PLAN
+/** Persist the calendar name as text and retain typed tariff-plan records. */
+static int SaveTariffPlan(CGXXmlWriter* writer, CGXDLMSTariffPlan* object)
+{
+    const char* names[] = {"CalendarName", "Enabled", "Plan", "ActivationTime"};
+    int ret = writer->WriteElementString("CalendarName", object->GetCalendarName());
+    if (ret != 0)
+    {
+        return ret;
+    }
+    CGXDLMSSettings settings(false);
+    for (int index = 3; index <= 5; ++index)
+    {
+        CGXDLMSVariant value;
+        ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        if (ret != 0 || (ret = SaveCosemValue(writer, names[index - 2], value)) != 0)
+        {
+            return ret;
+        }
+    }
+    return 0;
+}
+#endif
+
 int CGXXmlWriter::Save(CGXDLMSObject* obj)
 {
     switch (obj->GetObjectType())
     {
+#ifndef DLMS_IGNORE_TARIFF_PLAN
+    case DLMS_OBJECT_TYPE_TARIFF_PLAN:
+        return SaveTariffPlan(this, (CGXDLMSTariffPlan*)obj);
+#endif
+#ifndef DLMS_IGNORE_ARRAY_MANAGER
+    case DLMS_OBJECT_TYPE_ARRAY_MANAGER:
+        return SaveArrayManager(this, (CGXDLMSArrayManager*)obj);
+#endif //DLMS_IGNORE_ARRAY_MANAGER
+#ifndef DLMS_IGNORE_ATTESTATION
+    case DLMS_OBJECT_TYPE_ATTESTATION:
+        return SaveAttestation(this, (CGXDLMSAttestation*)obj);
+#endif //DLMS_IGNORE_ATTESTATION
+#ifndef DLMS_IGNORE_COAP_DIAGNOSTIC
+    case DLMS_OBJECT_TYPE_COAP_DIAGNOSTIC:
+        return SaveCoAPDiagnostic(this, (CGXDLMSCoAPDiagnostic*)obj);
+#endif //DLMS_IGNORE_COAP_DIAGNOSTIC
+#ifndef DLMS_IGNORE_COAP_SETUP
+    case DLMS_OBJECT_TYPE_COAP_SETUP:
+        return SaveCoAPSetup(this, (CGXDLMSCoAPSetup*)obj);
+#endif //DLMS_IGNORE_COAP_SETUP
+#ifndef DLMS_IGNORE_DATA_PROTECTION
+    case DLMS_OBJECT_TYPE_DATA_PROTECTION:
+        return SaveDataProtection(this, (CGXDLMSDataProtection*)obj);
+#endif //DLMS_IGNORE_DATA_PROTECTION
+#ifndef DLMS_IGNORE_FUNCTION_CONTROL
+    case DLMS_OBJECT_TYPE_FUNCTION_CONTROL:
+        return SaveFunctionControl(this, (CGXDLMSFunctionControl*)obj);
+#endif //DLMS_IGNORE_FUNCTION_CONTROL
+#ifndef DLMS_IGNORE_G3_PLC_6LO_WPAN
+    case DLMS_OBJECT_TYPE_G3_PLC_6LO_WPAN:
+        return SaveG3Plc6LoWPan(this, (CGXDLMSG3Plc6LoWPan*)obj);
+#endif //DLMS_IGNORE_G3_PLC_6LO_WPAN
+#ifndef DLMS_IGNORE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP
+    case DLMS_OBJECT_TYPE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP:
+        return SaveG3PlcHybrid6LoWPANAdaptationLayerSetup(this, (CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup*)obj);
+#endif //DLMS_IGNORE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP
+#ifndef DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS
+    case DLMS_OBJECT_TYPE_G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS:
+        return SaveG3PlcHybridRfMacLayerCounters(this, (CGXDLMSG3PlcHybridRfMacLayerCounters*)obj);
+#endif //DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_LAYER_COUNTERS
+#ifndef DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_SETUP
+    case DLMS_OBJECT_TYPE_G3_PLC_HYBRID_RF_MAC_SETUP:
+        return SaveG3PlcHybridRfMacSetup(this, (CGXDLMSG3PlcHybridRfMacSetup*)obj);
+#endif //DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_SETUP
+#ifndef DLMS_IGNORE_G3_PLC_MAC_LAYER_COUNTERS
+    case DLMS_OBJECT_TYPE_G3_PLC_MAC_LAYER_COUNTERS:
+        return SaveG3PlcMacLayerCounters(this, (CGXDLMSG3PlcMacLayerCounters*)obj);
+#endif //DLMS_IGNORE_G3_PLC_MAC_LAYER_COUNTERS
+#ifndef DLMS_IGNORE_G3_PLC_MAC_SETUP
+    case DLMS_OBJECT_TYPE_G3_PLC_MAC_SETUP:
+        return SaveG3PlcMacSetup(this, (CGXDLMSG3PlcMacSetup*)obj);
+#endif //DLMS_IGNORE_G3_PLC_MAC_SETUP
+#ifndef DLMS_IGNORE_HS_PLC_CPAS_SETUP
+    case DLMS_OBJECT_TYPE_HS_PLC_CPAS_SETUP:
+        return SaveHsplcCpasSetup(this, (CGXDLMSHsplcCpasSetup*)obj);
+#endif //DLMS_IGNORE_HS_PLC_CPAS_SETUP
+#ifndef DLMS_IGNORE_HS_PLC_HDLC_SSAS_SETUP
+    case DLMS_OBJECT_TYPE_HS_PLC_HDLC_SSAS_SETUP:
+        return SaveHsplcHdlcSsasSetup(this, (CGXDLMSHsplcHdlcSsasSetup*)obj);
+#endif //DLMS_IGNORE_HS_PLC_HDLC_SSAS_SETUP
+#ifndef DLMS_IGNORE_HS_PLC_IP_SSAS_SETUP
+    case DLMS_OBJECT_TYPE_HS_PLC_IP_SSAS_SETUP:
+        return SaveHsplcIpSsasSetup(this, (CGXDLMSHsplcIpSsasSetup*)obj);
+#endif //DLMS_IGNORE_HS_PLC_IP_SSAS_SETUP
+#ifndef DLMS_IGNORE_HS_PLC_MAC_SETUP
+    case DLMS_OBJECT_TYPE_HS_PLC_MAC_SETUP:
+        return SaveHsplcMacSetup(this, (CGXDLMSHsplcMacSetup*)obj);
+#endif //DLMS_IGNORE_HS_PLC_MAC_SETUP
+#ifndef DLMS_IGNORE_IEC_61334_4_32_LLC_SETUP
+    case DLMS_OBJECT_TYPE_IEC_61334_4_32_LLC_SETUP:
+        return SaveIec61334432LlcSetup(this, (CGXDLMSIec61334432LlcSetup*)obj);
+#endif //DLMS_IGNORE_IEC_61334_4_32_LLC_SETUP
+#ifndef DLMS_IGNORE_IEC_62055_41_ATTRIBUTES
+    case DLMS_OBJECT_TYPE_IEC_62055_41_ATTRIBUTES:
+        return SaveIEC6205541Attributes(this, (CGXDLMSIEC6205541Attributes*)obj);
+#endif //DLMS_IGNORE_IEC_62055_41_ATTRIBUTES
+#ifndef DLMS_IGNORE_ISO_IEC_14908_DIAGNOSTIC
+    case DLMS_OBJECT_TYPE_ISO_IEC_14908_DIAGNOSTIC:
+        return SaveIsoIec14908Diagnostic(this, (CGXDLMSIsoIec14908Diagnostic*)obj);
+#endif //DLMS_IGNORE_ISO_IEC_14908_DIAGNOSTIC
+#ifndef DLMS_IGNORE_ISO_IEC_14908_IDENTIFICATION
+    case DLMS_OBJECT_TYPE_ISO_IEC_14908_IDENTIFICATION:
+        return SaveIsoIec14908Identification(this, (CGXDLMSIsoIec14908Identification*)obj);
+#endif //DLMS_IGNORE_ISO_IEC_14908_IDENTIFICATION
+#ifndef DLMS_IGNORE_ISO_IEC_14908_PROTOCOL_SETUP
+    case DLMS_OBJECT_TYPE_ISO_IEC_14908_PROTOCOL_SETUP:
+        return SaveIsoIec14908ProtocolSetup(this, (CGXDLMSIsoIec14908ProtocolSetup*)obj);
+#endif //DLMS_IGNORE_ISO_IEC_14908_PROTOCOL_SETUP
+#ifndef DLMS_IGNORE_ISO_IEC_14908_STATUS
+    case DLMS_OBJECT_TYPE_ISO_IEC_14908_STATUS:
+        return SaveIsoIec14908Status(this, (CGXDLMSIsoIec14908Status*)obj);
+#endif //DLMS_IGNORE_ISO_IEC_14908_STATUS
+#ifndef DLMS_IGNORE_LORA_WAN_DIAGNOSTIC
+    case DLMS_OBJECT_TYPE_LORA_WAN_DIAGNOSTIC:
+        return SaveLoRaWanDiagnostic(this, (CGXDLMSLoRaWanDiagnostic*)obj);
+#endif //DLMS_IGNORE_LORA_WAN_DIAGNOSTIC
+#ifndef DLMS_IGNORE_LORA_WAN_SETUP
+    case DLMS_OBJECT_TYPE_LORA_WAN_SETUP:
+        return SaveLoRaWanSetup(this, (CGXDLMSLoRaWanSetup*)obj);
+#endif //DLMS_IGNORE_LORA_WAN_SETUP
+#ifndef DLMS_IGNORE_LTE_MONITORING
+    case DLMS_OBJECT_TYPE_LTE_MONITORING:
+        return SaveLteMonitoring(this, (CGXDLMSLteMonitoring*)obj);
+#endif //DLMS_IGNORE_LTE_MONITORING
+#ifndef DLMS_IGNORE_MBUS_DIAGNOSTIC
+    case DLMS_OBJECT_TYPE_MBUS_DIAGNOSTIC:
+        return SaveMBusDiagnostic(this, (CGXDLMSMBusDiagnostic*)obj);
+#endif //DLMS_IGNORE_MBUS_DIAGNOSTIC
+#ifndef DLMS_IGNORE_MBUS_PORT_SETUP
+    case DLMS_OBJECT_TYPE_MBUS_PORT_SETUP:
+        return SaveMBusPortSetup(this, (CGXDLMSMBusPortSetup*)obj);
+#endif //DLMS_IGNORE_MBUS_PORT_SETUP
+#ifndef DLMS_IGNORE_MEASUREMENT_DATA_MONITORING
+    case DLMS_OBJECT_TYPE_MEASUREMENT_DATA_MONITORING:
+        return SaveMeasurementDataMonitoring(this, (CGXDLMSMeasurementDataMonitoring*)obj);
+#endif //DLMS_IGNORE_MEASUREMENT_DATA_MONITORING
+#ifndef DLMS_IGNORE_MPL_DIAGNOSTIC
+    case DLMS_OBJECT_TYPE_MPL_DIAGNOSTIC:
+        return SaveMplDiagnostic(this, (CGXDLMSMplDiagnostic*)obj);
+#endif //DLMS_IGNORE_MPL_DIAGNOSTIC
+#ifndef DLMS_IGNORE_REGISTER_TABLE
+    case DLMS_OBJECT_TYPE_REGISTER_TABLE:
+        return SaveRegisterTable(this, (CGXDLMSRegisterTable*)obj);
+#endif //DLMS_IGNORE_REGISTER_TABLE
+#ifndef DLMS_IGNORE_RPL_DIAGNOSTIC
+    case DLMS_OBJECT_TYPE_RPL_DIAGNOSTIC:
+        return SaveRplDiagnostic(this, (CGXDLMSRplDiagnostic*)obj);
+#endif //DLMS_IGNORE_RPL_DIAGNOSTIC
+#ifndef DLMS_IGNORE_SCHC_LPWAN_DIAGNOSTIC
+    case DLMS_OBJECT_TYPE_SCHC_LPWAN_DIAGNOSTIC:
+        return SaveSchcLpwanDiagnostic(this, (CGXDLMSSchcLpwanDiagnostic*)obj);
+#endif //DLMS_IGNORE_SCHC_LPWAN_DIAGNOSTIC
+#ifndef DLMS_IGNORE_SCHC_LPWAN_SETUP
+    case DLMS_OBJECT_TYPE_SCHC_LPWAN_SETUP:
+        return SaveSchcLpwanSetup(this, (CGXDLMSSchcLpwanSetup*)obj);
+#endif //DLMS_IGNORE_SCHC_LPWAN_SETUP
+#ifndef DLMS_IGNORE_SENSOR_MANAGER
+    case DLMS_OBJECT_TYPE_SENSOR_MANAGER:
+        return SaveSensorManager(this, (CGXDLMSSensorManager*)obj);
+#endif //DLMS_IGNORE_SENSOR_MANAGER
+#ifndef DLMS_IGNORE_SMTP_SETUP
+    case DLMS_OBJECT_TYPE_SMTP_SETUP:
+        return SaveSmtpSetup(this, (CGXDLMSSmtpSetup*)obj);
+#endif //DLMS_IGNORE_SMTP_SETUP
+#ifndef DLMS_IGNORE_STATUS_MAPPING
+    case DLMS_OBJECT_TYPE_STATUS_MAPPING:
+        return SaveStatusMapping(this, (CGXDLMSStatusMapping*)obj);
+#endif //DLMS_IGNORE_STATUS_MAPPING
+#ifndef DLMS_IGNORE_WIRELESS_MODE_Q_CHANNEL
+    case DLMS_OBJECT_TYPE_WIRELESS_MODE_Q_CHANNEL:
+        return SaveWirelessModeQchannel(this, (CGXDLMSWirelessModeQchannel*)obj);
+#endif //DLMS_IGNORE_WIRELESS_MODE_Q_CHANNEL
+#ifndef DLMS_IGNORE_WI_SUN_DIAGNOSTIC
+    case DLMS_OBJECT_TYPE_WI_SUN_DIAGNOSTIC:
+        return SaveWiSunDiagnostic(this, (CGXDLMSWiSunDiagnostic*)obj);
+#endif //DLMS_IGNORE_WI_SUN_DIAGNOSTIC
+#ifndef DLMS_IGNORE_WI_SUN_SETUP
+    case DLMS_OBJECT_TYPE_WI_SUN_SETUP:
+        return SaveWiSunSetup(this, (CGXDLMSWiSunSetup*)obj);
+#endif //DLMS_IGNORE_WI_SUN_SETUP
+#ifndef DLMS_IGNORE_ZIG_BEE_NETWORK_CONTROL
+    case DLMS_OBJECT_TYPE_ZIG_BEE_NETWORK_CONTROL:
+        return SaveZigBeeNetworkControl(this, (CGXDLMSZigBeeNetworkControl*)obj);
+#endif //DLMS_IGNORE_ZIG_BEE_NETWORK_CONTROL
+#ifndef DLMS_IGNORE_ZIG_BEE_SAS_APS_FRAGMENTATION
+    case DLMS_OBJECT_TYPE_ZIG_BEE_SAS_APS_FRAGMENTATION:
+        return SaveZigBeeSasApsFragmentation(this, (CGXDLMSZigBeeSasApsFragmentation*)obj);
+#endif //DLMS_IGNORE_ZIG_BEE_SAS_APS_FRAGMENTATION
+#ifndef DLMS_IGNORE_ZIG_BEE_SAS_JOIN
+    case DLMS_OBJECT_TYPE_ZIG_BEE_SAS_JOIN:
+        return SaveZigBeeSasJoin(this, (CGXDLMSZigBeeSasJoin*)obj);
+#endif //DLMS_IGNORE_ZIG_BEE_SAS_JOIN
+#ifndef DLMS_IGNORE_ZIG_BEE_SAS_STARTUP
+    case DLMS_OBJECT_TYPE_ZIG_BEE_SAS_STARTUP:
+        return SaveZigBeeSasStartup(this, (CGXDLMSZigBeeSasStartup*)obj);
+#endif //DLMS_IGNORE_ZIG_BEE_SAS_STARTUP
+#ifndef DLMS_IGNORE_ZIG_BEE_TUNNEL_SETUP
+    case DLMS_OBJECT_TYPE_ZIG_BEE_TUNNEL_SETUP:
+        return SaveZigBeeTunnelSetup(this, (CGXDLMSZigBeeTunnelSetup*)obj);
+#endif //DLMS_IGNORE_ZIG_BEE_TUNNEL_SETUP
+
 #ifndef DLMS_IGNORE_ACTION_SCHEDULE
     case DLMS_OBJECT_TYPE_ACTION_SCHEDULE:
         return SaveActionSchedule(this, (CGXDLMSActionSchedule*)obj);

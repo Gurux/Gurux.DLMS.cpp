@@ -61,7 +61,8 @@ class CGXDLMSServer
     friend class CGXDLMSLNCommandHandler;
     friend class CGXDLMSSNCommandHandler;
 private:
-    long m_DataReceived;
+    unsigned long m_DataReceived;
+    unsigned long m_FrameReceived;
 #ifndef DLMS_IGNORE_IEC_HDLC_SETUP
     CGXDLMSIecHdlcSetup* m_Hdlc;
 #endif //DLMS_IGNORE_IEC_HDLC_SETUP
@@ -471,6 +472,7 @@ public:
         DLMS_INTERFACE_TYPE type);
 
 #ifndef DLMS_IGNORE_ASSOCIATION_LOGICAL_NAME
+#ifndef DLMS_IGNORE_IEC_HDLC_SETUP
     /**
     * Constructor.
     *
@@ -481,6 +483,7 @@ public:
     */
     CGXDLMSServer(
         CGXDLMSAssociationLogicalName* ln, CGXDLMSIecHdlcSetup* hdlc);
+#endif //DLMS_IGNORE_IEC_HDLC_SETUP
 
     /**
     * Constructor.
@@ -496,6 +499,7 @@ public:
 #endif //DLMS_IGNORE_ASSOCIATION_LOGICAL_NAME
 
 #ifndef DLMS_IGNORE_ASSOCIATION_SHORT_NAME
+#ifndef DLMS_IGNORE_IEC_HDLC_SETUP
     /**
     * Constructor.
     *
@@ -506,6 +510,7 @@ public:
     */
     CGXDLMSServer(
         CGXDLMSAssociationShortName* sn, CGXDLMSIecHdlcSetup* hdlc);
+#endif //DLMS_IGNORE_IEC_HDLC_SETUP
 
     /**
     * Constructor.

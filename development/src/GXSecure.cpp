@@ -113,7 +113,7 @@ int CGXSecure::DecryptAesKeyWrapping(CGXByteBuffer& data, CGXByteBuffer& kek, CG
     unsigned short t;
     // Amount of 64-bit blocks.
     n = (unsigned char)(data.GetSize() >> 3);
-    if (kek.GetSize() != 16 || data.GetSize() != n * 8)
+    if (kek.GetSize() != 16 || data.GetSize() != 24)
     {
         return DLMS_ERROR_CODE_INVALID_PARAMETER;
     }
@@ -131,7 +131,8 @@ int CGXSecure::DecryptAesKeyWrapping(CGXByteBuffer& data, CGXByteBuffer& kek, CG
         for (i = n; i >= 1; i--)
         {
             buf2.SetSize(0);
-            buf2.Set(&kek);
+            // AES expands the working key; keep the caller's key and cursor intact.
+            buf2.Set(kek.GetData(), kek.GetSize());
             buf.SetSize(0);
             buf.Set(a, sizeof(WRAP_IV));
             buf.Set(reply.GetData() + 8 * (i - 1), 8);

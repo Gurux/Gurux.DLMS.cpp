@@ -9,6 +9,52 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\src\GXDLMSTariffPlan.cpp" />
+    <ClCompile Include="..\src\GXDLMSCosemCodec.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSZigBeeTunnelSetup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSZigBeeSasStartup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSZigBeeSasJoin.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSZigBeeSasApsFragmentation.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSZigBeeNetworkControl.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSWiSunSetup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSWiSunDiagnostic.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSWirelessModeQchannel.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSStatusMapping.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSSmtpSetup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSSensorManager.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSSchcLpwanSetup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSSchcLpwanDiagnostic.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSRplDiagnostic.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSRegisterTable.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSMplDiagnostic.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSMeasurementDataMonitoring.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSMBusPortSetup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSMBusDiagnostic.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSLteMonitoring.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSLoRaWanSetup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSLoRaWanDiagnostic.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSIsoIec14908Status.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSIsoIec14908ProtocolSetup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSIsoIec14908Identification.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSIsoIec14908Diagnostic.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSIEC6205541Attributes.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSIec61334432LlcSetup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSHsplcMacSetup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSHsplcIpSsasSetup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSHsplcHdlcSsasSetup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSHsplcCpasSetup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSG3PlcMacSetup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSG3PlcMacLayerCounters.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSG3PlcHybridRfMacSetup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSG3PlcHybridRfMacLayerCounters.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSG3Plc6LoWPan.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSFunctionControl.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSDataProtection.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSCoAPSetup.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSCoAPDiagnostic.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSAttestation.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSArrayManager.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\src\GXDateTime.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -464,6 +510,52 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\include\GXDLMSTariffPlan.h" />
+    <ClInclude Include="..\include\GXDLMSCosemCodec.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSZigBeeTunnelSetup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSZigBeeSasStartup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSZigBeeSasJoin.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSZigBeeSasApsFragmentation.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSZigBeeNetworkControl.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSWiSunSetup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSWiSunDiagnostic.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSWirelessModeQchannel.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSStatusMapping.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSSmtpSetup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSSensorManager.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSSchcLpwanSetup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSSchcLpwanDiagnostic.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSRplDiagnostic.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSRegisterTable.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSMplDiagnostic.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSMeasurementDataMonitoring.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSMBusPortSetup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSMBusDiagnostic.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSLteMonitoring.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSLoRaWanSetup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSLoRaWanDiagnostic.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSIsoIec14908Status.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSIsoIec14908ProtocolSetup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSIsoIec14908Identification.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSIsoIec14908Diagnostic.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSIEC6205541Attributes.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSIec61334432LlcSetup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSHsplcMacSetup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSHsplcIpSsasSetup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSHsplcHdlcSsasSetup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSHsplcCpasSetup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSG3PlcMacSetup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSG3PlcMacLayerCounters.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSG3PlcHybridRfMacSetup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSG3PlcHybridRfMacLayerCounters.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSG3Plc6LoWPan.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSFunctionControl.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSDataProtection.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSCoAPSetup.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSCoAPDiagnostic.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSAttestation.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSArrayManager.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\include\enums.h">
       <Filter>Header Files</Filter>
     </ClInclude>

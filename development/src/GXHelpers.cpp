@@ -1,36 +1,29 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
+// This file is part of Gurux Device Framework.
 //
-// Filename:        $HeadURL$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// This software is available under either of the following licenses:
 //
-// Copyright (c) Gurux Ltd
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//---------------------------------------------------------------------------
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-//  DESCRIPTION
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// This file is a part of Gurux Device Framework.
+// Commercial licensing: https://www.gurux.fi/
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General Public License for more details.
-//
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2.
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
 
 #include <fstream>
 #include <algorithm>
@@ -1088,17 +1081,20 @@ static int GetUtfString(CGXByteBuffer& buff, CGXDataInfo& info, bool knownType, 
         value.vt = DLMS_DATA_TYPE_STRING_UTF8;
         value.strVal.append(tmp, len);
         delete[] tmp;
-#ifndef DLMS_IGNORE_XML_TRANSLATOR
-        if (info.GetXml() != NULL)
-        {
-            info.GetXml()->AppendLine(info.GetXml()->GetDataType(info.GetType()), "", value.strVal);
-        }
-#endif //DLMS_IGNORE_XML_TRANSLATOR
     }
     else
     {
         value = "";
     }
+    value.vt = DLMS_DATA_TYPE_STRING_UTF8;
+#ifndef DLMS_IGNORE_XML_TRANSLATOR
+    if (info.GetXml() != NULL)
+    {
+        std::string text = info.GetXml()->GetShowStringAsHex() ?
+            GXHelpers::BytesToHex((const unsigned char*)value.strVal.data(), (int)value.strVal.size(), false) : value.strVal;
+        info.GetXml()->AppendLine(info.GetXml()->GetDataType(info.GetType()), "", text);
+    }
+#endif //DLMS_IGNORE_XML_TRANSLATOR
     return 0;
 }
 
@@ -1250,7 +1246,9 @@ static int GetString(CGXByteBuffer& buff, CGXDataInfo& info, bool knownType, CGX
             delete[] tmp;
             return ret;
         }
-        value = tmp;
+        // A DLMS visible string has an explicit length and can contain NUL bytes.
+        value.vt = DLMS_DATA_TYPE_STRING;
+        value.strVal.assign(tmp, len);
         delete[] tmp;
     }
     else
@@ -1260,7 +1258,9 @@ static int GetString(CGXByteBuffer& buff, CGXDataInfo& info, bool knownType, CGX
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
     if (info.GetXml() != NULL)
     {
-        info.GetXml()->AppendLine(info.GetXml()->GetDataType(info.GetType()), "", value.strVal);
+        std::string text = info.GetXml()->GetShowStringAsHex() ?
+            GXHelpers::BytesToHex((const unsigned char*)value.strVal.data(), (int)value.strVal.size(), false) : value.strVal;
+        info.GetXml()->AppendLine(info.GetXml()->GetDataType(info.GetType()), "", text);
     }
 #endif //DLMS_IGNORE_XML_TRANSLATOR
     return 0;
@@ -1617,10 +1617,11 @@ int GXHelpers::AppendDataTypeAsXml(
 #endif //DLMS_IGNORE_XML_TRANSLATOR
         }
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
+        else
         {
             info.GetXml()->AppendEmptyTag(info.GetXml()->GetDataType((DLMS_DATA_TYPE)it->bVal));
         }
-#endif //DLMS_IGNORE_XML_TRANSLATOR        else
+#endif //DLMS_IGNORE_XML_TRANSLATOR
     }
     return 0;
 }
@@ -1809,7 +1810,11 @@ int GXHelpers::GetCompactArray(
             }
         }
 #endif //DLMS_IGNORE_XML_TRANSLATOR
-        GetCompactArrayItem(settings, buff, dt, value.Arr, len);
+        value.vt = DLMS_DATA_TYPE_ARRAY;
+        if ((ret = GetCompactArrayItem(settings, buff, dt, value.Arr, len)) != 0)
+        {
+            return ret;
+        }
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
         if (info.GetXml() != NULL && info.GetXml()->GetOutputType() == DLMS_TRANSLATOR_OUTPUT_TYPE_SIMPLE_XML)
         {
@@ -1887,9 +1892,11 @@ int GXHelpers::GetData(
     case DLMS_DATA_TYPE_BIT_STRING:
         ret = GetBitString(data, info, value);
         break;
+    case DLMS_DATA_TYPE_DELTA_INT32:
     case DLMS_DATA_TYPE_INT32:
         ret = GetInt32(data, info, value);
         break;
+    case DLMS_DATA_TYPE_DELTA_UINT32:
     case DLMS_DATA_TYPE_UINT32:
         ret = GetUInt32(data, info, value);
         break;
@@ -1905,15 +1912,19 @@ int GXHelpers::GetData(
     case DLMS_DATA_TYPE_BINARY_CODED_DESIMAL:
         ret = GetBcd(data, info, knownType, value);
         break;
+    case DLMS_DATA_TYPE_DELTA_INT8:
     case DLMS_DATA_TYPE_INT8:
         ret = GetInt8(data, info, value);
         break;
+    case DLMS_DATA_TYPE_DELTA_INT16:
     case DLMS_DATA_TYPE_INT16:
         ret = GetInt16(data, info, value);
         break;
+    case DLMS_DATA_TYPE_DELTA_UINT8:
     case DLMS_DATA_TYPE_UINT8:
         ret = GetUInt8(data, info, value);
         break;
+    case DLMS_DATA_TYPE_DELTA_UINT16:
     case DLMS_DATA_TYPE_UINT16:
         ret = GetUInt16(data, info, value);
         break;
@@ -1945,8 +1956,13 @@ int GXHelpers::GetData(
         ret = GetTime(data, info, value);
         break;
     default:
-        assert(0);
+        // Unknown wire datatypes are malformed input, not a programmer assertion.
         ret = DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    // Preserve the wire delta datatype after decoding its integer representation.
+    if (ret == 0 && info.IsComplete() && info.GetType() >= DLMS_DATA_TYPE_DELTA_INT8 && info.GetType() <= DLMS_DATA_TYPE_DELTA_UINT32)
+    {
+        value.vt = info.GetType();
     }
     return ret;
 }
@@ -2415,7 +2431,7 @@ int GXHelpers::SetBitString(CGXByteBuffer& buff, CGXDLMSVariant& value, bool add
 {
     unsigned char val = 0;
     int index = 7;
-    if (value.vt == DLMS_DATA_TYPE_STRING)
+    if (value.vt == DLMS_DATA_TYPE_STRING || value.vt == DLMS_DATA_TYPE_BIT_STRING)
     {
         if (addCount)
         {
@@ -2493,16 +2509,22 @@ int GXHelpers::SetData(CGXDLMSSettings* settings, CGXByteBuffer& buff, DLMS_DATA
     case DLMS_DATA_TYPE_BOOLEAN:
         buff.SetUInt8(value.boolVal != 0);
         break;
+    case DLMS_DATA_TYPE_DELTA_INT8:
     case DLMS_DATA_TYPE_INT8:
+    case DLMS_DATA_TYPE_DELTA_UINT8:
     case DLMS_DATA_TYPE_UINT8:
     case DLMS_DATA_TYPE_ENUM:
         buff.SetUInt8(value.bVal);
         break;
+    case DLMS_DATA_TYPE_DELTA_INT16:
     case DLMS_DATA_TYPE_INT16:
+    case DLMS_DATA_TYPE_DELTA_UINT16:
     case DLMS_DATA_TYPE_UINT16:
         buff.SetUInt16(value.iVal);
         break;
+    case DLMS_DATA_TYPE_DELTA_INT32:
     case DLMS_DATA_TYPE_INT32:
+    case DLMS_DATA_TYPE_DELTA_UINT32:
     case DLMS_DATA_TYPE_UINT32:
         buff.SetUInt32(value.lVal);
         break;
@@ -2684,15 +2706,18 @@ int GXHelpers::GetDataTypeSize(DLMS_DATA_TYPE type)
     case DLMS_DATA_TYPE_FLOAT64:
         size = 8;
         break;
+    case DLMS_DATA_TYPE_DELTA_INT16:
     case DLMS_DATA_TYPE_INT16:
         size = 2;
         break;
+    case DLMS_DATA_TYPE_DELTA_INT32:
     case DLMS_DATA_TYPE_INT32:
         size = 4;
         break;
     case DLMS_DATA_TYPE_INT64:
         size = 8;
         break;
+    case DLMS_DATA_TYPE_DELTA_INT8:
     case DLMS_DATA_TYPE_INT8:
         size = 1;
         break;
@@ -2702,15 +2727,18 @@ int GXHelpers::GetDataTypeSize(DLMS_DATA_TYPE type)
     case DLMS_DATA_TYPE_TIME:
         size = 4;
         break;
+    case DLMS_DATA_TYPE_DELTA_UINT16:
     case DLMS_DATA_TYPE_UINT16:
         size = 2;
         break;
+    case DLMS_DATA_TYPE_DELTA_UINT32:
     case DLMS_DATA_TYPE_UINT32:
         size = 4;
         break;
     case DLMS_DATA_TYPE_UINT64:
         size = 8;
         break;
+    case DLMS_DATA_TYPE_DELTA_UINT8:
     case DLMS_DATA_TYPE_UINT8:
         size = 1;
         break;

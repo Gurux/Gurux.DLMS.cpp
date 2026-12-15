@@ -80,6 +80,7 @@ public:
         list[TRANSLATOR_GENERAL_TAGS_ASSOCIATION_RESULT] = "AssociationResult";
         list[TRANSLATOR_GENERAL_TAGS_RESULT_SOURCE_DIAGNOSTIC] = "ResultSourceDiagnostic";
         list[TRANSLATOR_GENERAL_TAGS_ACSE_SERVICE_USER] = "ACSEServiceUser";
+        list[TRANSLATOR_GENERAL_TAGS_ACSE_SERVICE_PROVIDER] = "ACSEServiceProvider";
         list[TRANSLATOR_GENERAL_TAGS_CALLING_AP_TITLE] = "CallingAPTitle";
         list[TRANSLATOR_GENERAL_TAGS_RESPONDING_AP_TITLE] = "RespondingAPTitle";
         list[TRANSLATOR_GENERAL_TAGS_DEDICATED_KEY] = "DedicatedKey";

@@ -167,6 +167,7 @@ int CGXDLMSProfileGeneric::GetData(
     CGXByteBuffer& data)
 {
     if (settings.GetIndex() == 0) {
+        settings.SetCount((unsigned long)table.size());
         data.SetUInt8(DLMS_DATA_TYPE_ARRAY);
         if (e.GetRowEndIndex() != 0) {
             GXHelpers::SetObjectCount(e.GetRowEndIndex() - e.GetRowBeginIndex(), data);
@@ -302,6 +303,12 @@ int CGXDLMSProfileGeneric::GetProfileGenericData(
     std::vector< std::vector<CGXDLMSVariant> > items;
     if (e.GetSelector() == 1) //Read by range
     {
+        if (e.GetParameters().Arr.size() != 4 || e.GetParameters().Arr[0].Arr.size() != 4) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        std::vector<std::pair<CGXDLMSObject*, CGXDLMSCaptureObject*> > restricting;
+        std::vector<CGXDLMSVariant> descriptor(1, e.GetParameters().Arr[0]);
+        int lookup = GetSelectedColumns(descriptor, restricting);
+        if (lookup || restricting.size() != 1) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        size_t timeColumn = (size_t)(std::find(m_CaptureObjects.begin(), m_CaptureObjects.end(), restricting[0]) - m_CaptureObjects.begin());
         int ret;
         CGXDLMSVariant value;
         if ((ret = CGXDLMSClient::ChangeType(e.GetParameters().Arr[1], DLMS_DATA_TYPE_DATETIME, value)) != 0)
@@ -325,7 +332,14 @@ int CGXDLMSProfileGeneric::GetProfileGenericData(
         }
         for (std::vector< std::vector<CGXDLMSVariant> >::iterator row = table.begin(); row != table.end(); ++row)
         {
-            tmp = (*row)[0].dateTime.GetValue();
+            if (timeColumn >= row->size()) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+            CGXDLMSVariant dateValue = (*row)[timeColumn];
+            if (dateValue.vt == DLMS_DATA_TYPE_OCTET_STRING) {
+                CGXDLMSVariant converted;
+                if (CGXDLMSClient::ChangeType(dateValue, DLMS_DATA_TYPE_DATETIME, converted) != 0) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+                dateValue = converted;
+            }
+            tmp = dateValue.dateTime.GetValue();
             time_t tm = mktime(&tmp);
             if (tm >= start && tm <= end)
             {
@@ -333,52 +347,21 @@ int CGXDLMSProfileGeneric::GetProfileGenericData(
             }
         }
     }
-    else if (e.GetSelector() == 2) //Read by entry.
+    else if (e.GetSelector() == 2) // Inclusive from_entry/to_entry and columns.
     {
-        int start = e.GetParameters().Arr[0].ToInteger();
-        int count = e.GetParameters().Arr[1].ToInteger();
-        if (start == 0)
-        {
-            start = 1;
-        }
-        if (count == 0)
-        {
-            count = (int)table.size();
-        }
-        if ((unsigned long)(start + count - 1) > table.size())
-        {
-            count = (int)table.size();
-        }
-
-        int colStart = 1;
-        int colCount = 0;
-        if (e.GetParameters().Arr.size() > 2)
-        {
-            colStart = e.GetParameters().Arr[2].ToInteger();
-        }
-        if (e.GetParameters().Arr.size() > 3)
-        {
-            colCount = e.GetParameters().Arr[3].ToInteger();
-        }
-        else if (colStart != 1)
-        {
-            colCount = (int)m_CaptureObjects.size();
-        }
-        if (colStart != 1 || colCount != 0)
-        {
-            columns.insert(columns.end(), m_CaptureObjects.begin() + colStart - 1,
-                m_CaptureObjects.begin() + colStart + colCount - 1);
-        }
-        //Get rows.
-        // Starting index is 1.
-        for (int pos = 0; pos < count; ++pos)
-        {
-            if ((unsigned int)(pos + start - 1) == table.size())
-            {
-                break;
-            }
-            items.push_back(table[start + pos - 1]);
-        }
+        if (e.GetParameters().Arr.size() != 4) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        long start = e.GetParameters().Arr[0].ToInteger();
+        long end = e.GetParameters().Arr[1].ToInteger();
+        long firstColumn = e.GetParameters().Arr[2].ToInteger();
+        long lastColumn = e.GetParameters().Arr[3].ToInteger();
+        if (start < 0 || end < 0 || firstColumn < 0 || lastColumn < 0) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        if (!start) start = 1;
+        if (!end || (size_t)end > table.size()) end = (long)table.size();
+        if (!firstColumn) firstColumn = 1;
+        if (!lastColumn) lastColumn = (long)m_CaptureObjects.size();
+        if (firstColumn > lastColumn || (size_t)lastColumn > m_CaptureObjects.size()) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        columns.insert(columns.end(), m_CaptureObjects.begin() + firstColumn - 1, m_CaptureObjects.begin() + lastColumn);
+        for (long pos = start; pos <= end; ++pos) items.push_back(table[(size_t)pos - 1]);
     }
     else
     {
@@ -517,6 +500,7 @@ void CGXDLMSProfileGeneric::Reset()
 */
 int CGXDLMSProfileGeneric::Capture(CGXDLMSServer* server)
 {
+    if (server == NULL) return DLMS_ERROR_CODE_INVALID_PARAMETER;
     std::vector<CGXDLMSVariant> values;
     int ret;
     CGXDLMSValueEventArg* e = new CGXDLMSValueEventArg(server, this, 2);
@@ -536,9 +520,10 @@ int CGXDLMSProfileGeneric::Capture(CGXDLMSServer* server)
             values.push_back(tmp.GetValue());
         }
         // Remove first items if buffer is full.
-        if (!m_Buffer.empty() && GetProfileEntries() == GetBuffer().size())
+        if (GetProfileEntries() == 0) return DLMS_ERROR_CODE_OUTOFMEMORY;
+        while (m_Buffer.size() >= GetProfileEntries())
         {
-            m_Buffer.pop_back();
+            m_Buffer.erase(m_Buffer.begin());
         }
         m_Buffer.push_back(values);
         m_EntriesInUse = (unsigned long)m_Buffer.size();
@@ -728,7 +713,8 @@ int CGXDLMSProfileGeneric::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventAr
     }
     else if (e.GetIndex() == 2) {
         // Capture.
-        Capture(e.GetServer());
+        int ret = Capture(e.GetServer());
+        if (ret) e.SetError((DLMS_ERROR_CODE)ret);
     }
     else
     {

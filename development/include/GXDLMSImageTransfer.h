@@ -54,8 +54,18 @@ class CGXDLMSImageTransfer : public CGXDLMSObject
     bool m_ImageTransferEnabled;
     DLMS_IMAGE_TRANSFER_STATUS m_ImageTransferStatus;
     std::vector<CGXDLMSImageActivateInfo*> m_ImageActivateInfo;
+    std::string m_ImageFile;
+    unsigned long m_MaximumImageSize;
+    unsigned long m_DeclaredImageSize;
+    int (*m_VerifyImage)(const char*, unsigned long);
+    int (*m_ActivateImage)(const char*, unsigned long);
+    int SaveTransferState();
     int GetImageBlocks(CGXByteBuffer& image, std::vector<CGXByteBuffer>& packets);
 public:
+    // The local application selects the storage path and trusted callbacks.
+    // Neither executable names nor file paths are supplied over DLMS.
+    int ConfigureStorage(std::string path, unsigned long maximumImageSize,
+        int (*verify)(const char*, unsigned long), int (*activate)(const char*, unsigned long));
     //Constructor.
     CGXDLMSImageTransfer();
 

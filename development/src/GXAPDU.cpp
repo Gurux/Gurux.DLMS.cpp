@@ -37,6 +37,8 @@
 #include "../include/TranslatorStandardTags.h"
 #include "../include/GXDLMSConverter.h"
 
+static int GetBerLength(CGXByteBuffer& data, unsigned long& length);
+
 /**
  * Retrieves the string that indicates the level of authentication, if any.
  */
@@ -417,18 +419,24 @@ int CGXAPDU::Parse(bool initiateRequest,
         {
             return ret;
         }
-        if (settings.GetCipher() != NULL)
-        {
-            settings.GetCipher()->GetDedicatedKey().Clear();
-        }
         if (tag != 0)
         {
-            if ((ret = data.GetUInt8(&len)) != 0)
+            unsigned long keyLength;
+            if ((ret = GetBerLength(data, keyLength)) != 0)
             {
                 return ret;
             }
+            if (cipher == NULL || cipher->GetSecurity() != DLMS_SECURITY_AUTHENTICATION_ENCRYPTION ||
+                keyLength != (cipher->GetSecuritySuite() == DLMS_SECURITY_SUITE_V2 ? 32u : 16u))
+            {
+                return DLMS_ERROR_CODE_INVALID_PARAMETER;
+            }
             CGXByteBuffer tmp;
-            tmp.Set(&data, data.GetPosition(), len);
+            if ((ret = tmp.Set(data.GetData() + data.GetPosition(), keyLength)) != 0)
+            {
+                return ret;
+            }
+            data.SetPosition(data.GetPosition() + keyLength);
             if (settings.GetCipher() != NULL)
             {
                 settings.GetCipher()->SetDedicatedKey(tmp);
@@ -440,6 +448,10 @@ int CGXAPDU::Parse(bool initiateRequest,
                 xml->AppendLine(TRANSLATOR_GENERAL_TAGS_DEDICATED_KEY, "", str);
             }
 #endif //DLMS_IGNORE_XML_TRANSLATOR
+        }
+        else if (settings.GetCipher() != NULL)
+        {
+            settings.GetCipher()->GetDedicatedKey().Clear();
         }
         // Optional usage field of the negotiated quality of service
         // component
@@ -632,14 +644,23 @@ int CGXAPDU::Parse(bool initiateRequest,
     {
         data.SetPosition(data.GetPosition() + 1);
     }
-    if ((ret = data.GetUInt8(&len)) != 0)
+    unsigned long conformanceLength;
+    if ((ret = GetBerLength(data, conformanceLength)) != 0)
     {
         return ret;
+    }
+    if (conformanceLength != 4)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
     }
     // The number of unused bits in the bit string.
     if ((ret = data.GetUInt8(&tag)) != 0)
     {
         return ret;
+    }
+    if (tag != 0)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
     }
     unsigned short pduSize;
     unsigned int v;
@@ -877,6 +898,10 @@ int CGXAPDU::ParseInitiate(
             return 0;
         }
 #endif //DLMS_IGNORE_XML_TRANSLATOR
+        if (cipher == NULL || settings.GetCipher() == NULL)
+        {
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        }
         data.SetPosition(data.GetPosition() - 1);
         DLMS_SECURITY security = DLMS_SECURITY_NONE;
         DLMS_SECURITY_SUITE suite;
@@ -896,7 +921,8 @@ int CGXAPDU::ParseInitiate(
         }
         if (settings.GetExpectedInvocationCounter() != 0)
         {
-            if (invocationCounter != settings.GetExpectedInvocationCounter())
+            if (invocationCounter < settings.GetExpectedInvocationCounter() ||
+                invocationCounter >= 0xFFFFFFFFUL)
             {
                 return DLMS_ERROR_CODE_INVOCATION_COUNTER_TOO_SMALL;
             }
@@ -919,6 +945,124 @@ int CGXAPDU::ParseInitiate(
         tag);
 }
 
+// Association BER uses definite lengths only. Check availability before any
+// component handler copies data or advances the buffer position.
+static int GetBerLength(CGXByteBuffer& data, unsigned long& length)
+{
+    unsigned char value;
+    int ret = data.GetUInt8(&value);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    if (value == 0x80)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    if (value < 0x80)
+    {
+        length = value;
+    }
+    else
+    {
+        unsigned char count = value & 0x7F;
+        if (count > sizeof(unsigned long))
+        {
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        }
+        length = 0;
+        while (count-- != 0)
+        {
+            if ((ret = data.GetUInt8(&value)) != 0)
+            {
+                return ret;
+            }
+            length = (length << 8) | value;
+        }
+    }
+    return length <= data.Available() ? 0 : DLMS_ERROR_CODE_OUTOFMEMORY;
+}
+
+static int ValidateComponents(CGXByteBuffer& data, unsigned long end, unsigned char depth)
+{
+    if (depth > 8)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    while (data.GetPosition() < end)
+    {
+        unsigned char tag;
+        unsigned long length;
+        int ret;
+        if ((ret = data.GetUInt8(&tag)) != 0 ||
+            (ret = GetBerLength(data, length)) != 0)
+        {
+            return ret;
+        }
+        if (data.GetPosition() > end || length > end - data.GetPosition())
+        {
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        }
+        unsigned long next = data.GetPosition() + length;
+        if ((tag & BER_TYPE_CONSTRUCTED) != 0 && tag != 0xBE &&
+            (ret = ValidateComponents(data, next, depth + 1)) != 0)
+        {
+            return ret;
+        }
+        data.SetPosition(next);
+    }
+    return 0;
+}
+
+// A constructed association field contains exactly one tagged value.
+static int GetAssociationField(CGXByteBuffer& data, unsigned char& tag, unsigned long& length)
+{
+    unsigned long outerLength;
+    int ret = GetBerLength(data, outerLength);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    unsigned long end = data.GetPosition() + outerLength;
+    if ((ret = data.GetUInt8(&tag)) != 0 ||
+        (ret = GetBerLength(data, length)) != 0)
+    {
+        return ret;
+    }
+    return data.GetPosition() <= end && length == end - data.GetPosition()
+        ? 0 : DLMS_ERROR_CODE_INVALID_PARAMETER;
+}
+
+static int GetAssociationInteger(CGXByteBuffer& data, unsigned char& value)
+{
+    unsigned char tag;
+    unsigned long length;
+    int ret = GetAssociationField(data, tag, length);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    if (tag != BER_TYPE_INTEGER || length != 1)
+    {
+        return DLMS_ERROR_CODE_INVALID_TAG;
+    }
+    return data.GetUInt8(&value);
+}
+
+static int ReadAssociationValue(CGXByteBuffer& data, CGXByteBuffer& value, unsigned long length)
+{
+    if (length > data.Available())
+    {
+        return DLMS_ERROR_CODE_OUTOFMEMORY;
+    }
+    int ret = value.Set(data.GetData() + data.GetPosition(), length);
+    if (ret == 0)
+    {
+        data.SetPosition(data.GetPosition() + length);
+    }
+    return ret;
+}
+
 /**
  * Parse User Information from PDU.
  */
@@ -932,35 +1076,15 @@ int CGXAPDU::ParseUserInformation(
 )
 {
     int ret;
-    unsigned char len, tag;
-    if ((ret = data.GetUInt8(&len)) != 0)
-    {
-#ifndef DLMS_IGNORE_XML_TRANSLATOR
-        if (xml == NULL)
-#endif //DLMS_IGNORE_XML_TRANSLATOR
-        {
-            return ret;
-        }
-#ifndef DLMS_IGNORE_XML_TRANSLATOR
-        xml->AppendComment("Error: Invalid data size.");
-#endif //DLMS_IGNORE_XML_TRANSLATOR
-    }
-    if (data.GetSize() - data.GetPosition() < len)
-    {
-        return DLMS_ERROR_CODE_OUTOFMEMORY;
-    }
-    // Encoding the choice for user information
-    if ((ret = data.GetUInt8(&tag)) != 0)
+    unsigned char tag;
+    unsigned long len;
+    if ((ret = GetAssociationField(data, tag, len)) != 0)
     {
         return ret;
     }
     if (tag != 0x4)
     {
         return DLMS_ERROR_CODE_INVALID_TAG;
-    }
-    if ((ret = data.GetUInt8(&len)) != 0)
-    {
-        return ret;
     }
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
     if (xml != NULL && xml->GetOutputType() == DLMS_TRANSLATOR_OUTPUT_TYPE_STANDARD_XML)
@@ -971,14 +1095,25 @@ int CGXAPDU::ParseUserInformation(
         return 0;
     }
 #endif //DLMS_IGNORE_XML_TRANSLATOR
-    return ParseInitiate(false,
+    // Ciphering may replace its input buffer. Keep it bounded to this field.
+    CGXByteBuffer information;
+    if ((ret = ReadAssociationValue(data, information, len)) != 0)
+    {
+        return ret;
+    }
+    ret = ParseInitiate(false,
         settings,
         cipher,
-        data
+        information
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
         , xml
 #endif //DLMS_IGNORE_XML_TRANSLATOR
     );
+    if (ret == 0 && information.Available() != 0)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    return ret;
 }
 
 /**
@@ -998,22 +1133,13 @@ int ParseApplicationContextName(
 )
 {
     int ret;
-    unsigned char len, ch, name;
-    // Get length.
-    if ((ret = buff.GetUInt8(&len)) != 0)
+    unsigned char ch, name;
+    unsigned long len;
+    if ((ret = GetAssociationField(buff, ch, len)) != 0)
     {
         return ret;
     }
-    if (buff.GetSize() - buff.GetPosition() < len)
-    {
-        //Encoding failed. Not enough data.
-        return DLMS_ERROR_CODE_OUTOFMEMORY;
-    }
-    if ((ret = buff.GetUInt8(&ch)) != 0)
-    {
-        return ret;
-    }
-    if (ch != 0x6)
+    if (ch != 0x6 || len != 7)
     {
         //Encoding failed. Not an Object ID.
         return DLMS_ERROR_CODE_INVALID_PARAMETER;
@@ -1022,12 +1148,6 @@ int ParseApplicationContextName(
     {
         settings.GetCipher()->SetSecurity(DLMS_SECURITY_NONE);
     }
-    // Object ID length.
-    if ((ret = buff.GetUInt8(&len)) != 0)
-    {
-        return ret;
-    }
-
     if ((ret = buff.GetUInt8(&ch)) != 0)
     {
         return ret;
@@ -1169,14 +1289,9 @@ int UpdatePassword(
 {
     CGXByteBuffer tmp;
     int ret;
-    unsigned char ch, len;
-    if ((ret = buff.GetUInt8(&len)) != 0)
-    {
-        return ret;
-    }
-
-    // Get authentication information.
-    if ((ret = buff.GetUInt8(&ch)) != 0)
+    unsigned char ch;
+    unsigned long len;
+    if ((ret = GetAssociationField(buff, ch, len)) != 0)
     {
         return ret;
     }
@@ -1184,11 +1299,15 @@ int UpdatePassword(
     {
         return DLMS_ERROR_CODE_INVALID_TAG;
     }
-    if ((ret = buff.GetUInt8(&len)) != 0)
+    if (settings.GetAuthentication() != DLMS_AUTHENTICATION_LOW &&
+        (len < (settings.GetAuthentication() == DLMS_AUTHENTICATION_HIGH_ECDSA ? 32u : 8u) || len > 64))
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    if ((ret = ReadAssociationValue(buff, tmp, len)) != 0)
     {
         return ret;
     }
-    tmp.Set(&buff, buff.GetPosition(), len);
     if (settings.GetAuthentication() == DLMS_AUTHENTICATION_LOW)
     {
         settings.SetPassword(tmp);
@@ -1249,9 +1368,14 @@ int UpdateAuthentication(
 {
     int ret;
     unsigned char ch;
-    if ((ret = buff.GetUInt8(&ch)) != 0)
+    unsigned long len;
+    if ((ret = GetBerLength(buff, len)) != 0)
     {
         return ret;
+    }
+    if (len != 7)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
     }
 
     if ((ret = buff.GetUInt8(&ch)) != 0)
@@ -1323,7 +1447,8 @@ int CGXAPDU::GetUserInformation(
     data.SetUInt8(DLMS_COMMAND_INITIATE_RESPONSE); // Tag for xDLMS-Initiate
     // response
     // Usage field for the response allowed component.// (not used)
-    data.SetUInt8(0x00);
+    data.SetUInt8(settings.GetQualityOfService() == 0 ? 0 : 1);
+    if (settings.GetQualityOfService() != 0) data.SetUInt8(settings.GetQualityOfService());
     // DLMS Version Number
     data.SetUInt8(06);
     data.SetUInt8(0x5F);
@@ -1419,17 +1544,22 @@ int handleResultComponent(DLMS_SOURCE_DIAGNOSTIC value)
 int ParseProtocolVersion(CGXDLMSSettings& settings,
     CGXByteBuffer& buff)
 {
-    unsigned char cnt, unusedBits, value;
+    unsigned long cnt;
+    unsigned char unusedBits, value, last;
     int ret;
-    if ((ret = buff.GetUInt8(&cnt)) != 0)
+    if ((ret = GetBerLength(buff, cnt)) != 0)
     {
         return ret;
+    }
+    if (cnt < 2)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
     }
     if ((ret = buff.GetUInt8(&unusedBits)) != 0)
     {
         return ret;
     }
-    if (unusedBits > 8)
+    if (unusedBits > 7)
     {
         return DLMS_ERROR_CODE_INVALID_PARAMETER;
     }
@@ -1437,8 +1567,22 @@ int ParseProtocolVersion(CGXDLMSSettings& settings,
     {
         return ret;
     }
+    last = value;
+    for (unsigned long pos = 2; pos < cnt; ++pos)
+    {
+        if ((ret = buff.GetUInt8(&last)) != 0)
+        {
+            return ret;
+        }
+    }
+    if ((last & ((1u << unusedBits) - 1u)) != 0 ||
+        (settings.IsServer() && (value & 0x80) == 0))
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
     CGXByteBuffer sb;
-    GXHelpers::ToBitString(sb, value, 8 - unusedBits);
+    GXHelpers::ToBitString(sb, settings.IsServer() ? 0x80 : value,
+        settings.IsServer() ? 1 : (cnt == 2 ? 8 - unusedBits : 8));
     settings.SetProtocolVersion(sb.ToString().c_str());
     return 0;
 }
@@ -1486,10 +1630,20 @@ int CGXAPDU::ParsePDU2(
 )
 {
     CGXByteBuffer tmp;
-    unsigned char tag, len;
+    unsigned char tag, componentTag;
+    unsigned long len;
     unsigned long len2;
     int ret;
     std::string str;
+    enum
+    {
+        SENDER_REQUIREMENTS = 1,
+        MECHANISM_NAME = 2,
+        AUTHENTICATION_VALUE = 4
+    };
+    unsigned char authenticationFields = 0;
+    bool callingTitleReceived = false;
+    bool ciphered = false;
     result = DLMS_ASSOCIATION_RESULT_ACCEPTED;
     while (buff.GetPosition() < buff.GetSize())
     {
@@ -1497,6 +1651,15 @@ int CGXAPDU::ParsePDU2(
         {
             return ret;
         }
+        componentTag = tag;
+        unsigned long fieldPosition = buff.GetPosition();
+        unsigned long fieldLength;
+        if ((ret = GetBerLength(buff, fieldLength)) != 0)
+        {
+            return ret;
+        }
+        unsigned long fieldEnd = buff.GetPosition() + fieldLength;
+        buff.SetPosition(fieldPosition);
         switch (tag)
         {
             //0xA1
@@ -1509,24 +1672,19 @@ int CGXAPDU::ParsePDU2(
 #endif //DLMS_IGNORE_XML_TRANSLATOR
             )) != 0)
             {
-                return DLMS_ERROR_CODE_REJECTED_PERMAMENT;
+                result = DLMS_ASSOCIATION_RESULT_PERMANENT_REJECTED;
+                diagnostic = DLMS_SOURCE_DIAGNOSTIC_APPLICATION_CONTEXT_NAME_NOT_SUPPORTED;
+                return 0;
             }
+            unsigned char name = buff.GetData()[buff.GetPosition() - 1];
+            ciphered = name == 3 || name == 4;
         }
         break;
         // 0xA2
         case BER_TYPE_CONTEXT | BER_TYPE_CONSTRUCTED | PDU_TYPE_CALLED_AP_TITLE:
-            // Get len.
-            if ((ret = buff.GetUInt8(&len)) != 0)
-            {
-                return ret;
-            }
-            if (len != 3)
-            {
-                return DLMS_ERROR_CODE_INVALID_TAG;
-            }
             if (settings.IsServer())
             {
-                if ((ret = buff.GetUInt8(&tag)) != 0)
+                if ((ret = GetAssociationField(buff, tag, len)) != 0)
                 {
                     return ret;
                 }
@@ -1534,13 +1692,12 @@ int CGXAPDU::ParsePDU2(
                 {
                     return DLMS_ERROR_CODE_INVALID_TAG;
                 }
-                if ((ret = buff.GetUInt8(&len)) != 0)
+                CGXByteBuffer bb;
+                if ((ret = ReadAssociationValue(buff, bb, len)) != 0)
                 {
                     return ret;
                 }
-                CGXByteBuffer bb;
-                bb.Set(&buff, buff.GetPosition(), len);
-                settings.SetSourceSystemTitle(bb);
+                // The called title identifies the destination, not the peer.
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
                 if (xml != NULL)
                 {
@@ -1552,25 +1709,7 @@ int CGXAPDU::ParsePDU2(
             }
             else
             {
-                // Choice for result (INTEGER, universal)
-                if ((ret = buff.GetUInt8(&tag)) != 0)
-                {
-                    return ret;
-                }
-                if (tag != BER_TYPE_INTEGER)
-                {
-                    return DLMS_ERROR_CODE_INVALID_TAG;
-                }
-                // Get len.
-                if ((ret = buff.GetUInt8(&len)) != 0)
-                {
-                    return ret;
-                }
-                if (len != 1)
-                {
-                    return DLMS_ERROR_CODE_INVALID_TAG;
-                }
-                if ((ret = buff.GetUInt8(&tag)) != 0)
+                if ((ret = GetAssociationInteger(buff, tag)) != 0)
                 {
                     return ret;
                 }
@@ -1593,23 +1732,17 @@ int CGXAPDU::ParsePDU2(
             break;
             // 0xA3 SourceDiagnostic
         case BER_TYPE_CONTEXT | BER_TYPE_CONSTRUCTED | PDU_TYPE_CALLED_AE_QUALIFIER:
-            if ((ret = buff.GetUInt8(&len)) != 0)
-            {
-                return ret;
-            }
-            // ACSE service user tag.
-            if ((ret = buff.GetUInt8(&tag)) != 0)
-            {
-                return ret;
-            }
-            if ((ret = buff.GetUInt8(&len)) != 0)
+            if ((ret = GetAssociationField(buff, tag, len)) != 0)
             {
                 return ret;
             }
             if (settings.IsServer())
             {
                 CGXByteBuffer calledAEQualifier;
-                calledAEQualifier.Set(&buff, buff.GetPosition(), len);
+                if ((ret = ReadAssociationValue(buff, calledAEQualifier, len)) != 0)
+                {
+                    return ret;
+                }
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
                 if (xml != NULL)
                 {
@@ -1620,28 +1753,27 @@ int CGXAPDU::ParsePDU2(
             }
             else
             {
-                // Result source diagnostic component.
+                bool provider = tag == 0xA2;
+                if (tag != 0xA1 && !provider)
+                {
+                    return DLMS_ERROR_CODE_INVALID_TAG;
+                }
+                unsigned long diagnosticEnd = buff.GetPosition() + len;
+                if ((ret = buff.GetUInt8(&tag)) != 0 ||
+                    (ret = GetBerLength(buff, len)) != 0)
+                {
+                    return ret;
+                }
+                if (tag != BER_TYPE_INTEGER || len != 1 ||
+                    buff.GetPosition() + len != diagnosticEnd)
+                {
+                    return DLMS_ERROR_CODE_INVALID_TAG;
+                }
                 if ((ret = buff.GetUInt8(&tag)) != 0)
                 {
                     return ret;
                 }
-                if (tag != BER_TYPE_INTEGER)
-                {
-                    return DLMS_ERROR_CODE_INVALID_TAG;
-                }
-                if ((ret = buff.GetUInt8(&len)) != 0)
-                {
-                    return ret;
-                }
-                if (len != 1)
-                {
-                    return DLMS_ERROR_CODE_INVALID_TAG;
-                }
-                if ((ret = buff.GetUInt8(&tag)) != 0)
-                {
-                    return ret;
-                }
-                diagnostic = (DLMS_SOURCE_DIAGNOSTIC)tag;
+                diagnostic = (DLMS_SOURCE_DIAGNOSTIC)((provider ? 0x80 : 0) | tag);
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
                 if (xml != NULL)
                 {
@@ -1651,49 +1783,22 @@ int CGXAPDU::ParsePDU2(
                         xml->AppendComment(str);
                     }
                     std::string str;
-                    xml->IntegerToHex((long)diagnostic, 2, str);
-                    xml->AppendLine(TRANSLATOR_GENERAL_TAGS_ACSE_SERVICE_USER, "", str);
+                    xml->IntegerToHex((long)tag, 2, str);
+                    xml->AppendLine(provider ? TRANSLATOR_GENERAL_TAGS_ACSE_SERVICE_PROVIDER : TRANSLATOR_GENERAL_TAGS_ACSE_SERVICE_USER, "", str);
                     xml->AppendEndTag(TRANSLATOR_GENERAL_TAGS_RESULT_SOURCE_DIAGNOSTIC);
                 }
 #endif //DLMS_IGNORE_XML_TRANSLATOR
             }
             break;
-            // 0xA4 Result
+            // 0xA4: called AP invocation ID in AARQ, responding title in AARE.
         case BER_TYPE_CONTEXT | BER_TYPE_CONSTRUCTED | PDU_TYPE_CALLED_AP_INVOCATION_ID:
-            // Get len.
-            if ((ret = buff.GetUInt8(&len)) != 0)
-            {
-                return ret;
-            }
             if (settings.IsServer())
             {
-                //Get len.
-                if (len != 0xA)
-                {
-                    return DLMS_ERROR_CODE_INVALID_TAG;
-                }
-                if ((ret = buff.GetUInt8(&tag)) != 0)
+                if ((ret = GetAssociationInteger(buff, tag)) != 0)
                 {
                     return ret;
                 }
-                //Choice for result (Universal, Integer)
-                if (tag != BER_TYPE_INTEGER)
-                {
-                    return DLMS_ERROR_CODE_INVALID_TAG;
-                }
-                if ((ret = buff.GetUInt8(&len)) != 0)
-                {
-                    return ret;
-                }
-                if (len != 1)
-                {
-                    return DLMS_ERROR_CODE_INVALID_TAG;
-                }
-                //Get value.
-                if ((ret = buff.GetUInt8(&len)) != 0)
-                {
-                    return ret;
-                }
+                len = tag;
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
                 if (xml != NULL)
                 {
@@ -1706,27 +1811,19 @@ int CGXAPDU::ParsePDU2(
             }
             else
             {
-                if (len != 0xA)
-                {
-                    return DLMS_ERROR_CODE_INVALID_TAG;
-                }
-                // Choice for result (Universal, Octet string type)
-                if ((ret = buff.GetUInt8(&tag)) != 0)
+                if ((ret = GetAssociationField(buff, tag, len)) != 0)
                 {
                     return ret;
                 }
-                if (tag != BER_TYPE_OCTET_STRING)
+                if (tag != BER_TYPE_OCTET_STRING || len != 8)
                 {
                     return DLMS_ERROR_CODE_INVALID_TAG;
-                }
-                // responding-AP-title-field
-                // Get len.
-                if ((ret = buff.GetUInt8(&len)) != 0)
-                {
-                    return ret;
                 }
                 tmp.Clear();
-                tmp.Set(&buff, buff.GetPosition(), len);
+                if ((ret = ReadAssociationValue(buff, tmp, len)) != 0)
+                {
+                    return ret;
+                }
                 settings.SetSourceSystemTitle(tmp);
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
                 if (xml != NULL)
@@ -1740,20 +1837,27 @@ int CGXAPDU::ParsePDU2(
             break;
             // 0xA6 Client system title.
         case BER_TYPE_CONTEXT | BER_TYPE_CONSTRUCTED | PDU_TYPE_CALLING_AP_TITLE:
-            if ((ret = buff.GetUInt8(&len)) != 0)
+            if ((ret = GetAssociationField(buff, tag, len)) != 0)
             {
                 return ret;
             }
-            if ((ret = buff.GetUInt8(&tag)) != 0)
+            if (tag != BER_TYPE_OCTET_STRING)
             {
-                return ret;
+                return DLMS_ERROR_CODE_INVALID_TAG;
             }
-            if ((ret = buff.GetUInt8(&len)) != 0)
+            if (len != 8)
             {
-                return ret;
+                result = DLMS_ASSOCIATION_RESULT_PERMANENT_REJECTED;
+                diagnostic = len > 8 ? DLMS_SOURCE_DIAGNOSTIC_NO_REASON_GIVEN :
+                    DLMS_SOURCE_DIAGNOSTIC_APPLICATION_CALLING_AP_TITLE_NOT_RECOGNIZED;
+                return 0;
             }
+            callingTitleReceived = true;
             tmp.Clear();
-            tmp.Set(&buff, buff.GetPosition(), len);
+            if ((ret = ReadAssociationValue(buff, tmp, len)) != 0)
+            {
+                return ret;
+            }
             settings.SetSourceSystemTitle(tmp);
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
             if (xml != NULL)
@@ -1764,42 +1868,34 @@ int CGXAPDU::ParsePDU2(
             }
 #endif //DLMS_IGNORE_XML_TRANSLATOR
             break;
-            // 0xAA Server system title.
+            // 0xAA Responding authentication value.
         case BER_TYPE_CONTEXT | BER_TYPE_CONSTRUCTED | PDU_TYPE_SENDER_ACSE_REQUIREMENTS:
-            if ((ret = buff.GetUInt8(&len)) != 0)
+            if ((ret = GetAssociationField(buff, tag, len)) != 0)
             {
                 return ret;
             }
-            if ((ret = buff.GetUInt8(&tag)) != 0)
+            if (tag != BER_TYPE_CONTEXT)
             {
-                return ret;
+                return DLMS_ERROR_CODE_INVALID_TAG;
             }
-            if ((ret = buff.GetUInt8(&len)) != 0)
+            if (settings.GetAuthentication() > DLMS_AUTHENTICATION_LOW &&
+                (len < (settings.GetAuthentication() == DLMS_AUTHENTICATION_HIGH_ECDSA ? 32u : 8u) || len > 64))
             {
-                return ret;
+                return DLMS_ERROR_CODE_INVALID_PARAMETER;
             }
             tmp.Clear();
-            tmp.Set(&buff, buff.GetPosition(), len);
+            if ((ret = ReadAssociationValue(buff, tmp, len)) != 0)
+            {
+                return ret;
+            }
             settings.SetStoCChallenge(tmp);
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
-            AppendServerSystemTitleToXml(settings, xml, tag);
+            AppendServerSystemTitleToXml(settings, xml, componentTag);
 #endif //DLMS_IGNORE_XML_TRANSLATOR
             break;
             //Client AEInvocationId.
         case BER_TYPE_CONTEXT | BER_TYPE_CONSTRUCTED | PDU_TYPE_CALLING_AE_INVOCATION_ID://0xA9
-            if ((ret = buff.GetUInt8(&len)) != 0)
-            {
-                return ret;
-            }
-            if ((ret = buff.GetUInt8(&tag)) != 0)
-            {
-                return ret;
-            }
-            if ((ret = buff.GetUInt8(&len)) != 0)
-            {
-                return ret;
-            }
-            if ((ret = buff.GetUInt8(&tag)) != 0)
+            if ((ret = GetAssociationInteger(buff, tag)) != 0)
             {
                 return ret;
             }
@@ -1815,26 +1911,29 @@ int CGXAPDU::ParsePDU2(
             break;
             //Client CalledAeInvocationId.
         case BER_TYPE_CONTEXT | BER_TYPE_CONSTRUCTED | PDU_TYPE_CALLED_AE_INVOCATION_ID://0xA5
-            if ((ret = GXHelpers::GetObjectCount(buff, len2)) != 0)
+            if ((ret = GetAssociationField(buff, tag, len2)) != 0)
             {
                 return ret;
             }
-            if ((ret = buff.GetUInt8(&tag)) != 0)
+            if (tag != BER_TYPE_OCTET_STRING && (tag != BER_TYPE_INTEGER || len2 != 1))
             {
-                return ret;
-            }
-            if ((ret = GXHelpers::GetObjectCount(buff, len2)) != 0)
-            {
-                return ret;
+                return DLMS_ERROR_CODE_INVALID_TAG;
             }
             if (tag == BER_TYPE_OCTET_STRING)
             {
                 CGXByteBuffer tmp;
-                tmp.Set(&buff, buff.GetPosition(), len2);
+                if ((ret = ReadAssociationValue(buff, tmp, len2)) != 0)
+                {
+                    return ret;
+                }
                 CGXx509Certificate cert;
                 if ((ret = CGXx509Certificate::FromByteArray(tmp, cert)) != 0)
                 {
                     return ret;
+                }
+                if (settings.GetCipher() == NULL)
+                {
+                    return DLMS_ERROR_CODE_INVALID_PARAMETER;
                 }
                 settings.SetServerPublicKeyCertificate(cert);
                 if ((cert.GetKeyUsage() & DLMS_KEY_USAGE_KEY_CERT_SIGN) != 0)
@@ -1852,7 +1951,10 @@ int CGXAPDU::ParsePDU2(
                 {
                     return ret;
                 }
-                settings.SetUserID(tag);
+                if (!settings.IsServer())
+                {
+                    settings.SetUserID(tag);
+                }
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
                 if (xml != NULL)
                 {
@@ -1865,27 +1967,30 @@ int CGXAPDU::ParsePDU2(
             break;
             //Server RespondingAEInvocationId.
         case BER_TYPE_CONTEXT | BER_TYPE_CONSTRUCTED | PDU_TYPE_CALLING_AE_QUALIFIER://0xA7
-            if ((ret = GXHelpers::GetObjectCount(buff, len2)) != 0)
+            if ((ret = GetAssociationField(buff, tag, len2)) != 0)
             {
                 return ret;
             }
-            if ((ret = buff.GetUInt8(&tag)) != 0)
+            if (tag != BER_TYPE_OCTET_STRING && (tag != BER_TYPE_INTEGER || len2 != 1))
             {
-                return ret;
-            }
-            if ((ret = GXHelpers::GetObjectCount(buff, len2)) != 0)
-            {
-                return ret;
+                return DLMS_ERROR_CODE_INVALID_TAG;
             }
             if (tag == BER_TYPE_OCTET_STRING)
             {
                 //If public key certificate is coming part of AARQ.
                 CGXByteBuffer tmp;
-                tmp.Set(&buff, buff.GetPosition(), len2);
+                if ((ret = ReadAssociationValue(buff, tmp, len2)) != 0)
+                {
+                    return ret;
+                }
                 CGXx509Certificate cert;
                 if ((ret = CGXx509Certificate::FromByteArray(tmp, cert)) != 0)
                 {
                     return ret;
+                }
+                if (settings.GetCipher() == NULL)
+                {
+                    return DLMS_ERROR_CODE_INVALID_PARAMETER;
                 }
                 settings.SetClientPublicKeyCertificate(cert);
                 if ((cert.GetKeyUsage() & DLMS_KEY_USAGE_KEY_CERT_SIGN) != 0)
@@ -1918,35 +2023,11 @@ int CGXAPDU::ParsePDU2(
             }
             break;
         case BER_TYPE_CONTEXT | BER_TYPE_CONSTRUCTED | PDU_TYPE_CALLING_AP_INVOCATION_ID://0xA8
-            if ((ret = buff.GetUInt8(&len)) != 0)
+            if ((ret = GetAssociationInteger(buff, tag)) != 0)
             {
                 return ret;
             }
-            if (len != 3)
-            {
-                return DLMS_ERROR_CODE_INVALID_TAG;
-            }
-            if ((ret = buff.GetUInt8(&tag)) != 0)
-            {
-                return ret;
-            }
-            if (tag != 2)
-            {
-                return DLMS_ERROR_CODE_INVALID_TAG;
-            }
-            if ((ret = buff.GetUInt8(&len)) != 0)
-            {
-                return ret;
-            }
-            if (len != 1)
-            {
-                return DLMS_ERROR_CODE_INVALID_TAG;
-            }
-            //Get value.
-            if ((ret = buff.GetUInt8(&len)) != 0)
-            {
-                return ret;
-            }
+            len = tag;
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
             if (xml != NULL)
             {
@@ -1961,7 +2042,7 @@ int CGXAPDU::ParsePDU2(
         case BER_TYPE_CONTEXT | PDU_TYPE_SENDER_ACSE_REQUIREMENTS:
         case BER_TYPE_CONTEXT | PDU_TYPE_CALLING_AP_INVOCATION_ID:
             // Get sender ACSE-requirements field component.
-            if ((ret = buff.GetUInt8(&len)) != 0)
+            if ((ret = GetBerLength(buff, len)) != 0)
             {
                 return ret;
             }
@@ -1969,25 +2050,28 @@ int CGXAPDU::ParsePDU2(
             {
                 return DLMS_ERROR_CODE_INVALID_TAG;
             }
-            if ((ret = buff.GetUInt8(&len)) != 0)
+            if ((ret = buff.GetUInt8(&tag)) != 0)
             {
                 return ret;
             }
-            if (len != BER_TYPE_OBJECT_DESCRIPTOR)
+            if (tag != BER_TYPE_OBJECT_DESCRIPTOR)
             {
                 return DLMS_ERROR_CODE_INVALID_TAG;
             }
-            //Get only value because client app is sending system title with LOW authentication.
-            if ((ret = buff.GetUInt8(&len)) != 0)
+            if ((ret = buff.GetUInt8(&tag)) != 0)
             {
                 return ret;
+            }
+            if (componentTag == 0x8A && tag == 0x80)
+            {
+                authenticationFields |= SENDER_REQUIREMENTS;
             }
             //SenderACSERequirements
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
             if (xml != NULL)
             {
                 str = "1";
-                xml->AppendLine(tag, "", str);
+                xml->AppendLine(componentTag, "", str);
             }
 #endif //DLMS_IGNORE_XML_TRANSLATOR
             break;
@@ -1997,6 +2081,10 @@ int CGXAPDU::ParsePDU2(
             if ((ret = UpdateAuthentication(settings, buff)) != 0)
             {
                 return ret;
+            }
+            if (componentTag == 0x8B)
+            {
+                authenticationFields |= MECHANISM_NAME;
             }
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
             if (xml != NULL)
@@ -2026,6 +2114,7 @@ int CGXAPDU::ParsePDU2(
             {
                 return ret;
             }
+            authenticationFields |= AUTHENTICATION_VALUE;
             break;
             // 0xBE
         case BER_TYPE_CONTEXT | BER_TYPE_CONSTRUCTED | PDU_TYPE_USER_INFORMATION:
@@ -2062,7 +2151,7 @@ int CGXAPDU::ParsePDU2(
             if (ParseProtocolVersion(settings, buff) != 0)
             {
                 result = DLMS_ASSOCIATION_RESULT_PERMANENT_REJECTED;
-                diagnostic = DLMS_SOURCE_DIAGNOSTIC_NO_REASON_GIVEN;
+                diagnostic = (DLMS_SOURCE_DIAGNOSTIC)0x82;
                 return 0;
             }
             break;
@@ -2070,13 +2159,52 @@ int CGXAPDU::ParsePDU2(
             // Unknown tags.
             if (buff.GetPosition() < buff.GetSize())
             {
-                if ((ret = buff.GetUInt8(&len)) != 0)
+                if ((ret = GetBerLength(buff, len)) != 0)
                 {
                     return ret;
                 }
                 buff.SetPosition(buff.GetPosition() + len);
             }
             break;
+        }
+        if (buff.GetPosition() != fieldEnd)
+        {
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        }
+    }
+#ifndef DLMS_IGNORE_XML_TRANSLATOR
+    if (xml == NULL)
+#endif
+    {
+        // Validate the completed association independently of component order.
+        unsigned char required = (ciphered || authenticationFields != 0 ||
+            settings.GetAuthentication() != DLMS_AUTHENTICATION_NONE) ?
+            (SENDER_REQUIREMENTS | MECHANISM_NAME |
+                ((settings.GetAuthentication() != DLMS_AUTHENTICATION_NONE ||
+                    (authenticationFields & AUTHENTICATION_VALUE) != 0) ? AUTHENTICATION_VALUE : 0)) : 0;
+        if (settings.IsServer() && (authenticationFields & MECHANISM_NAME) != 0 &&
+            settings.GetAuthentication() == DLMS_AUTHENTICATION_HIGH_GMAC)
+        {
+            const unsigned char emptyTitle[8] = {0};
+            if (!callingTitleReceived || settings.GetSourceSystemTitle().GetSize() != 8 ||
+                memcmp(settings.GetSourceSystemTitle().GetData(), emptyTitle, 8) == 0)
+            {
+                result = DLMS_ASSOCIATION_RESULT_PERMANENT_REJECTED;
+                diagnostic = DLMS_SOURCE_DIAGNOSTIC_APPLICATION_CALLING_AP_TITLE_NOT_RECOGNIZED;
+                return 0;
+            }
+        }
+        if (settings.IsServer() && (required & ~authenticationFields) != 0 &&
+            result == DLMS_ASSOCIATION_RESULT_ACCEPTED)
+        {
+            result = DLMS_ASSOCIATION_RESULT_PERMANENT_REJECTED;
+            diagnostic = DLMS_SOURCE_DIAGNOSTIC_AUTHENTICATION_FAILURE;
+            return 0;
+        }
+        if (settings.GetExpectedSecurityPolicy() != 0xFF &&
+            (cipher == NULL || cipher->GetSecurity() != settings.GetExpectedSecurityPolicy()))
+        {
+            return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
         }
     }
     //All meters don't send user-information if connection is failed.
@@ -2101,33 +2229,30 @@ int CGXAPDU::ParsePDU(
 #endif //DLMS_IGNORE_XML_TRANSLATOR
 )
 {
-    CGXByteBuffer tmp;
     unsigned long len;
     int ret;
+    settings.SetUserID(-1);
+    result = DLMS_ASSOCIATION_RESULT_ACCEPTED;
     diagnostic = DLMS_SOURCE_DIAGNOSTIC_NONE;
     // Get AARE tag and length
     if ((ret = ValidateAare(settings, buff)) != 0)
     {
         return ret;
     }
-    if ((ret = GXHelpers::GetObjectCount(buff, len)) != 0)
+    if ((ret = GetBerLength(buff, len)) != 0)
     {
         return ret;
     }
-    unsigned int size = buff.GetSize() - buff.GetPosition();
-    if (len > size)
+    if (len != buff.Available())
     {
-#ifndef DLMS_IGNORE_XML_TRANSLATOR
-        if (xml == NULL)
-        {
-            //Encoding failed. Not enough data.
-            return DLMS_ERROR_CODE_OUTOFMEMORY;
-        }
-        xml->AppendComment("Error: Invalid data size.");
-#else
-        //Encoding failed. Not enough data.
         return DLMS_ERROR_CODE_OUTOFMEMORY;
-#endif //DLMS_IGNORE_XML_TRANSLATOR
+    }
+    unsigned long position = buff.GetPosition();
+    ret = ValidateComponents(buff, buff.GetSize(), 0);
+    buff.SetPosition(position);
+    if (ret != 0)
+    {
+        return ret;
     }
     //Opening tags
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
@@ -2204,13 +2329,13 @@ int CGXAPDU::GenerateAARE(
     // SourceDiagnostic
     data.SetUInt8(0xA3);
     data.SetUInt8(5); // len
-    data.SetUInt8(0xA1); // Tag
+    data.SetUInt8(((unsigned char)diagnostic & 0x80) ? 0xA2 : 0xA1); // Provider/user diagnostic.
     data.SetUInt8(3); // len
     data.SetUInt8(2); // Tag
     // Choice for result (INTEGER, universal)
     data.SetUInt8(1); // Len
     // diagnostic
-    data.SetUInt8(diagnostic);
+    data.SetUInt8((unsigned char)diagnostic & 0x7F);
     // SystemTitle
     if (cipher != NULL
         && (cipher->IsCiphered() ||
@@ -2235,7 +2360,7 @@ int CGXAPDU::GenerateAARE(
         GXHelpers::SetObjectCount(len, data);
         data.Set(settings.GetServerPublicKeyCertificate().m_RawData.GetData(), len);
     }
-    else if (settings.GetUserID() != -1)
+        else if (settings.GetUserID() != 0xFF && settings.GetAuthentication() != DLMS_AUTHENTICATION_NONE)
     {
         data.SetUInt8(BER_TYPE_CONTEXT | BER_TYPE_CONSTRUCTED | PDU_TYPE_CALLING_AE_QUALIFIER);
         //LEN

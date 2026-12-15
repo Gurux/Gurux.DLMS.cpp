@@ -741,7 +741,7 @@ int CGXCipher::Encrypt(
             }
         }
     }
-    return 0;
+    return ret;
 }
 
 int CGXCipher::Decrypt(
@@ -810,7 +810,7 @@ int CGXCipher::Decrypt(
     {
         return ret;
     }
-    if (data.Available() < length)
+    if (data.Available() != length || length < 5)
     {
         return DLMS_ERROR_CODE_OUTOFMEMORY;
     }
@@ -820,6 +820,10 @@ int CGXCipher::Decrypt(
     }
     security = (DLMS_SECURITY)(ch & 0x30);
     suite = (DLMS_SECURITY_SUITE)(ch & 0x3);
+    unsigned long keySize = suite == DLMS_SECURITY_SUITE_V2 ? 32u : 16u;
+    if (suite > DLMS_SECURITY_SUITE_V2 || (ch & 0xCC) != 0 || security == DLMS_SECURITY_NONE ||
+        key.GetSize() != keySize || (security != DLMS_SECURITY_ENCRYPTION && (m_AuthenticationKey.GetSize() != keySize || length < 17)))
+        return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
     if ((ret = data.GetUInt32(&frameCounter)) != 0)
     {
         return ret;

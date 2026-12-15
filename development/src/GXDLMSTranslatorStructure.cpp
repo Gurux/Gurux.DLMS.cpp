@@ -1,41 +1,54 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
+// This file is part of Gurux Device Framework.
 //
-// Filename:        $HeadURL$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// This software is available under either of the following licenses:
 //
-// Copyright (c) Gurux Ltd
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//---------------------------------------------------------------------------
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-//  DESCRIPTION
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// This file is a part of Gurux Device Framework.
+// Commercial licensing: https://www.gurux.fi/
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General Public License for more details.
-//
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2.
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
 
 #include <assert.h>
+#include <cstdlib>
 #include "../include/GXDLMSTranslatorStructure.h"
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
 #include "../include/GXHelpers.h"
+
+/** @brief Escape protocol values as XML character data without changing their bytes. */
+static std::string EscapeTranslatorXml(const std::string& value)
+{
+    std::string escaped;
+    for (size_t pos = 0; pos < value.size(); ++pos)
+    {
+        switch (value[pos])
+        {
+        case '&': escaped += "&amp;"; break;
+        case '<': escaped += "&lt;"; break;
+        case '>': escaped += "&gt;"; break;
+        case '"': escaped += "&quot;"; break;
+        case '\'': escaped += "&apos;"; break;
+        default: escaped += value[pos]; break;
+        }
+    }
+    return escaped;
+}
 
 std::string CGXDLMSTranslatorStructure::GetTag(unsigned long tag)
 {
@@ -248,7 +261,7 @@ void CGXDLMSTranslatorStructure::AppendLine(std::string tag, std::string name, s
     {
         m_Sb << '>';
     }
-    m_Sb << value;
+    m_Sb << EscapeTranslatorXml(value);
     if (m_OutputType == DLMS_TRANSLATOR_OUTPUT_TYPE_SIMPLE_XML)
     {
         m_Sb << "\" />";
@@ -518,50 +531,54 @@ int CGXDLMSTranslatorStructure::IntegerToHex(unsigned long value, std::string& r
 
 int CGXDLMSTranslatorStructure::IntegerToHex(long long value, std::string& result)
 {
+    // Twenty decimal digits and a terminator must fit even at UINT64_MAX.
+    char number[32];
     if (m_ShowNumericsAsHex && m_OutputType == DLMS_TRANSLATOR_OUTPUT_TYPE_SIMPLE_XML)
     {
 #if _MSC_VER > 1000
-        sprintf_s(tmp, 20, "%.16llX", value);
+        sprintf_s(number, sizeof(number), "%.16llX", value);
 #else
-        sprintf(tmp, "%.16llX", value);
+        sprintf(number, "%.16llX", value);
 #endif
     }
     else
     {
 #if defined(_WIN32) || defined(_WIN64)//Windows
 #if _MSC_VER > 1000
-        sprintf_s(tmp, 20, "%lld", value);
+        sprintf_s(number, sizeof(number), "%lld", value);
 #else
-        sprintf(tmp, "%I64d", value);
+        sprintf(number, "%I64d", value);
 #endif
 
 #else
-        sprintf(tmp, "%lld", value);
+        sprintf(number, "%lld", value);
 #endif
     }
-    result = tmp;
+    result = number;
     return 0;
 }
 
 int CGXDLMSTranslatorStructure::IntegerToHex(unsigned long long value, std::string& result)
 {
+    // Twenty decimal digits and a terminator must fit even at UINT64_MAX.
+    char number[32];
     if (m_ShowNumericsAsHex && m_OutputType == DLMS_TRANSLATOR_OUTPUT_TYPE_SIMPLE_XML)
     {
 #if _MSC_VER > 1000
-        sprintf_s(tmp, 20, "%.16I64X", value);
+        sprintf_s(number, sizeof(number), "%.16I64X", value);
 #else
-        sprintf(tmp, "%.16llX", value);
+        sprintf(number, "%.16llX", value);
 #endif
     }
     else
     {
 #if _MSC_VER > 1000
-        sprintf_s(tmp, 20, "%I64u", value);
+        sprintf_s(number, sizeof(number), "%I64u", value);
 #else
-        sprintf(tmp, "%llu", value);
+        sprintf(number, "%llu", value);
 #endif
     }
-    result = tmp;
+    result = number;
     return 0;
 }
 #endif //DLMS_IGNORE_XML_TRANSLATOR

@@ -1,36 +1,29 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
+// This file is part of Gurux Device Framework.
 //
-// Filename:        $HeadURL$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// This software is available under either of the following licenses:
 //
-// Copyright (c) Gurux Ltd
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//---------------------------------------------------------------------------
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-//  DESCRIPTION
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// This file is a part of Gurux Device Framework.
+// Commercial licensing: https://www.gurux.fi/
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General Public License for more details.
-//
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2.
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
 
 #include "../include/GXServerReply.h"
 #include "../include/GXDLMSServer.h"
@@ -46,6 +39,47 @@
 #include "../include/GXDLMSLNCommandHandler.h"
 #include "../include/GXDLMSSNCommandHandler.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <time.h>
+#endif
+
+// Monotonic milliseconds. Subtract unsigned timestamps before converting to seconds.
+static unsigned long time_elapsed()
+{
+#ifdef _WIN32
+    return GetTickCount();
+#else
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (unsigned long)ts.tv_sec * 1000UL + ts.tv_nsec / 1000000UL;
+#endif
+}
+
+/** Select the negotiated transport for data, control and error responses.
+ * Buffers remain caller-owned; the selected encoder consumes sent input bytes.
+ * Raw PLC has no HDLC control frames, so empty control responses are omitted. */
+static int FrameServerReply(CGXDLMSSettings& settings, DLMS_COMMAND command,
+    unsigned char frame, CGXByteBuffer* data, CGXByteBuffer& reply)
+{
+    if (settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC ||
+        settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC)
+    {
+        if (settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC &&
+            (data == NULL || data->Available() == 0))
+        {
+            return 0;
+        }
+        return CGXDLMS::GetMacFrame(settings, frame, 0, data, reply);
+    }
+    if (settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_WRAPPER && data != NULL)
+    {
+        return CGXDLMS::GetWrapperFrame(settings, command, *data, reply);
+    }
+    return CGXDLMS::GetHdlcFrame(settings, frame, data, reply);
+}
+
 CGXDLMSServer::CGXDLMSServer(bool logicalNameReferencing,
     DLMS_INTERFACE_TYPE type) : m_Transaction(NULL), m_Settings(true)
 {
@@ -56,8 +90,10 @@ CGXDLMSServer::CGXDLMSServer(bool logicalNameReferencing,
     m_Wrapper = NULL;
 #endif //DLMS_IGNORE_TCP_UDP_SETUP
     m_DataReceived = 0;
+    m_FrameReceived = 0;
     m_Settings.SetUseLogicalNameReferencing(logicalNameReferencing);
     m_Settings.SetInterfaceType(type);
+    m_Settings.GetPlcSettings().Reset();
     if (GetUseLogicalNameReferencing())
     {
         SetConformance((DLMS_CONFORMANCE)(DLMS_CONFORMANCE_BLOCK_TRANSFER_WITH_ACTION |
@@ -80,6 +116,7 @@ CGXDLMSServer::CGXDLMSServer(bool logicalNameReferencing,
 }
 
 #ifndef DLMS_IGNORE_ASSOCIATION_LOGICAL_NAME
+#ifndef DLMS_IGNORE_IEC_HDLC_SETUP
 CGXDLMSServer::CGXDLMSServer(
     CGXDLMSAssociationLogicalName* ln,
     CGXDLMSIecHdlcSetup* hdlc) :
@@ -89,6 +126,7 @@ CGXDLMSServer::CGXDLMSServer(
     m_Settings.GetObjects().push_back(hdlc);
     m_Hdlc = hdlc;
 }
+#endif //DLMS_IGNORE_IEC_HDLC_SETUP
 
 CGXDLMSServer::CGXDLMSServer(
     CGXDLMSAssociationLogicalName* ln,
@@ -102,6 +140,7 @@ CGXDLMSServer::CGXDLMSServer(
 #endif //DLMS_IGNORE_ASSOCIATION_LOGICAL_NAME
 
 #ifndef DLMS_IGNORE_ASSOCIATION_SHORT_NAME
+#ifndef DLMS_IGNORE_IEC_HDLC_SETUP
 CGXDLMSServer::CGXDLMSServer(
     CGXDLMSAssociationShortName* sn,
     CGXDLMSIecHdlcSetup* hdlc) :
@@ -111,6 +150,7 @@ CGXDLMSServer::CGXDLMSServer(
     m_Settings.GetObjects().push_back(hdlc);
     m_Hdlc = hdlc;
 }
+#endif //DLMS_IGNORE_IEC_HDLC_SETUP
 
 CGXDLMSServer::CGXDLMSServer(
     CGXDLMSAssociationShortName* sn,
@@ -465,7 +505,7 @@ int CGXDLMSServer::HandleAarqRequest(
     }
     if (result == DLMS_ASSOCIATION_RESULT_ACCEPTED)
     {
-        if (m_Settings.GetDLMSVersion() != 6)
+        if (m_Settings.GetDLMSVersion() < 6)
         {
             result = DLMS_ASSOCIATION_RESULT_PERMANENT_REJECTED;
             diagnostic = DLMS_SOURCE_DIAGNOSTIC_NO_REASON_GIVEN;
@@ -474,6 +514,16 @@ int CGXDLMSServer::HandleAarqRequest(
             error.SetUInt8(DLMS_SERVICE_ERROR_INITIATE);
             error.SetUInt8(DLMS_INITIATE_DLMS_VERSION_TOO_LOW);
             m_Settings.SetDLMSVersion(6);
+        }
+        else if (m_Settings.GetCipher() != NULL && !m_Settings.GetCipher()->IsCiphered() && m_Settings.GetCipher()->GetDedicatedKey().GetSize() != 0)
+        {
+            result = DLMS_ASSOCIATION_RESULT_PERMANENT_REJECTED;
+            diagnostic = DLMS_SOURCE_DIAGNOSTIC_NO_REASON_GIVEN;
+            error.SetUInt8(0xE);
+            error.SetUInt8(DLMS_CONFIRMED_SERVICE_ERROR_INITIATE_ERROR);
+            error.SetUInt8(DLMS_SERVICE_ERROR_INITIATE);
+            error.SetUInt8(DLMS_INITIATE_INCOMPATIBLE_CONFORMANCE);
+            m_Settings.GetCipher()->GetDedicatedKey().Clear();
         }
         else if (m_Settings.GetMaxPduSize() < 64)
         {
@@ -521,6 +571,10 @@ int CGXDLMSServer::HandleAarqRequest(
             }
         }
     }
+    m_Settings.SetDLMSVersion(6);
+    // User identification is unsupported unless an application explicitly
+    // selects a user during authentication. Never echo unused request fields.
+    if (m_Settings.GetAuthentication() == DLMS_AUTHENTICATION_NONE) m_Settings.SetUserID(-1);
     if (m_Settings.GetAuthentication() > DLMS_AUTHENTICATION_LOW)
     {
         // If High authentication is used.
@@ -577,6 +631,13 @@ int CGXDLMSServer::HandleAarqRequest(
     if (CGXDLMS::UseHdlc(m_Settings.GetInterfaceType()))
     {
         m_ReplyData.Set(LLC_REPLY_BYTES, 3);
+    }
+    // A malformed xDLMS initiate requires a confirmed-service-error in AARE.
+    if (result != DLMS_ASSOCIATION_RESULT_ACCEPTED && diagnostic == DLMS_SOURCE_DIAGNOSTIC_NO_REASON_GIVEN && error.GetSize() == 0) {
+        error.SetUInt8(DLMS_COMMAND_CONFIRMED_SERVICE_ERROR);
+        error.SetUInt8(DLMS_CONFIRMED_SERVICE_ERROR_INITIATE_ERROR);
+        error.SetUInt8(DLMS_SERVICE_ERROR_INITIATE);
+        error.SetUInt8(DLMS_INITIATE_OTHER);
     }
     // Generate AARE packet.
     return CGXAPDU::GenerateAARE(m_Settings, m_ReplyData, result, diagnostic, m_Settings.GetCipher(), &error, NULL);
@@ -726,14 +787,7 @@ int CGXDLMSServer::ReportError(DLMS_COMMAND command, DLMS_ERROR_CODE error, CGXB
     }
     if (ret == 0)
     {
-        if (m_Settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_WRAPPER)
-        {
-            ret = CGXDLMS::GetWrapperFrame(m_Settings, command, data, reply);
-        }
-        else
-        {
-            ret = CGXDLMS::GetHdlcFrame(m_Settings, 0, &data, reply);
-        }
+        ret = FrameServerReply(m_Settings, command, 0, &data, reply);
     }
     return ret;
 }
@@ -823,12 +877,12 @@ int CGXDLMSServer::HandleReleaseRequest(CGXByteBuffer& data)
     }
     m_ReplyData.SetUInt8(0x63);
     //Len.
-    m_ReplyData.SetUInt8((unsigned char)(tmp.GetSize() + 3));
+    m_ReplyData.SetUInt8((unsigned char)(tmp.GetSize() + 7));
     m_ReplyData.SetUInt8(0x80);
     m_ReplyData.SetUInt8(0x01);
     m_ReplyData.SetUInt8(0x00);
     m_ReplyData.SetUInt8(0xBE);
-    m_ReplyData.SetUInt8((unsigned char)(tmp.GetSize() + 1));
+    m_ReplyData.SetUInt8((unsigned char)(tmp.GetSize() + 2));
     m_ReplyData.SetUInt8(4);
     m_ReplyData.SetUInt8((unsigned char)tmp.GetSize());
     m_ReplyData.Set(&tmp, 0, tmp.GetSize());
@@ -952,7 +1006,14 @@ int CGXDLMSServer::HandleCommand(
         ret = CGXDLMSLNCommandHandler::HandleSetRequest(m_Settings, this, data, &m_ReplyData, NULL, cipheredCommand);
         break;
     case DLMS_COMMAND_WRITE_REQUEST:
-        ret = CGXDLMSSNCommandHandler::HandleWriteRequest(m_Settings, this, data, &m_ReplyData, NULL, cipheredCommand);
+        if (m_Settings.GetUseLogicalNameReferencing())
+        {
+            if (CGXDLMS::UseHdlc(m_Settings.GetInterfaceType())) m_ReplyData.Set(LLC_REPLY_BYTES, 3);
+            m_ReplyData.SetUInt8(DLMS_COMMAND_EXCEPTION_RESPONSE);
+            m_ReplyData.SetUInt8(DLMS_EXCEPTION_STATE_ERROR_SERVICE_UNKNOWN);
+            m_ReplyData.SetUInt8(DLMS_EXCEPTION_SERVICE_ERROR_SERVICE_NOT_SUPPORTED);
+        }
+        else ret = CGXDLMSSNCommandHandler::HandleWriteRequest(m_Settings, this, data, &m_ReplyData, NULL, cipheredCommand);
         break;
     case DLMS_COMMAND_GET_REQUEST:
         if (data.GetSize() != 0)
@@ -961,7 +1022,14 @@ int CGXDLMSServer::HandleCommand(
         }
         break;
     case DLMS_COMMAND_READ_REQUEST:
-        ret = CGXDLMSSNCommandHandler::HandleReadRequest(m_Settings, this, data, &m_ReplyData, NULL, cipheredCommand);
+        if (m_Settings.GetUseLogicalNameReferencing())
+        {
+            if (CGXDLMS::UseHdlc(m_Settings.GetInterfaceType())) m_ReplyData.Set(LLC_REPLY_BYTES, 3);
+            m_ReplyData.SetUInt8(DLMS_COMMAND_EXCEPTION_RESPONSE);
+            m_ReplyData.SetUInt8(DLMS_EXCEPTION_STATE_ERROR_SERVICE_UNKNOWN);
+            m_ReplyData.SetUInt8(DLMS_EXCEPTION_SERVICE_ERROR_SERVICE_NOT_SUPPORTED);
+        }
+        else ret = CGXDLMSSNCommandHandler::HandleReadRequest(m_Settings, this, data, &m_ReplyData, NULL, cipheredCommand);
         break;
     case DLMS_COMMAND_METHOD_REQUEST:
         ret = CGXDLMSLNCommandHandler::HandleMethodRequest(m_Settings, this, data, &m_ReplyData, &connectionInfo, NULL, cipheredCommand);
@@ -999,15 +1067,39 @@ int CGXDLMSServer::HandleCommand(
     case DLMS_COMMAND_DISCOVER_REQUEST:
     {
         CGXDLMSPlcRegister reg;
-        m_Settings.GetPlcSettings().ParseDiscoverRequest(data, reg);
-        bool newMeter = m_Settings.GetPlcSettings().GetMacSourceAddress() == 0xFFE && m_Settings.GetPlcSettings().GetMacDestinationAddress() == 0xFFF;
-        return m_Settings.GetPlcSettings().DiscoverReport(m_Settings.GetPlcSettings().GetSystemTitle(), newMeter, m_ReplyData);
+        ret = m_Settings.GetPlcSettings().ParseDiscoverRequest(data, reg);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        bool newMeter = m_Settings.GetPlcSettings().GetMacSourceAddress() == DLMS_PLC_SOURCE_ADDRESS_NEW;
+        return m_Settings.GetPlcSettings().DiscoverReport(
+            m_Settings.GetPlcSettings().GetSystemTitle(), newMeter, sr.GetReply());
     }
     case DLMS_COMMAND_REGISTER_REQUEST:
-        m_Settings.GetPlcSettings().ParseRegisterRequest(data);
-        return m_Settings.GetPlcSettings().DiscoverReport(m_Settings.GetPlcSettings().GetSystemTitle(), false, m_ReplyData);
+        if ((ret = m_Settings.GetPlcSettings().ParseRegisterRequest(data)) != 0)
+        {
+            return ret;
+        }
+        return m_Settings.GetPlcSettings().DiscoverReport(
+            m_Settings.GetPlcSettings().GetSystemTitle(), false, sr.GetReply());
     case DLMS_COMMAND_PING_REQUEST:
-        break;
+    {
+        CGXByteBuffer& title = m_Settings.GetPlcSettings().GetSystemTitle();
+        if (data.Available() != title.GetSize() || title.GetSize() == 0 ||
+            memcmp(data.GetData() + data.GetPosition(), title.GetData(), title.GetSize()) != 0)
+        {
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        }
+        CGXByteBuffer payload;
+        if (m_Settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC)
+        {
+            payload.Set(LLC_REPLY_BYTES, 3);
+        }
+        payload.SetUInt8(DLMS_COMMAND_PING_RESPONSE);
+        payload.Set(title.GetData(), title.GetSize());
+        return CGXDLMS::GetMacFrame(m_Settings, 0x13, 0, &payload, sr.GetReply());
+    }
     case DLMS_COMMAND_NONE:
         // Client wants to get next block.
         break;
@@ -1018,14 +1110,11 @@ int CGXDLMSServer::HandleCommand(
     if (ret == 0)
     {
         CGXByteBuffer& reply = sr.GetReply();
-        if (m_Settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_WRAPPER)
-        {
-            ret = CGXDLMS::GetWrapperFrame(m_Settings, cmd, m_ReplyData, reply);
-        }
-        else
-        {
-            ret = CGXDLMS::GetHdlcFrame(m_Settings, frame, &m_ReplyData, reply);
-        }
+        ret = FrameServerReply(m_Settings, cmd, frame, &m_ReplyData, reply);
+    }
+    if (cmd == DLMS_COMMAND_RELEASE_REQUEST && CGXDLMS::UseHdlc(m_Settings.GetInterfaceType())) {
+        Reset(true);
+        m_Settings.SetConnected(DLMS_CONNECTION_STATE_HDLC);
     }
     if (cmd == DLMS_COMMAND_DISCONNECT_REQUEST ||
         (m_Settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_WRAPPER && cmd == DLMS_COMMAND_RELEASE_REQUEST))
@@ -1040,7 +1129,7 @@ int CGXDLMSServer::HandleRequest(
     CGXByteBuffer& reply)
 {
     return HandleRequest(
-        data.GetData(),
+        data.GetData() + data.GetPosition(),
         (unsigned short)(data.GetSize() - data.GetPosition()),
         reply);
 }
@@ -1093,12 +1182,38 @@ int CGXDLMSServer::HandleRequest(
         //Server not Initialized.
         return DLMS_ERROR_CODE_NOT_INITIALIZED;
     }
+#ifndef DLMS_IGNORE_IEC_HDLC_SETUP
+    if (sr.GetData().GetSize() != 0 &&
+        CGXDLMS::UseHdlc(m_Settings.GetInterfaceType()) &&
+        m_Hdlc != NULL && m_Hdlc->GetInterCharachterTimeout() != 0)
+    {
+        unsigned long now = time_elapsed();
+        if (now - m_FrameReceived >= static_cast<unsigned long>(m_Hdlc->GetInterCharachterTimeout()))
+        {
+            m_ReceivedData.Clear();
+        }
+        m_FrameReceived = now;
+    }
+#endif //DLMS_IGNORE_IEC_HDLC_SETUP
     m_ReceivedData.Set(&sr.GetData());
     CGXByteBuffer& reply = sr.GetReply();
     bool first = m_Settings.GetServerAddress() == 0
         && m_Settings.GetClientAddress() == 0;
     if ((ret = CGXDLMS::GetData(m_Settings, m_ReceivedData, m_Info, NULL)) != 0)
     {
+        if (ret == DLMS_ERROR_CODE_INVALID_FRAME_NUMBER && CGXDLMS::UseHdlc(m_Settings.GetInterfaceType())) {
+            m_Info.Clear(); m_ReceivedData.Clear();
+            return FrameServerReply(m_Settings, DLMS_COMMAND_NONE, DLMS_COMMAND_UNACCEPTABLE_FRAME, NULL, reply);
+        }
+        if (ret == DLMS_ERROR_CODE_REJECTED && CGXDLMS::UseHdlc(m_Settings.GetInterfaceType())) {
+            m_Info.Clear(); m_ReceivedData.Clear();
+            return FrameServerReply(m_Settings, DLMS_COMMAND_NONE, m_Settings.GetKeepAlive(), NULL, reply);
+        }
+        // Invalid encodings and checksums are discarded without changing link
+        // mode. A failed protected frame has no authenticated request to answer.
+        if (ret != DLMS_ERROR_CODE_FALSE) {
+            m_Info.Clear(); m_ReceivedData.Clear(); return 0;
+        }
         //If all data is not received yet.
         if (ret == DLMS_ERROR_CODE_FALSE)
         {
@@ -1106,7 +1221,7 @@ int CGXDLMSServer::HandleRequest(
         }
         else
         {
-            ret = CGXDLMS::GetHdlcFrame(m_Settings, DLMS_COMMAND_UNACCEPTABLE_FRAME, NULL, reply);
+            ret = FrameServerReply(m_Settings, DLMS_COMMAND_NONE, DLMS_COMMAND_UNACCEPTABLE_FRAME, NULL, reply);
             m_ReceivedData.SetSize(0);
         }
         return ret;
@@ -1119,13 +1234,18 @@ int CGXDLMSServer::HandleRequest(
     m_ReceivedData.Clear();
     if (m_Info.GetCommand() == DLMS_COMMAND_DISCONNECT_REQUEST && m_Settings.GetConnected() == DLMS_CONNECTION_STATE_NONE)
     {
-        ret = CGXDLMS::GetHdlcFrame(m_Settings, DLMS_COMMAND_DISCONNECT_MODE, NULL, reply);
+        ret = FrameServerReply(m_Settings, DLMS_COMMAND_NONE, DLMS_COMMAND_DISCONNECT_MODE, NULL, reply);
         m_Info.Clear();
         return ret;
     }
 
-    if (first || m_Info.GetCommand() == DLMS_COMMAND_SNRM ||
-        (m_Settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_WRAPPER && m_Info.GetCommand() == DLMS_COMMAND_AARQ))
+    bool plcManagement = (m_Settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC ||
+        m_Settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC) &&
+        (m_Info.GetCommand() == DLMS_COMMAND_DISCOVER_REQUEST ||
+            m_Info.GetCommand() == DLMS_COMMAND_REGISTER_REQUEST ||
+            m_Info.GetCommand() == DLMS_COMMAND_PING_REQUEST);
+    if (!plcManagement && (first || m_Info.GetCommand() == DLMS_COMMAND_SNRM ||
+        (m_Settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_WRAPPER && m_Info.GetCommand() == DLMS_COMMAND_AARQ)))
     {
         // Check is data send to this server.
         if (!IsTarget(m_Settings.GetServerAddress(), m_Settings.GetClientAddress()))
@@ -1134,11 +1254,17 @@ int CGXDLMSServer::HandleRequest(
             return 0;
         }
     }
+    if (m_Settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_HDLC &&
+        (m_Settings.GetConnected() & DLMS_CONNECTION_STATE_HDLC) == 0 &&
+        m_Info.GetCommand() != DLMS_COMMAND_SNRM && m_Info.GetCommand() != DLMS_COMMAND_DISCONNECT_REQUEST) {
+        m_Info.Clear();
+        return FrameServerReply(m_Settings, DLMS_COMMAND_NONE, DLMS_COMMAND_DISCONNECT_MODE, NULL, reply);
+    }
     // If client want next frame.
     if ((m_Info.GetMoreData() & DLMS_DATA_REQUEST_TYPES_FRAME) == DLMS_DATA_REQUEST_TYPES_FRAME)
     {
-        m_DataReceived = (long)time(NULL);
-        return CGXDLMS::GetHdlcFrame(m_Settings, m_Settings.GetReceiverReady(), &m_ReplyData, reply);
+        m_DataReceived = time_elapsed();
+        return FrameServerReply(m_Settings, DLMS_COMMAND_NONE, m_Settings.GetReceiverReady(), &m_ReplyData, reply);
     }
     // Update command if m_Transaction and next frame is asked.
     if (m_Info.GetCommand() == DLMS_COMMAND_NONE)
@@ -1149,8 +1275,8 @@ int CGXDLMSServer::HandleRequest(
         }
         else if (m_ReplyData.GetSize() == 0)
         {
-            m_DataReceived = (long)time(NULL);
-            return CGXDLMS::GetHdlcFrame(m_Settings, m_Settings.GetReceiverReady(), NULL, reply);
+            m_DataReceived = time_elapsed();
+            return FrameServerReply(m_Settings, DLMS_COMMAND_NONE, m_Settings.GetKeepAlive(), NULL, reply);
         }
     }
     // Check inactivity time out.
@@ -1159,9 +1285,9 @@ int CGXDLMSServer::HandleRequest(
     {
         if (m_Info.GetCommand() != DLMS_COMMAND_SNRM)
         {
-            long elapsed = (long)(time(NULL) - m_DataReceived);
+            unsigned long elapsed = (time_elapsed() - m_DataReceived) / 1000UL;
             // If inactivity time out is elapsed.
-            if (elapsed >= m_Hdlc->GetInactivityTimeout())
+            if (elapsed >= static_cast<unsigned long>(m_Hdlc->GetInactivityTimeout()))
             {
                 Reset();
                 m_DataReceived = 0;
@@ -1175,9 +1301,9 @@ int CGXDLMSServer::HandleRequest(
     {
         if (m_Info.GetCommand() != DLMS_COMMAND_AARQ)
         {
-            long elapsed = (long)(time(NULL) - m_DataReceived);
+            unsigned long elapsed = (time_elapsed() - m_DataReceived) / 1000UL;
             // If inactivity time out is elapsed.
-            if (elapsed >= m_Wrapper->GetInactivityTimeout())
+            if (elapsed >= static_cast<unsigned long>(m_Wrapper->GetInactivityTimeout()))
             {
                 Reset();
                 m_DataReceived = 0;
@@ -1189,11 +1315,20 @@ int CGXDLMSServer::HandleRequest(
     ret = HandleCommand(m_Info.GetCommand(), m_Info.GetData(), sr, m_Info.GetCipheredCommand());
     if (ret != 0)
     {
-        ret = CGXDLMS::GetHdlcFrame(m_Settings, DLMS_COMMAND_UNACCEPTABLE_FRAME, NULL, reply);
+        if (m_Settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_WRAPPER ||
+            m_Info.GetCommand() == DLMS_COMMAND_GET_REQUEST || m_Info.GetCommand() == DLMS_COMMAND_SET_REQUEST || m_Info.GetCommand() == DLMS_COMMAND_METHOD_REQUEST) {
+            m_ReplyData.Clear();
+            if (CGXDLMS::UseHdlc(m_Settings.GetInterfaceType())) m_ReplyData.Set(LLC_REPLY_BYTES, 3);
+            m_ReplyData.SetUInt8(DLMS_COMMAND_EXCEPTION_RESPONSE);
+            m_ReplyData.SetUInt8(DLMS_EXCEPTION_STATE_ERROR_SERVICE_UNKNOWN);
+            m_ReplyData.SetUInt8(DLMS_EXCEPTION_SERVICE_ERROR_SERVICE_NOT_SUPPORTED);
+            ret = FrameServerReply(m_Settings, DLMS_COMMAND_NONE, 0, &m_ReplyData, reply);
+        }
+        else ret = FrameServerReply(m_Settings, DLMS_COMMAND_NONE, DLMS_COMMAND_UNACCEPTABLE_FRAME, NULL, reply);
         m_ReceivedData.SetSize(0);
     }
     m_Info.Clear();
-    m_DataReceived = (long)time(NULL);
+    m_DataReceived = time_elapsed();
     return ret;
 }
 

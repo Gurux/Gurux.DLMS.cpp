@@ -130,7 +130,9 @@ void CGXReplyData::Clear()
     m_PacketLength = 0;
     m_DataType = DLMS_DATA_TYPE_NONE;
     m_CipherIndex = 0;
+#ifndef DLMS_IGNORE_XML_TRANSLATOR
     m_pXml = NULL;
+#endif //DLMS_IGNORE_XML_TRANSLATOR
     m_InvokeId = 0;
     m_BlockNumber = 0;
     m_BlockNumberAck = 0;

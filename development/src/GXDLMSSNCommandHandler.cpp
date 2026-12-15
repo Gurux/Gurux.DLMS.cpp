@@ -934,6 +934,7 @@ int CGXDLMSSNCommandHandler::HandleInformationReport(
     for (unsigned long pos = 0; pos != count; ++pos)
     {
         di.Clear();
+#ifndef DLMS_IGNORE_XML_TRANSLATOR
         if (reply.GetXml() != NULL)
         {
             if ((ret = GXHelpers::GetData(&settings, reply.GetData(), di, value)) != 0)
@@ -941,6 +942,7 @@ int CGXDLMSSNCommandHandler::HandleInformationReport(
                 return ret;
             }
         }
+#endif //DLMS_IGNORE_XML_TRANSLATOR
     }
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
     if (reply.GetXml() != NULL)

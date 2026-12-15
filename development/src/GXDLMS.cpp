@@ -1,36 +1,29 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
+// This file is part of Gurux Device Framework.
 //
-// Filename:        $HeadURL$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// This software is available under either of the following licenses:
 //
-// Copyright (c) Gurux Ltd
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//---------------------------------------------------------------------------
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-//  DESCRIPTION
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// This file is a part of Gurux Device Framework.
+// Commercial licensing: https://www.gurux.fi/
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General Public License for more details.
-//
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2.
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
 
 #include "../include/GXDLMS.h"
 #include "../include/GXAPDU.h"
@@ -474,146 +467,128 @@ int CGXDLMS::GetMacFrame(
     {
         return GetPlcFrame(settings, creditFields, data, reply);
     }
-    return GetMacHdlcFrame(settings, frame, creditFields, data, reply);
+    if (settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC)
+    {
+        return GetMacHdlcFrame(settings, frame, creditFields, data, reply);
+    }
+    return DLMS_ERROR_CODE_INVALID_PARAMETER;
 }
 
 int CGXDLMS::GetPlcFrame(
-    CGXDLMSSettings& settings,
-    unsigned char creditFields,
-    CGXByteBuffer* data,
-    CGXByteBuffer& reply)
+    CGXDLMSSettings& settings, unsigned char creditFields,
+    CGXByteBuffer* data, CGXByteBuffer& reply)
 {
-    int frameSize = data->Available();
-    //Max frame size is 124 bytes.
-    if (frameSize > 134)
+#ifdef DLMS_IGNORE_PLC
+    return DLMS_ERROR_CODE_NOT_IMPLEMENTED;
+#else
+    if (data == NULL || data == &reply ||
+        settings.GetPlcSettings().GetMacSourceAddress() > 0xFFF ||
+        settings.GetPlcSettings().GetMacDestinationAddress() > 0xFFF ||
+        settings.GetServerAddress() > 255 || settings.GetClientAddress() > 255)
     {
-        frameSize = 134;
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
     }
-    //PAD Length.
-    int padLen = (36 - ((11 + frameSize) % 36)) % 36;
-    reply.Capacity(15 + frameSize + padLen);
-    //Add STX
+    unsigned long count = data->Available();
+    if (count > 134)
+    {
+        count = 134;
+    }
+    unsigned char padding = (unsigned char)((36 - ((11 + count) % 36)) % 36);
+    reply.Clear();
+    int ret = reply.Capacity(13 + count + padding);
+    if (ret != 0)
+    {
+        return ret;
+    }
     reply.SetUInt8(2);
-    //Length.
-    reply.SetUInt8((11 + frameSize));
-    //Length.
+    reply.SetUInt8((unsigned char)(11 + count));
     reply.SetUInt8(0x50);
-    //Add  Credit fields.
     reply.SetUInt8(creditFields);
-    //Add source and target MAC addresses.
-    reply.SetUInt8((settings.GetPlcSettings().GetMacSourceAddress() >> 4));
-    int val = settings.GetPlcSettings().GetMacSourceAddress() << 12;
-    val |= settings.GetPlcSettings().GetMacDestinationAddress() & 0xFFF;
-    reply.SetUInt16(val);
-    reply.SetUInt8(padLen);
-    //Control byte.
+    uint32_t mac = ((uint32_t)settings.GetPlcSettings().GetMacSourceAddress() << 12) |
+        settings.GetPlcSettings().GetMacDestinationAddress();
+    reply.SetUInt8((unsigned char)(mac >> 16));
+    reply.SetUInt16((unsigned short)mac);
+    reply.SetUInt8(padding);
     reply.SetUInt8(DLMS_PLC_DATA_LINK_DATA_REQUEST);
     reply.SetUInt8((unsigned char)settings.GetServerAddress());
     reply.SetUInt8((unsigned char)settings.GetClientAddress());
-    reply.Set(data, data->GetPosition(), frameSize);
-    //Add padding.
-    while (padLen != 0)
+    reply.Set(data, data->GetPosition(), count);
+    for (unsigned char index = 0; index != padding; ++index)
     {
         reply.SetUInt8(0);
-        --padLen;
     }
-    //Checksum.
-    uint16_t crc = CountFCS16(reply, 0, reply.GetSize());
-    reply.SetUInt16(crc);
-    //Remove sent data in server side.
+    reply.SetUInt16(CountFCS16(reply, 0, reply.GetSize()));
     if (settings.IsServer())
     {
-        if (data->GetSize() == data->GetPosition())
+        if (data->Available() == 0)
         {
             data->Clear();
         }
         else
         {
-            data->Move(data->GetPosition(), 0, data->GetSize() - data->GetPosition());
+            data->Move(data->GetPosition(), 0, data->Available());
             data->SetPosition(0);
         }
     }
     return 0;
+#endif //DLMS_IGNORE_PLC
 }
 
 int CGXDLMS::GetMacHdlcFrame(
-    CGXDLMSSettings& settings,
-    unsigned char frame,
-    unsigned char creditFields,
-    CGXByteBuffer* data,
-    CGXByteBuffer& reply)
+    CGXDLMSSettings& settings, unsigned char frame, unsigned char creditFields,
+    CGXByteBuffer* data, CGXByteBuffer& reply)
 {
+#ifdef DLMS_IGNORE_PLC
+    return DLMS_ERROR_CODE_NOT_IMPLEMENTED;
+#else
+    if (data == &reply || settings.GetPlcSettings().GetMacSourceAddress() > 0xFFF ||
+        settings.GetPlcSettings().GetMacDestinationAddress() > 0xFFF)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
     if (settings.GetHdlcSettings().GetMaxInfoTX() > 126)
     {
         settings.GetHdlcSettings().SetMaxInfoTX(86);
-    };
-    int ret;
-    CGXByteBuffer tmp;
-    //Length is updated last.
-    reply.SetUInt16(0);
-    //Add  Credit fields.
-    reply.SetUInt8(creditFields);
-    //Add source and target MAC addresses.
-    reply.SetUInt8((settings.GetPlcSettings().GetMacSourceAddress() >> 4));
-    int val = settings.GetPlcSettings().GetMacSourceAddress() << 12;
-    val |= settings.GetPlcSettings().GetMacDestinationAddress() & 0xFFF;
-    reply.SetUInt16(val);
-    if ((ret = CGXDLMS::GetHdlcFrame(settings, frame, data, tmp)) == 0)
-    {
-        unsigned char padLen = (unsigned char)((36 - ((10 + tmp.GetSize()) % 36)) % 36);
-        reply.SetUInt8(padLen);
-        reply.Set(&tmp);
-        //Add padding.
-        while (padLen != 0)
-        {
-            reply.SetUInt8(0);
-            --padLen;
-        }
-        //Checksum.
-        uint32_t crc = CountFCS24(reply.GetData(), 2, reply.GetSize() - 2 - padLen);
-        reply.SetUInt8((crc >> 16));
-        reply.SetUInt16(crc);
-        //Add NC
-        val = reply.GetSize() / 36;
-        if (reply.GetSize() % 36 != 0)
-        {
-            ++val;
-        }
-        if (val == 1)
-        {
-            val = DLMS_PLC_MAC_SUB_FRAMES_ONE;
-        }
-        else if (val == 2)
-        {
-            val = DLMS_PLC_MAC_SUB_FRAMES_TWO;
-        }
-        else if (val == 3)
-        {
-            val = DLMS_PLC_MAC_SUB_FRAMES_THREE;
-        }
-        else if (val == 4)
-        {
-            val = DLMS_PLC_MAC_SUB_FRAMES_FOUR;
-        }
-        else if (val == 5)
-        {
-            val = DLMS_PLC_MAC_SUB_FRAMES_FIVE;
-        }
-        else if (val == 6)
-        {
-            val = DLMS_PLC_MAC_SUB_FRAMES_SIX;
-        }
-        else if (val == 7)
-        {
-            val = DLMS_PLC_MAC_SUB_FRAMES_SEVEN;
-        }
-        else
-        {
-            return DLMS_ERROR_CODE_OUTOFMEMORY;
-        }
-        ret = reply.SetUInt16(0, val);
     }
-    return ret;
+    // Reserve the largest S-FSK frame before consuming the HDLC input.
+    reply.Clear();
+    int ret = reply.Capacity(252);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    CGXByteBuffer hdlc;
+    if ((ret = GetHdlcFrame(settings, frame, data, hdlc)) != 0)
+    {
+        return ret;
+    }
+    unsigned char padding = (unsigned char)((36 - ((10 + hdlc.GetSize()) % 36)) % 36);
+    unsigned long length = 10 + hdlc.GetSize() + padding;
+    const unsigned short subframes[] = {DLMS_PLC_MAC_SUB_FRAMES_ONE,
+        DLMS_PLC_MAC_SUB_FRAMES_TWO, DLMS_PLC_MAC_SUB_FRAMES_THREE,
+        DLMS_PLC_MAC_SUB_FRAMES_FOUR, DLMS_PLC_MAC_SUB_FRAMES_FIVE,
+        DLMS_PLC_MAC_SUB_FRAMES_SIX, DLMS_PLC_MAC_SUB_FRAMES_SEVEN};
+    if (length > 252)
+    {
+        return DLMS_ERROR_CODE_OUTOFMEMORY;
+    }
+    reply.SetUInt16(subframes[length / 36 - 1]);
+    reply.SetUInt8(creditFields);
+    uint32_t mac = ((uint32_t)settings.GetPlcSettings().GetMacSourceAddress() << 12) |
+        settings.GetPlcSettings().GetMacDestinationAddress();
+    reply.SetUInt8((unsigned char)(mac >> 16));
+    reply.SetUInt16((unsigned short)mac);
+    reply.SetUInt8(padding);
+    reply.Set(hdlc.GetData(), hdlc.GetSize());
+    for (unsigned char index = 0; index != padding; ++index)
+    {
+        reply.SetUInt8(0);
+    }
+    uint32_t crc = CountFCS24(reply.GetData(), 2, reply.GetSize() - 2);
+    reply.SetUInt8((unsigned char)(crc >> 16));
+    reply.SetUInt16((unsigned short)crc);
+    return 0;
+#endif //DLMS_IGNORE_PLC
 }
 
 /*
@@ -754,7 +729,7 @@ static unsigned char GetInvokeIDPriority(CGXDLMSSettings& settings, bool increas
      *            DLMS settings.
      * @return Invoke ID and priority.
      */
-long GetLongInvokeIDPriority(CGXDLMSSettings& settings)
+static long GetLongInvokeIDPriority(CGXDLMSSettings& settings)
 {
     long value = 0;
     if (settings.GetPriority() == DLMS_PRIORITY_HIGH)
@@ -1156,11 +1131,12 @@ int CGXDLMS::GetLNPdu(
                     if (ciphering && p.GetCommand() != DLMS_COMMAND_GENERAL_BLOCK_TRANSFER)
                     {
                         reply.Set(p.GetData());
-                        p.GetData()->SetPosition(0);
                         if ((ret = Cipher0(p, reply)) != 0)
                         {
                             return ret;
                         }
+                        // Payload is already inside the authenticated envelope.
+                        len = 0;
                     }
                     ciphering = false;
                 }
@@ -1284,6 +1260,10 @@ int CGXDLMS::GetLnMessages(
                 break;
             case DLMS_INTERFACE_TYPE_PLC_HDLC:
                 ret = GetMacHdlcFrame(*p.GetSettings(), frame, 0, &reply, tmp);
+                if (ret == 0 && reply.Available() != 0)
+                {
+                    frame = p.GetSettings()->GetNextSend(false);
+                }
                 break;
             default:
                 ret = DLMS_ERROR_CODE_INVALID_PARAMETER;
@@ -1506,11 +1486,20 @@ int CGXDLMS::GetSnMessages(
     {
         ret = GetSNPdu(p, data);
         // Command is not add to next PDUs.
-        while (data.GetPosition() != data.GetSize())
+        while (ret == 0 && data.GetPosition() != data.GetSize())
         {
             if (p.GetSettings()->GetInterfaceType() == DLMS_INTERFACE_TYPE_WRAPPER)
             {
                 ret = GetWrapperFrame(*p.GetSettings(), p.GetCommand(), data, reply);
+            }
+            else if (p.GetSettings()->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC ||
+                p.GetSettings()->GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC)
+            {
+                ret = GetMacFrame(*p.GetSettings(), frame, 0, &data, reply);
+                if (ret == 0 && data.Available() != 0 && UseHdlc(p.GetSettings()->GetInterfaceType()))
+                {
+                    frame = p.GetSettings()->GetNextSend(false);
+                }
             }
             else
             {
@@ -1530,7 +1519,7 @@ int CGXDLMS::GetSnMessages(
         reply.Clear();
         frame = 0;
     } while (ret == 0 && p.GetData() != NULL && p.GetData()->GetPosition() != p.GetData()->GetSize());
-    return 0;
+    return ret;
 }
 
 int CGXDLMS::GetHdlcData(
@@ -1680,11 +1669,6 @@ int CGXDLMS::GetHdlcData(
             data.SetMoreData((DLMS_DATA_REQUEST_TYPES)(data.GetMoreData() & ~DLMS_DATA_REQUEST_TYPES_FRAME));
         }
     }
-    if (!settings.CheckFrame(frame))
-    {
-        reply.SetPosition(eopPos + 1);
-        return GetHdlcData(server, settings, reply, data, frame, notify);
-    }
     // Check that header CRC is correct.
     crc = CountFCS16(reply, packetStartID + 1,
         reply.GetPosition() - packetStartID - 1);
@@ -1736,6 +1720,12 @@ int CGXDLMS::GetHdlcData(
         }
     }
 
+    if (!settings.CheckFrame(frame))
+    {
+        if (server) return (frame & 3) == 1 ? DLMS_ERROR_CODE_INVALID_FRAME_NUMBER : DLMS_ERROR_CODE_REJECTED;
+        reply.SetPosition(eopPos + 1);
+        return GetHdlcData(server, settings, reply, data, frame, notify);
+    }
     if (frame != 0x3 && frame != 0x13 && (frame & HDLC_FRAME_TYPE_U_FRAME) == HDLC_FRAME_TYPE_U_FRAME)
     {
         // Get Eop if there is no data.
@@ -1887,14 +1877,27 @@ int CGXDLMS::CheckHdlcAddress(
 {
     unsigned char ch;
     int ret;
-    // Get destination and source addresses.
+    // A secondary address is 1, 2 or 4 octets; a primary address is 1.
+    unsigned long addressStart = reply.GetPosition();
     if ((ret = GetHDLCAddress(reply, target)) != 0)
     {
         return ret;
     }
+    unsigned long targetBytes = reply.GetPosition() - addressStart;
+    addressStart = reply.GetPosition();
     if ((ret = GetHDLCAddress(reply, source)) != 0)
     {
         return ret;
+    }
+    if (server && ((targetBytes != 1 && targetBytes != 2 && targetBytes != 4) || reply.GetPosition() - addressStart != 1))
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    // PLC management uses the no-station/all-station AP pair independently of
+    // the application's DLMS addresses. The outer MAC destination was checked.
+    if (settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_PLC_HDLC &&
+        ((source == 0x66 && target == 0x33FF) || (source == 0x33FF && target == 0x66)) &&
+        reply.GetUInt8(reply.GetPosition(), &ch) == 0 && ch == 0x13)
+    {
+        return 0;
     }
     if (server)
     {
@@ -1980,6 +1983,7 @@ int CGXDLMS::CheckHdlcAddress(
 
 int CGXDLMS::AddInvokeId(CGXDLMSTranslatorStructure* xml, DLMS_COMMAND command, uint8_t type, uint32_t invokeId)
 {
+#ifndef DLMS_IGNORE_XML_TRANSLATOR
     if (xml != NULL)
     {
         xml->AppendStartTag(command);
@@ -2011,6 +2015,7 @@ int CGXDLMS::AddInvokeId(CGXDLMSTranslatorStructure* xml, DLMS_COMMAND command, 
         xml->IntegerToHex((long)invokeId, 2, tmp2);
         xml->AppendLine(DLMS_TRANSLATOR_TAGS_INVOKE_ID, "", tmp2);
     }
+#endif //DLMS_IGNORE_XML_TRANSLATOR
     return 0;
 }
 
@@ -2138,6 +2143,7 @@ static int HandleActionResponseWithBlock(
     std::string str;
     if ((ret = reply.GetData().GetUInt8(&ch)) == 0)
     {
+#ifndef DLMS_IGNORE_XML_TRANSLATOR
         if (reply.GetXml() != NULL)
         {
             //Result start tag.
@@ -2146,6 +2152,7 @@ static int HandleActionResponseWithBlock(
             reply.GetXml()->IntegerToHex((long)ch, 2, str);
             reply.GetXml()->AppendLine(DLMS_TRANSLATOR_TAGS_LAST_BLOCK, "Value", str);
         }
+#endif //DLMS_IGNORE_XML_TRANSLATOR
         if (ch == 0)
         {
             reply.SetMoreData((DLMS_DATA_REQUEST_TYPES)(reply.GetMoreData() | DLMS_DATA_REQUEST_TYPES_BLOCK));
@@ -2156,6 +2163,7 @@ static int HandleActionResponseWithBlock(
         }
         // Get Block number.
         reply.GetData().GetUInt32(&number);
+#ifndef DLMS_IGNORE_XML_TRANSLATOR
         if (reply.GetXml() != NULL)
         {
             //BlockNumber
@@ -2163,6 +2171,7 @@ static int HandleActionResponseWithBlock(
             reply.GetXml()->AppendLine(DLMS_TRANSLATOR_TAGS_BLOCK_NUMBER, "Value", str);
         }
         else
+#endif //DLMS_IGNORE_XML_TRANSLATOR
         {
             //Update  initial block index. This is critical if message is send and received in multiple blocks.
             if (number == 1)
@@ -2175,6 +2184,7 @@ static int HandleActionResponseWithBlock(
             }
         }
         //Note! There is no status!!
+#ifndef DLMS_IGNORE_XML_TRANSLATOR
         if (reply.GetXml() != NULL)
         {
             if (reply.GetData().Available() != 0)
@@ -2201,7 +2211,9 @@ static int HandleActionResponseWithBlock(
             }
             reply.GetXml()->AppendEndTag(DLMS_TRANSLATOR_TAGS_PBLOCK);
         }
-        else if (reply.GetData().Available() != 0)
+        else
+#endif //DLMS_IGNORE_XML_TRANSLATOR
+        if (reply.GetData().Available() != 0)
         {
             // Get data size.
             unsigned long blockLength;
@@ -2312,13 +2324,16 @@ int CGXDLMS::HandleMethodResponse(
         unsigned long number;
         if ((ret = data.GetData().GetUInt32(&number)) == 0)
         {
+#ifndef DLMS_IGNORE_XML_TRANSLATOR
             if (data.GetXml() != NULL)
             {
                 std::string value;
                 data.GetXml()->IntegerToHex(number, 8, value);
                 data.GetXml()->AppendLine(DLMS_TRANSLATOR_TAGS_BLOCK_NUMBER, "Value", value);
             }
-            else if (number != settings.GetBlockIndex())
+            else
+#endif //DLMS_IGNORE_XML_TRANSLATOR
+            if (number != settings.GetBlockIndex())
             {
                 ret = DLMS_ERROR_CODE_INVALID_BLOCK_NUMBER;
             }
@@ -2890,6 +2905,15 @@ int CGXDLMS::HandleGloDedRequest(CGXDLMSSettings& settings,
                     return ret;
                 }
             }
+            if ((settings.GetExpectedSecuritySuite() != 0xFF && suite != settings.GetExpectedSecuritySuite()) ||
+                (settings.GetExpectedSecurityPolicy() != 0xFF && security != settings.GetExpectedSecurityPolicy()))
+                return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+            if (settings.GetExpectedInvocationCounter() != 0)
+            {
+                if (InvocationCounter < settings.GetExpectedInvocationCounter() || InvocationCounter >= 0xFFFFFFFFULL)
+                    return DLMS_ERROR_CODE_INVOCATION_COUNTER_TOO_SMALL;
+                settings.SetExpectedInvocationCounter(InvocationCounter + 1);
+            }
             settings.GetCipher()->SetSecuritySuite(suite);
             settings.GetCipher()->SetSecurity(security);
             // Get command.
@@ -2971,7 +2995,7 @@ int CGXDLMS::HandleGloDedResponse(
             if (settings.GetExpectedInvocationCounter() != 0)
             {
                 //If data is ciphered using invalid invocation counter value.
-                if (invocationCounter != settings.GetExpectedInvocationCounter())
+                if (invocationCounter < settings.GetExpectedInvocationCounter() || invocationCounter >= 0xFFFFFFFFULL)
                 {
                     return DLMS_ERROR_CODE_INVOCATION_COUNTER_TOO_SMALL;
                 }
@@ -3139,7 +3163,13 @@ int CGXDLMS::GetPdu(
                 (!settings.IsServer() &&
                     (data.GetMoreData() & DLMS_DATA_REQUEST_TYPES_FRAME) == 0))
             {
-                ret = CGXDLMSLNCommandHandler::HandleAccessRequest(settings, NULL, data.GetData(), NULL, data.GetXml(), DLMS_COMMAND_NONE);
+                ret = CGXDLMSLNCommandHandler::HandleAccessRequest(settings, NULL, data.GetData(), NULL,
+#ifndef DLMS_IGNORE_XML_TRANSLATOR
+                    data.GetXml(),
+#else
+                    NULL,
+#endif //DLMS_IGNORE_XML_TRANSLATOR
+                    DLMS_COMMAND_NONE);
             }
             break;
         case DLMS_COMMAND_ACCESS_RESPONSE:
@@ -3160,6 +3190,19 @@ int CGXDLMS::GetPdu(
         case DLMS_COMMAND_AARE:
             // This is parsed later.
             data.GetData().SetPosition(data.GetData().GetPosition() - 1);
+            break;
+        case DLMS_COMMAND_DISCOVER_REQUEST:
+        case DLMS_COMMAND_DISCOVER_REPORT:
+        case DLMS_COMMAND_REGISTER_REQUEST:
+        case DLMS_COMMAND_PING_REQUEST:
+        case DLMS_COMMAND_PING_RESPONSE:
+        case DLMS_COMMAND_REPEAT_CALL_REQUEST:
+            // Management payloads are decoded by CGXPlcSettings or the server.
+            if (settings.GetInterfaceType() != DLMS_INTERFACE_TYPE_PLC &&
+                settings.GetInterfaceType() != DLMS_INTERFACE_TYPE_PLC_HDLC)
+            {
+                return DLMS_ERROR_CODE_INVALID_COMMAND;
+            }
             break;
         case DLMS_COMMAND_RELEASE_RESPONSE:
             break;
@@ -3333,7 +3376,11 @@ int CGXDLMS::GetPdu(
     }
 
     // Get data if all data is read or we want to peek data.
-    if (ret == 0 && data.GetXml() == NULL && data.GetData().GetPosition() != data.GetData().GetSize()
+    if (ret == 0 &&
+#ifndef DLMS_IGNORE_XML_TRANSLATOR
+        data.GetXml() == NULL &&
+#endif //DLMS_IGNORE_XML_TRANSLATOR
+        data.GetData().GetPosition() != data.GetData().GetSize()
         && (cmd == DLMS_COMMAND_READ_RESPONSE || cmd == DLMS_COMMAND_GET_RESPONSE || cmd == DLMS_COMMAND_METHOD_RESPONSE)
         && (data.GetMoreData() == DLMS_DATA_REQUEST_TYPES_NONE
             || data.GetPeek()))
@@ -3395,11 +3442,25 @@ int CGXDLMS::GetData(CGXDLMSSettings& settings,
     }
     break;
     case DLMS_INTERFACE_TYPE_PLC:
-        ret = GetPlcData(settings, reply, data);
+        #ifdef DLMS_IGNORE_PLC
+        return DLMS_ERROR_CODE_NOT_IMPLEMENTED;
+#else
+        if ((ret = GetPlcData(settings, reply, data)) != 0)
+        {
+            return ret;
+        }
         break;
+#endif //DLMS_IGNORE_PLC
     case DLMS_INTERFACE_TYPE_PLC_HDLC:
     {
-        ret = GetPlcHdlcData(settings, reply, data, &frame);
+        #ifdef DLMS_IGNORE_PLC
+        return DLMS_ERROR_CODE_NOT_IMPLEMENTED;
+#else
+        if ((ret = GetPlcHdlcData(settings, reply, data, &frame)) != 0)
+        {
+            return ret;
+        }
+#endif //DLMS_IGNORE_PLC
     }
     break;
     default:
@@ -3411,7 +3472,8 @@ int CGXDLMS::GetData(CGXDLMSSettings& settings,
     {
         return DLMS_ERROR_CODE_FALSE;
     }
-    if (settings.GetInterfaceType() != DLMS_INTERFACE_TYPE_PLC_HDLC)
+    if (settings.GetInterfaceType() != DLMS_INTERFACE_TYPE_PLC_HDLC &&
+        settings.GetInterfaceType() != DLMS_INTERFACE_TYPE_PLC)
     {
         GetDataFromFrame(reply, *target, UseHdlc(settings.GetInterfaceType()));
     }
@@ -3708,9 +3770,7 @@ int CGXDLMS::HandleGetResponse(
     int ret;
     unsigned char ch;
     short type;
-#ifndef DLMS_IGNORE_XML_TRANSLATOR
     bool empty = false;
-#endif //DLMS_IGNORE_XML_TRANSLATOR
     CGXByteBuffer& data = reply.GetData();
     std::string str;
 
@@ -4342,6 +4402,7 @@ int CGXDLMS::GetMBusData(
             return ret;
         }
         settings.SetServerAddress(ch);
+#ifndef DLMS_IGNORE_XML_TRANSLATOR
         if (data.GetXml() != NULL && data.GetXml()->GetComments())
         {
             std::string man = DecryptManufacturer(manufacturerID);
@@ -4352,296 +4413,195 @@ int CGXDLMS::GetMBusData(
             data.GetXml()->AppendComment("Control Info: " + ci);
             data.GetXml()->AppendComment("Encryption: " + encryption);
         }
+#endif //DLMS_IGNORE_XML_TRANSLATOR
     }
     return ret;
 }
 
-int CGXDLMS::GetPlcData(
-    CGXDLMSSettings& settings,
-    CGXByteBuffer& buff,
-    CGXReplyData& data)
+int CGXDLMS::GetPlcData(CGXDLMSSettings& settings,
+    CGXByteBuffer& buff, CGXReplyData& data)
 {
-    if (buff.Available() < 9)
+    data.SetComplete(false);
+    unsigned long start = buff.GetPosition();
+    // Keep an incomplete STX header available for the next receive call.
+    while (start < buff.GetSize() && buff.GetData()[start] != 2)
     {
-        data.SetComplete(false);
+        ++start;
+    }
+    buff.SetPosition(start);
+    if (buff.Available() < 8)
+    {
         return 0;
     }
-    unsigned char ch;
-    int ret;
-    unsigned long pos;
-    int packetStartID = buff.GetPosition();
-    // Find STX.
-    unsigned char stx;
-    for (pos = buff.GetPosition(); pos < buff.GetSize(); ++pos)
+    const unsigned char* bytes = buff.GetData() + start;
+    unsigned long length = bytes[1];
+    unsigned char padding = bytes[7];
+    if (length < 11 || length > 145 || bytes[2] != 0x50 || padding > 35 ||
+        (length + padding) % 36 != 0)
     {
-        if ((ret = buff.GetUInt8(&stx)) != 0)
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    unsigned long total = length + padding + 2;
+    if (buff.Available() < total)
+    {
+        return 0;
+    }
+    unsigned short crc;
+    buff.GetUInt16(start + length + padding, &crc);
+    if (crc != CountFCS16(buff, start, length + padding))
+    {
+#ifndef DLMS_IGNORE_XML_TRANSLATOR
+        if (data.GetXml() != NULL)
         {
-            return ret;
+            data.GetXml()->AppendComment("Invalid data checksum.");
         }
-        if (stx == 2)
+        else
+#endif //DLMS_IGNORE_XML_TRANSLATOR
         {
-            packetStartID = pos;
+            return DLMS_ERROR_CODE_WRONG_CRC;
+        }
+    }
+    if (bytes[8] != DLMS_PLC_DATA_LINK_DATA_REQUEST)
+    {
+        return DLMS_ERROR_CODE_INVALID_COMMAND;
+    }
+    unsigned short source = (unsigned short)((bytes[4] << 4) | (bytes[5] >> 4));
+    unsigned short destination = (unsigned short)(((bytes[5] & 15) << 8) | bytes[6]);
+    bool accepted = destination == DLMS_PLC_DESTINATION_ADDRESS_ALL_PHYSICAL ||
+        destination == settings.GetPlcSettings().GetMacSourceAddress();
+    if (settings.IsServer())
+    {
+        accepted = accepted && (source == DLMS_PLC_SOURCE_ADDRESS_INITIATOR ||
+            source == settings.GetPlcSettings().GetMacDestinationAddress());
+    }
+#ifndef DLMS_IGNORE_XML_TRANSLATOR
+    accepted = accepted || data.GetXml() != NULL;
+#endif //DLMS_IGNORE_XML_TRANSLATOR
+    buff.SetPosition(start + total);
+    if (!accepted)
+    {
+        return 0;
+    }
+    // Discovery uses no-station APs. Ordinary PLC APDUs establish the DLMS
+    // addresses before the server's IsTarget callback examines the first PDU.
+    bool management = length > 11 && (bytes[11] == DLMS_COMMAND_DISCOVER_REQUEST ||
+        bytes[11] == DLMS_COMMAND_REGISTER_REQUEST || bytes[11] == DLMS_COMMAND_PING_REQUEST ||
+        bytes[11] == DLMS_COMMAND_REPEAT_CALL_REQUEST);
+    if (settings.IsServer() && !management)
+    {
+        if (settings.GetServerAddress() == 0)
+        {
+            settings.SetServerAddress(bytes[9]);
+        }
+        if (settings.GetClientAddress() == 0)
+        {
+            settings.SetClientAddress(bytes[10]);
+        }
+    }
+    unsigned long offset = data.GetData().GetSize();
+    int ret = data.GetData().Set(bytes + 11, length - 11);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    data.GetData().SetPosition(offset);
+    data.SetClientAddress(settings.IsServer() ? source : destination);
+    data.SetServerAddress(settings.IsServer() ? destination : source);
+    data.SetPacketLength(start + total);
+    data.SetComplete(true);
+    return 0;
+}
+
+int CGXDLMS::GetPlcHdlcData(CGXDLMSSettings& settings,
+    CGXByteBuffer& buff, CGXReplyData& data, unsigned char* frame)
+{
+    data.SetComplete(false);
+    *frame = 0;
+    unsigned long start = buff.GetPosition();
+    if (buff.Available() < 2)
+    {
+        return 0;
+    }
+    unsigned short nc;
+    buff.GetUInt16(start, &nc);
+    const unsigned short subframes[] = {DLMS_PLC_MAC_SUB_FRAMES_ONE,
+        DLMS_PLC_MAC_SUB_FRAMES_TWO, DLMS_PLC_MAC_SUB_FRAMES_THREE,
+        DLMS_PLC_MAC_SUB_FRAMES_FOUR, DLMS_PLC_MAC_SUB_FRAMES_FIVE,
+        DLMS_PLC_MAC_SUB_FRAMES_SIX, DLMS_PLC_MAC_SUB_FRAMES_SEVEN};
+    unsigned long length = 0;
+    for (unsigned char index = 0; index != 7; ++index)
+    {
+        if (nc == subframes[index])
+        {
+            length = (index + 1) * 36;
             break;
         }
     }
-    // Not a PLC frame.
-    if (buff.GetPosition() == buff.GetSize())
+    if (length == 0)
     {
-        // Not enough data to parse;
-        data.SetComplete(false);
-        buff.SetPosition(packetStartID);
-        return 0;
-    }
-    unsigned char len;
-    if ((ret = buff.GetUInt8(&len)) != 0)
-    {
-        return ret;
-    }
-    int index = buff.GetPosition();
-    if (buff.Available() < len)
-    {
-        data.SetComplete(false);
-        buff.SetPosition(buff.GetPosition() - 2);
-    }
-    else
-    {
-        if ((ret = buff.GetUInt8(&ch)) != 0)
-        {
-            return ret;
-        }
-        //Credit fields.  IC, CC, DC
-        unsigned char credit;
-        if ((ret = buff.GetUInt8(&credit)) != 0)
-        {
-            return ret;
-        }
-        //MAC Addresses.
-        unsigned int mac;
-        if ((ret = buff.GetUInt24(&mac)) != 0)
-        {
-            return ret;
-        }
-        //SA.
-        short macSa = (short)(mac >> 12);
-        //DA.
-        short macDa = (short)(mac & 0xFFF);
-        //PAD length.
-        unsigned char padLen;
-        if ((ret = buff.GetUInt8(&padLen)) != 0)
-        {
-            return ret;
-        }
-
-        if (buff.GetSize() < (unsigned short)(len + padLen + 2))
-        {
-            data.SetComplete(false);
-            buff.SetPosition(buff.GetPosition() - index - 6);
-        }
-        else
-        {
-            //DL.Data.request
-            if ((ret = buff.GetUInt8(&ch)) != 0)
-            {
-                return ret;
-            }
-            if (ch != DLMS_PLC_DATA_LINK_DATA_REQUEST)
-            {
-                //Parsing MAC LLC data failed. Invalid DataLink data request.
-                return DLMS_ERROR_CODE_INVALID_COMMAND;
-            }
-            unsigned char da, sa;
-            if ((ret = buff.GetUInt8(&da)) != 0 ||
-                (ret = buff.GetUInt8(&sa)) != 0)
-            {
-                return ret;
-            }
-            if (settings.IsServer())
-            {
-                data.SetComplete(
-#ifndef DLMS_IGNORE_XML_TRANSLATOR
-                    data.GetXml() != NULL ||
-#endif // DLMS_IGNORE_XML_TRANSLATOR
-                    ((macDa == DLMS_PLC_DESTINATION_ADDRESS_ALL_PHYSICAL || macDa == settings.GetPlcSettings().GetMacSourceAddress()) &&
-                        (macSa == DLMS_PLC_SOURCE_ADDRESS_INITIATOR || macSa == settings.GetPlcSettings().GetMacDestinationAddress())));
-                data.SetServerAddress(macDa);
-                data.SetClientAddress(macSa);
-            }
-            else
-            {
-                data.SetComplete(
-#ifndef DLMS_IGNORE_XML_TRANSLATOR
-                    data.GetXml() != NULL ||
-#endif //DLMS_IGNORE_XML_TRANSLATOR
-                    (macDa == DLMS_PLC_DESTINATION_ADDRESS_ALL_PHYSICAL ||
-                        macDa == DLMS_PLC_SOURCE_ADDRESS_INITIATOR ||
-                        macDa == settings.GetPlcSettings().GetMacDestinationAddress()));
-                data.SetClientAddress(macDa);
-                data.SetServerAddress(macSa);
-            }
-            //Skip padding.
-            if (data.IsComplete())
-            {
-                uint16_t crcCount, crc;
-                crcCount = CountFCS16(buff, 0, len + padLen);
-                if ((ret = buff.GetUInt16(len + padLen, &crc)) != 0)
-                {
-                    return ret;
-                }
-                //Check CRC.
-                if (crc != crcCount)
-                {
-#ifndef DLMS_IGNORE_XML_TRANSLATOR
-                    if (data.GetXml() == NULL)
-                    {
-                        //Invalid data checksum.
-                        return DLMS_ERROR_CODE_WRONG_CRC;
-                    }
-                    data.GetXml()->AppendComment("Invalid data checksum.");
-#else
-                    //Invalid data checksum.
-                    return DLMS_ERROR_CODE_WRONG_CRC;
-#endif //DLMS_IGNORE_XML_TRANSLATOR
-                }
-                data.SetPacketLength(len);
-            }
-        }
-    }
-    return ret;
-}
-
-int CGXDLMS::GetPlcHdlcData(
-    CGXDLMSSettings& settings,
-    CGXByteBuffer& buff,
-    CGXReplyData& data,
-    unsigned char* frame)
-{
-    if (buff.Available() < 2)
-    {
-        data.SetComplete(false);
-        return 0;
-    }
-    int ret;
-    *frame = 0;
-    unsigned char frameLen;
-    //SN field.
-    uint16_t ns;
-    if ((ret = buff.GetUInt16(&ns)) != 0)
-    {
-        return ret;
-    }
-    switch (ns)
-    {
-    case DLMS_PLC_MAC_SUB_FRAMES_ONE:
-        frameLen = 36;
-        break;
-    case DLMS_PLC_MAC_SUB_FRAMES_TWO:
-        frameLen = 2 * 36;
-        break;
-    case DLMS_PLC_MAC_SUB_FRAMES_THREE:
-        frameLen = 3 * 36;
-        break;
-    case DLMS_PLC_MAC_SUB_FRAMES_FOUR:
-        frameLen = 4 * 36;
-        break;
-    case DLMS_PLC_MAC_SUB_FRAMES_FIVE:
-        frameLen = 5 * 36;
-        break;
-    case DLMS_PLC_MAC_SUB_FRAMES_SIX:
-        frameLen = 6 * 36;
-        break;
-    case DLMS_PLC_MAC_SUB_FRAMES_SEVEN:
-        frameLen = 7 * 36;
-        break;
-    default:
         return DLMS_ERROR_CODE_INVALID_PARAMETER;
     }
-    if (buff.Available() < (unsigned char)(frameLen - 2))
+    if (buff.Available() < length)
     {
-        data.SetComplete(false);
+        return 0;
     }
-    else
+    const unsigned char* bytes = buff.GetData() + start;
+    unsigned int crc;
+    buff.GetUInt24(start + length - 3, &crc);
+    if (crc != CountFCS24(buff.GetData(), start + 2, length - 5))
     {
-        unsigned long index = buff.GetPosition();
-        //Credit fields.  IC, CC, DC
-        unsigned char credit;
-        if ((ret = buff.GetUInt8(&credit)) != 0)
-        {
-            return ret;
-        }
-        //MAC Addresses.
-        unsigned int mac;
-        if ((ret = buff.GetUInt24(&mac)) != 0)
-        {
-            return ret;
-        }
-        //SA.
-        unsigned short sa = (unsigned short)(mac >> 12);
-        //DA.
-        unsigned short da = (unsigned short)(mac & 0xFFF);
-        if (settings.IsServer())
-        {
-            data.SetComplete(
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
-                data.GetXml() != NULL ||
-#endif // DLMS_IGNORE_XML_TRANSLATOR
-
-                ((da == DLMS_PLC_DESTINATION_ADDRESS_ALL_PHYSICAL || da == settings.GetPlcSettings().GetMacSourceAddress()) &&
-                    (sa == DLMS_PLC_HDLC_SOURCE_ADDRESS_INITIATOR || sa == settings.GetPlcSettings().GetMacDestinationAddress())));
-            data.SetServerAddress(da);
-            data.SetClientAddress(sa);
+        if (data.GetXml() != NULL)
+        {
+            data.GetXml()->AppendComment("Invalid data checksum.");
         }
         else
-        {
-            data.SetComplete(
-#ifndef DLMS_IGNORE_XML_TRANSLATOR
-                data.GetXml() != NULL ||
-#endif // DLMS_IGNORE_XML_TRANSLATOR
-                (da == DLMS_PLC_HDLC_SOURCE_ADDRESS_INITIATOR || da == settings.GetPlcSettings().GetMacDestinationAddress()));
-            data.SetServerAddress(da);
-            data.SetClientAddress(sa);
-        }
-        if (data.IsComplete())
-        {
-            //PAD length.
-            unsigned char padLen;
-            if ((ret = buff.GetUInt8(&padLen)) != 0)
-            {
-                return ret;
-            }
-            if ((ret = GetHdlcData(settings.IsServer(), settings, buff, data, *frame, NULL)) != 0)
-            {
-                return ret;
-            }
-            GetDataFromFrame(buff, data, true);
-            buff.SetPosition(buff.GetPosition() + padLen);
-            uint32_t crcCount = CountFCS24(buff.GetData(), index, buff.GetPosition() - index);
-            unsigned int crc;
-            if ((ret = buff.GetUInt24(buff.GetPosition(), &crc)) != 0)
-            {
-                return ret;
-            }
-            //Check CRC.
-            if (crc != crcCount)
-            {
-#ifndef DLMS_IGNORE_XML_TRANSLATOR
-                if (data.GetXml() == NULL)
-                {
-                    //Invalid data checksum.
-                    return DLMS_ERROR_CODE_WRONG_CRC;
-                }
-                data.GetXml()->AppendComment("Invalid data checksum.");
-#else
-                //Invalid data checksum.
-                return DLMS_ERROR_CODE_WRONG_CRC;
 #endif //DLMS_IGNORE_XML_TRANSLATOR
-            }
-            data.SetPacketLength(2 + buff.GetPosition() - index);
-        }
-        else
         {
-            buff.SetPosition(buff.GetPosition() + frameLen - index - 4);
+            return DLMS_ERROR_CODE_WRONG_CRC;
         }
     }
+    unsigned char padding = bytes[6];
+    if (padding > 35 || padding + 19UL > length || bytes[7] != HDLC_FRAME_START_END)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    unsigned long hdlcEnd = start + length - padding - 3;
+    unsigned long hdlcLength = ((bytes[8] & 7) << 8) | bytes[9];
+    if (hdlcLength + 2 != hdlcEnd - start - 7 ||
+        buff.GetData()[hdlcEnd - 1] != HDLC_FRAME_START_END)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    unsigned short source = (unsigned short)((bytes[3] << 4) | (bytes[4] >> 4));
+    unsigned short destination = (unsigned short)(((bytes[4] & 15) << 8) | bytes[5]);
+    bool accepted = destination == DLMS_PLC_DESTINATION_ADDRESS_ALL_PHYSICAL ||
+        destination == settings.GetPlcSettings().GetMacSourceAddress();
+    if (settings.IsServer())
+    {
+        accepted = accepted && (source == DLMS_PLC_HDLC_SOURCE_ADDRESS_INITIATOR ||
+            source == settings.GetPlcSettings().GetMacDestinationAddress());
+    }
+#ifndef DLMS_IGNORE_XML_TRANSLATOR
+    accepted = accepted || data.GetXml() != NULL;
+#endif //DLMS_IGNORE_XML_TRANSLATOR
+    if (!accepted)
+    {
+        buff.SetPosition(start + length);
+        return 0;
+    }
+    // Bound the inner parser to this HDLC frame, excluding padding and CRC24.
+    unsigned long size = buff.GetSize();
+    buff.SetSize(hdlcEnd);
+    buff.SetPosition(start + 7);
+    int ret = GetHdlcData(settings.IsServer(), settings, buff, data, *frame, NULL);
+    if (ret == 0 && data.IsComplete() && (unsigned long)data.GetPacketLength() > buff.GetPosition())
+    {
+        GetDataFromFrame(buff, data, true);
+    }
+    buff.SetSize(size);
+    buff.SetPosition(start + length);
+    data.SetPacketLength(start + length);
     return ret;
 }
 

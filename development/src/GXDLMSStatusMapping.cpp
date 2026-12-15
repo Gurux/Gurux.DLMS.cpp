@@ -1,0 +1,229 @@
+// --------------------------------------------------------------------------
+// Gurux Ltd
+//
+// Copyright (c) Gurux Ltd.
+//
+// This file is part of Gurux Device Framework.
+//
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
+//
+// This software is available under either of the following licenses:
+//
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
+//
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
+//
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
+//
+// Commercial licensing: https://www.gurux.fi/
+//
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
+
+#include "../include/GXDLMSStatusMapping.h"
+#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSClient.h"
+
+#ifndef DLMS_IGNORE_STATUS_MAPPING
+
+CGXDLMSStatusMapping::CGXDLMSStatusMapping() :
+    CGXDLMSObject(DLMS_OBJECT_TYPE_STATUS_MAPPING)
+{
+    GXHelpers::SetLogicalName("0.0.96.5.0.255", m_LN);
+    Initialize();
+}
+
+CGXDLMSStatusMapping::CGXDLMSStatusMapping(std::string ln) :
+    CGXDLMSObject(DLMS_OBJECT_TYPE_STATUS_MAPPING, ln, 0)
+{
+    Initialize();
+}
+
+CGXDLMSStatusMapping::CGXDLMSStatusMapping(std::string ln, unsigned short sn) :
+    CGXDLMSObject(DLMS_OBJECT_TYPE_STATUS_MAPPING, ln, sn)
+{
+    Initialize();
+}
+
+void CGXDLMSStatusMapping::Initialize()
+{
+    CGXDLMSVariant value;
+    int ret;
+    m_Version = 0;
+    m_StatusWord.Clear();
+    value.Clear();
+    ret = CGXDLMSCosemCodec::Decode("0202110000", value);
+    if (ret == 0)
+    {
+        m_MappingTable = value;
+    }
+}
+
+CGXDLMSVariant& CGXDLMSStatusMapping::GetStatusWord()
+{
+    return m_StatusWord;
+}
+
+int CGXDLMSStatusMapping::SetStatusWord(const CGXDLMSVariant& value)
+{
+    m_StatusWord = value;
+    return 0;
+}
+
+CGXDLMSVariant& CGXDLMSStatusMapping::GetMappingTable()
+{
+    return m_MappingTable;
+}
+
+int CGXDLMSStatusMapping::SetMappingTable(const CGXDLMSVariant& value)
+{
+    CGXDLMSVariant normalized;
+    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_MappingTable, normalized);
+    if (ret == 0)
+    {
+        m_MappingTable = normalized;
+    }
+    return ret;
+}
+
+int CGXDLMSStatusMapping::GetAttributeCount()
+{
+    return 3;
+}
+
+int CGXDLMSStatusMapping::GetMethodCount()
+{
+    return 0;
+}
+
+int CGXDLMSStatusMapping::GetDataType(int index, DLMS_DATA_TYPE& type)
+{
+    if (index < 1 || index > GetAttributeCount())
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    switch (index)
+    {
+    case 1:
+        type = DLMS_DATA_TYPE_OCTET_STRING;
+        return 0;
+    case 2:
+        type = m_StatusWord.vt;
+        return 0;
+    case 3:
+        type = DLMS_DATA_TYPE_STRUCTURE;
+        return 0;
+    }
+    return DLMS_ERROR_CODE_INVALID_PARAMETER;
+}
+
+void CGXDLMSStatusMapping::GetAttributeIndexToRead(bool all, std::vector<int>& attributes)
+{
+    if (all || IsLogicalNameEmpty(m_LN))
+    {
+        attributes.push_back(1);
+    }
+    for (int index = 2; index <= GetAttributeCount(); ++index)
+    {
+        if (all || CanRead(index))
+        {
+            attributes.push_back(index);
+        }
+    }
+}
+
+int CGXDLMSStatusMapping::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+{
+    DLMS_DATA_TYPE type;
+    int ret = GetDataType(e.GetIndex(), type);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    CGXDLMSVariant value;
+    switch (e.GetIndex())
+    {
+    case 1:
+        ret = GetLogicalName(this, value);
+        break;
+    case 2:
+        value = m_StatusWord;
+        break;
+    case 3:
+        value = m_MappingTable;
+        break;
+    }
+    if (ret != 0)
+    {
+        return ret;
+    }
+    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+}
+
+int CGXDLMSStatusMapping::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+{
+    DLMS_DATA_TYPE type;
+    int ret = GetDataType(e.GetIndex(), type);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    if (e.GetIndex() == 1)
+    {
+        return SetLogicalName(this, e.GetValue());
+    }
+    CGXDLMSVariant value;
+    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    switch (e.GetIndex())
+    {
+    case 2:
+        m_StatusWord = value;
+        break;
+    case 3:
+        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_MappingTable, value)) != 0)
+        {
+            return ret;
+        }
+        m_MappingTable = value;
+        break;
+    }
+    return 0;
+}
+
+void CGXDLMSStatusMapping::GetValues(std::vector<std::string>& values)
+{
+    values.clear();
+    std::string logicalName;
+    GetLogicalName(logicalName);
+    values.push_back(logicalName);
+    CGXDLMSSettings settings(false);
+    for (int index = 2; index <= GetAttributeCount(); ++index)
+    {
+        CGXDLMSVariant value;
+        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        {
+            values.push_back(value.ToString());
+        }
+        else
+        {
+            values.push_back(std::string());
+        }
+    }
+}
+
+int CGXDLMSStatusMapping::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+{
+    e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
+    return 0;
+}
+
+#endif //DLMS_IGNORE_STATUS_MAPPING

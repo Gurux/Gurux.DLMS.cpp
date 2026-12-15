@@ -79,6 +79,7 @@ public:
         list[TRANSLATOR_GENERAL_TAGS_ASSOCIATION_RESULT] = "result";
         list[TRANSLATOR_GENERAL_TAGS_RESULT_SOURCE_DIAGNOSTIC] = "result-source-diagnostic";
         list[TRANSLATOR_GENERAL_TAGS_ACSE_SERVICE_USER] = "acse-service-user";
+        list[TRANSLATOR_GENERAL_TAGS_ACSE_SERVICE_PROVIDER] = "acse-service-provider";
         list[TRANSLATOR_GENERAL_TAGS_CALLING_AP_TITLE] = "CallingAPTitle";
         list[TRANSLATOR_GENERAL_TAGS_RESPONDING_AP_TITLE] = "RespondingAPTitle";
         list[TRANSLATOR_GENERAL_TAGS_CHAR_STRING] = "charstring";

@@ -1,40 +1,35 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
+// This file is part of Gurux Device Framework.
 //
-// Filename:        $HeadURL$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// This software is available under either of the following licenses:
 //
-// Copyright (c) Gurux Ltd
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//---------------------------------------------------------------------------
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-//  DESCRIPTION
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// This file is a part of Gurux Device Framework.
+// Commercial licensing: https://www.gurux.fi/
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General Public License for more details.
-//
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2.
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
 
 #include "../include/GXDLMSSettings.h"
 
 CGXDLMSSettings::CGXDLMSSettings(bool isServer) :
+    // PLC member construction reads the owning session's transport defaults.
+    m_InterfaceType(DLMS_INTERFACE_TYPE_HDLC),
     m_Server(isServer),
     m_PlcSettings(this)
 {
@@ -179,10 +174,18 @@ bool CGXDLMSSettings::CheckFrame(unsigned char frame)
         }
         return true;
     }
+    if (m_Server) {
+        unsigned char expectedNr = (unsigned char)((((m_SenderFrame >> 1) & 7) + 1) & 7);
+        if ((frame & 3) == 1) return ((frame >> 5) & 7) == expectedNr;
+        unsigned char expectedNs = (unsigned char)((((m_ReceiverFrame >> 1) & 7) + 1) & 7);
+        if (((frame >> 1) & 7) != expectedNs || ((frame >> 5) & 7) != expectedNr) return false;
+        m_ReceiverFrame = frame;
+        return true;
+    }
     // If S -frame
     if ((frame & 0x3) == 1)
     {
-        m_ReceiverFrame = IncreaseReceiverSequence(m_ReceiverFrame);
+        if (!m_Server) m_ReceiverFrame = IncreaseReceiverSequence(m_ReceiverFrame);
         return true;
     }
 
@@ -217,26 +220,29 @@ bool CGXDLMSSettings::CheckFrame(unsigned char frame)
 
 unsigned char CGXDLMSSettings::GetNextSend(unsigned char first)
 {
-    if (first)
-    {
-        m_SenderFrame = IncreaseReceiverSequence(IncreaseSendSequence(m_SenderFrame));
+    if (m_Server && first) {
+        unsigned char nr = (unsigned char)((((m_ReceiverFrame >> 1) & 7) + 1) & 7);
+        m_SenderFrame = (unsigned char)((nr << 5) | 0x10 | ((m_SenderFrame + 2) & 0x0E));
     }
-    else
-    {
-        m_SenderFrame = IncreaseSendSequence(m_SenderFrame);
-    }
+    else if (first) m_SenderFrame = IncreaseReceiverSequence(IncreaseSendSequence(m_SenderFrame));
+    else m_SenderFrame = IncreaseSendSequence(m_SenderFrame);
     return m_SenderFrame;
 }
 
 unsigned char CGXDLMSSettings::GetReceiverReady()
 {
+    if (m_Server) return GetKeepAlive();
     m_SenderFrame = IncreaseReceiverSequence((unsigned char)(m_SenderFrame | 1));
     return (unsigned char)(m_SenderFrame & 0xF1);
 }
 
 unsigned char CGXDLMSSettings::GetKeepAlive()
 {
-    m_SenderFrame = (unsigned char)(m_SenderFrame | 1);
+    if (m_Server) {
+        unsigned char nr = (unsigned char)((((m_ReceiverFrame >> 1) & 7) + 1) & 7);
+        m_SenderFrame = (unsigned char)((nr << 5) | 0x10 | (m_SenderFrame & 0x0E) | 1);
+    }
+    else m_SenderFrame = (unsigned char)(m_SenderFrame | 1);
     return (unsigned char)(m_SenderFrame & 0xF1);
 }
 
@@ -284,6 +290,18 @@ DLMS_INTERFACE_TYPE CGXDLMSSettings::GetInterfaceType()
 void CGXDLMSSettings::SetInterfaceType(DLMS_INTERFACE_TYPE value)
 {
     m_InterfaceType = value;
+    // Raw S-FSK has no HDLC segmentation; larger values use COSEM blocks.
+    if (value == DLMS_INTERFACE_TYPE_PLC)
+    {
+        if (m_MaxReceivePDUSize > 134)
+        {
+            m_MaxReceivePDUSize = 134;
+        }
+        if (m_MaxServerPDUSize > 134)
+        {
+            m_MaxServerPDUSize = 134;
+        }
+    }
 }
 
 unsigned long CGXDLMSSettings::GetClientAddress()
