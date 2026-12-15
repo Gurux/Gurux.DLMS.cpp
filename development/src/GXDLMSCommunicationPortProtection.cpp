@@ -32,6 +32,7 @@
 // Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
 //---------------------------------------------------------------------------
 
+#include "../include/GXHelpers.h"
 #include "../include/GXDLMSCommunicationPortProtection.h"
 #include "../include/GXDLMSClient.h"
 
@@ -39,22 +40,28 @@
 
 //Constructor.
 CGXDLMSCommunicationPortProtection::CGXDLMSCommunicationPortProtection() :
-    CGXDLMSCommunicationPortProtection("0.0.44.2.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_COMMUNICATION_PORT_PROTECTION, "0.0.44.2.0.255", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSCommunicationPortProtection::CGXDLMSCommunicationPortProtection(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_COMMUNICATION_PORT_PROTECTION, ln, sn)
 {
+    InitAttributes();
+}
+
+void CGXDLMSCommunicationPortProtection::InitAttributes()
+{
     m_Port = NULL;
 }
 
 //LN Constructor.
 CGXDLMSCommunicationPortProtection::CGXDLMSCommunicationPortProtection(std::string ln) :
-    CGXDLMSCommunicationPortProtection(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_COMMUNICATION_PORT_PROTECTION, ln, 0)
 {
-
+    InitAttributes();
 }
 
 DLMS_PROTECTION_MODE CGXDLMSCommunicationPortProtection::GetProtectionMode()
@@ -172,12 +179,12 @@ void CGXDLMSCommunicationPortProtection::GetValues(std::vector<std::string>& val
     std::string ln;
     GetLogicalName(ln);
     values.push_back(ln);
-    values.push_back(std::to_string(m_ProtectionMode));
+    values.push_back(GXHelpers::NumberToString(m_ProtectionMode));
 
-    values.push_back(std::to_string(m_AllowedFailedAttempts));
-    values.push_back(std::to_string(m_InitialLockoutTime));
-    values.push_back(std::to_string(m_SteepnessFactor));
-    values.push_back(std::to_string(m_MaxLockoutTime));
+    values.push_back(GXHelpers::NumberToString(m_AllowedFailedAttempts));
+    values.push_back(GXHelpers::NumberToString(m_InitialLockoutTime));
+    values.push_back(GXHelpers::NumberToString(m_SteepnessFactor));
+    values.push_back(GXHelpers::NumberToString(m_MaxLockoutTime));
     if (m_Port == NULL)
     {
         values.push_back("");
@@ -188,9 +195,9 @@ void CGXDLMSCommunicationPortProtection::GetValues(std::vector<std::string>& val
         m_Port->GetLogicalName(ln);
         values.push_back(ln);
     }
-    values.push_back(std::to_string(m_ProtectionStatus));
-    values.push_back(std::to_string(m_FailedAttempts));
-    values.push_back(std::to_string(m_CumulativeFailedAttempts));
+    values.push_back(GXHelpers::NumberToString(m_ProtectionStatus));
+    values.push_back(GXHelpers::NumberToString(m_FailedAttempts));
+    values.push_back(GXHelpers::NumberToString(m_CumulativeFailedAttempts));
 }
 
 void CGXDLMSCommunicationPortProtection::GetAttributeIndexToRead(bool all, std::vector<int>& attributes)
@@ -279,7 +286,7 @@ int CGXDLMSCommunicationPortProtection::GetDataType(int index, DLMS_DATA_TYPE& t
 }
 
 // Returns value of given attribute.
-int CGXDLMSCommunicationPortProtection::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSCommunicationPortProtection::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = 0;
     switch (e.GetIndex())

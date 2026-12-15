@@ -41,13 +41,20 @@
 #ifndef DLMS_IGNORE_SECURITY_SETUP
 
 //Constructor.
-CGXDLMSSecuritySetup::CGXDLMSSecuritySetup() : CGXDLMSSecuritySetup("0.0.43.0.0.255", 0)
+CGXDLMSSecuritySetup::CGXDLMSSecuritySetup() :
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SECURITY_SETUP, "0.0.43.0.0.255", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSSecuritySetup::CGXDLMSSecuritySetup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_SECURITY_SETUP, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSSecuritySetup::InitAttributes()
 {
     m_Version = 1;
     m_SecurityPolicy = DLMS_SECURITY_POLICY_NOTHING;
@@ -55,9 +62,10 @@ CGXDLMSSecuritySetup::CGXDLMSSecuritySetup(std::string ln, unsigned short sn) :
 }
 
 //LN Constructor.
-CGXDLMSSecuritySetup::CGXDLMSSecuritySetup(std::string ln) : CGXDLMSSecuritySetup(ln, 0)
+CGXDLMSSecuritySetup::CGXDLMSSecuritySetup(std::string ln) :
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SECURITY_SETUP, ln, 0)
 {
-
+    InitAttributes();
 }
 
 DLMS_SECURITY_POLICY CGXDLMSSecuritySetup::GetSecurityPolicy()
@@ -132,7 +140,7 @@ int CGXDLMSSecuritySetup::Activate(
 int CGXDLMSSecuritySetup::GlobalKeyTransfer(
     CGXDLMSClient* client,
     CGXByteBuffer& kek,
-    std::vector<std::pair<DLMS_GLOBAL_KEY_TYPE, CGXByteBuffer&> >& list,
+    std::vector<GlobalKey>& list,
     std::vector<CGXByteBuffer>& reply)
 {
     int ret = 0;
@@ -145,7 +153,7 @@ int CGXDLMSSecuritySetup::GlobalKeyTransfer(
     }
     bb.SetUInt8(DLMS_DATA_TYPE_ARRAY);
     bb.SetUInt8((unsigned char)list.size());
-    for (std::vector<std::pair<DLMS_GLOBAL_KEY_TYPE, CGXByteBuffer&> >::iterator it = list.begin(); it != list.end(); ++it)
+    for (std::vector<GlobalKey>::iterator it = list.begin(); it != list.end(); ++it)
     {
         bb.SetUInt8(DLMS_DATA_TYPE_STRUCTURE);
         bb.SetUInt8(2);
@@ -287,7 +295,16 @@ int CGXDLMSSecuritySetup::ExportCertificateBySerial(
     CGXByteBuffer bb;
     reply.clear();
     CGXByteBuffer sn;
-    serialNumber.ToArray(sn);
+    CGXByteBuffer magnitude;
+    serialNumber.ToArray(magnitude, true);
+    unsigned long first = 0;
+    while (first < magnitude.GetSize() && magnitude.GetData()[first] == 0) ++first;
+    if (first == magnitude.GetSize() || magnitude.GetSize() - first > 20) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    bool pad = (magnitude.GetData()[first] & 0x80) != 0;
+    sn.SetUInt8(2); // DER INTEGER
+    sn.SetUInt8((unsigned char)(magnitude.GetSize() - first + pad));
+    if (pad) sn.SetUInt8(0);
+    sn.Set(magnitude.GetData() + first, magnitude.GetSize() - first);
     if ((ret = bb.SetUInt8(DLMS_DATA_TYPE_STRUCTURE)) == 0 &&
         (ret = bb.SetUInt8(2)) == 0 &&
         //Add enum
@@ -552,7 +569,7 @@ int CGXDLMSSecuritySetup::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSSecuritySetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSecuritySetup::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -611,7 +628,7 @@ int CGXDLMSSecuritySetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
 }
 
 // Set value of given attribute.
-int CGXDLMSSecuritySetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSecuritySetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

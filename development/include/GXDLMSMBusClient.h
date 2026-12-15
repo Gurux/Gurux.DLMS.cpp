@@ -55,6 +55,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSMBusClient
 */
 class CGXDLMSMBusClient : public CGXDLMSObject
 {
+    void InitAttributes();
+
     long m_CapturePeriod;
     int m_PrimaryAddress;
     std::string m_MBusPortReference;

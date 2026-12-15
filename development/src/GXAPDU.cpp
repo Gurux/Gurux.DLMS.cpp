@@ -216,7 +216,7 @@ int SetConformanceToArray(unsigned int value, CGXByteBuffer& data)
  */
 int GetInitiateRequest(
     CGXDLMSSettings& settings,
-    CGXCipher* cipher, CGXByteBuffer& data)
+    CGXCipher* /*cipher*/, CGXByteBuffer& data)
 {
     // Tag for xDLMS-Initiate request
     data.SetUInt8(DLMS_COMMAND_INITIATE_REQUEST);
@@ -765,6 +765,11 @@ int CGXAPDU::Parse(bool initiateRequest,
             {
                 xml->IntegerToHex((long)vaa, 4, str);
                 xml->AppendLine(TRANSLATOR_GENERAL_TAGS_VAA_NAME, "", str);
+            }
+            // Standalone XML translation has no negotiated referencing mode.
+            if (initiateRequest)
+            {
+                settings.SetUseLogicalNameReferencing(vaa == 0x0007);
             }
         }
 #endif //DLMS_IGNORE_XML_TRANSLATOR

@@ -39,17 +39,24 @@
 
 #ifndef DLMS_IGNORE_CLOCK
 CGXDLMSClock::CGXDLMSClock() :
-    CGXDLMSClock("0.0.1.0.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_CLOCK, "0.0.1.0.0.255", 0)
 {
+    InitAttributes();
 }
 
 CGXDLMSClock::CGXDLMSClock(std::string ln) :
-    CGXDLMSClock(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_CLOCK, ln, 0)
 {
+    InitAttributes();
 }
 
 CGXDLMSClock::CGXDLMSClock(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_CLOCK, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSClock::InitAttributes()
 {
     m_Deviation = m_ClockBase = DLMS_CLOCK_BASE_NONE;
     m_Enabled = false;
@@ -281,7 +288,7 @@ int CGXDLMSClock::GetDataType(int index, DLMS_DATA_TYPE& type)
 /*
  * Returns value of given attribute.
  */
-int CGXDLMSClock::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSClock::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -340,7 +347,7 @@ int CGXDLMSClock::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
 /*
  * Set value of given attribute.
  */
-int CGXDLMSClock::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSClock::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

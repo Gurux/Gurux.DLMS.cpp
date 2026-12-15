@@ -36,7 +36,7 @@
 #ifndef DLMS_IGNORE_ARBITRATOR
 //Constructor.
 CGXDLMSArbitrator::CGXDLMSArbitrator() :
-    CGXDLMSArbitrator("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_ARBITRATOR, "", 0)
 {
 }
 
@@ -44,14 +44,12 @@ CGXDLMSArbitrator::CGXDLMSArbitrator() :
 CGXDLMSArbitrator::CGXDLMSArbitrator(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_ARBITRATOR, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSArbitrator::CGXDLMSArbitrator(std::string ln) :
-    CGXDLMSArbitrator(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_ARBITRATOR, ln, 0)
 {
-
 }
 
 // Returns amount of attributes.
@@ -324,7 +322,7 @@ int CreateAction(std::vector<CGXDLMSVariant>& it, CGXDLMSActionItem& item)
 }
 
 // Set value of given attribute.
-int CGXDLMSArbitrator::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSArbitrator::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = 0;
     switch (e.GetIndex())

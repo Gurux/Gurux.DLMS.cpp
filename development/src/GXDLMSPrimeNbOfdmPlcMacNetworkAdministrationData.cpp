@@ -38,7 +38,7 @@
 #ifndef DLMS_IGNORE_PRIME_NB_OFDM_PLC_MAC_NETWORK_ADMINISTRATION_DATA
 //Constructor.
 CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData() :
-    CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData("0.0.28.5.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_MAC_NETWORK_ADMINISTRATION_DATA, "0.0.28.5.0.255", 0)
 {
 }
 
@@ -46,14 +46,12 @@ CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::CGXDLMSPrimeNbOfdmPlcMacNetwo
 CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_MAC_NETWORK_ADMINISTRATION_DATA, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData(std::string ln) :
-    CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_MAC_NETWORK_ADMINISTRATION_DATA, ln, 0)
 {
-
 }
 
 //Destructor.
@@ -207,7 +205,7 @@ int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::Reset(CGXDLMSClient* clie
     return client->Method(this, 1, data, reply);
 }
 
-int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -276,7 +274,7 @@ int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::GetDataType(int index, DL
     return ret;
 }
 
-int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::GetMulticastEntries(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::GetMulticastEntries(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = 0;
     CGXByteBuffer bb;
@@ -300,7 +298,7 @@ int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::GetMulticastEntries(CGXDL
     return ret;
 }
 
-int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::GetSwitchTable(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::GetSwitchTable(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = 0;
     CGXByteBuffer bb;
@@ -320,7 +318,7 @@ int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::GetSwitchTable(CGXDLMSSet
     return ret;
 }
 
-int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::GetDirectTable(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::GetDirectTable(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = 0;
     CGXByteBuffer bb;
@@ -348,7 +346,7 @@ int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::GetDirectTable(CGXDLMSSet
     return ret;
 }
 
-int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::GetAvailableSwitches(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::GetAvailableSwitches(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = 0;
     CGXByteBuffer bb;
@@ -564,7 +562,7 @@ int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::SetCommunications(std::ve
 }
 
 // Set value of given attribute.
-int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcMacNetworkAdministrationData::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret;
     switch (e.GetIndex())

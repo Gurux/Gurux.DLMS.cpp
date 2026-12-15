@@ -37,13 +37,19 @@
 #ifndef DLMS_IGNORE_PRIME_NB_OFDM_PLC_MAC_FUNCTIONAL_PARAMETERS
 //Constructor.
 CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters::CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters() :
-    CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters("0.0.28.3.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_MAC_FUNCTIONAL_PARAMETERS, "0.0.28.3.0.255", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters::CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_MAC_FUNCTIONAL_PARAMETERS, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters::InitAttributes()
 {
     m_LnId = 0;
     m_LsId = 0;
@@ -61,9 +67,9 @@ CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters::CGXDLMSPrimeNbOfdmPlcMacFunctional
 
 //LN Constructor.
 CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters::CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters(std::string ln) :
-    CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_MAC_FUNCTIONAL_PARAMETERS, ln, 0)
 {
-
+    InitAttributes();
 }
 
 unsigned short CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters::GetLnId()
@@ -335,7 +341,7 @@ int CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters::GetDataType(int index, DLMS_DA
 }
 
 // Returns value of given attribute.
-int CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_ERROR_CODE ret = DLMS_ERROR_CODE_OK;
     if (e.GetIndex() == 1)
@@ -408,7 +414,7 @@ int CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters::GetValue(CGXDLMSSettings& sett
 }
 
 // Set value of given attribute.
-int CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_ERROR_CODE ret = DLMS_ERROR_CODE_OK;
     if (e.GetIndex() == 1)

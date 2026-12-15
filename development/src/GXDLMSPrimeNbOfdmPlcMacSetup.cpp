@@ -37,13 +37,19 @@
 #ifndef DLMS_IGNORE_PRIME_NB_OFDM_PLC_MAC_SETUP
 //Constructor.
 CGXDLMSPrimeNbOfdmPlcMacSetup::CGXDLMSPrimeNbOfdmPlcMacSetup() :
-    CGXDLMSPrimeNbOfdmPlcMacSetup("0.0.28.2.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_MAC_SETUP, "0.0.28.2.0.255", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSPrimeNbOfdmPlcMacSetup::CGXDLMSPrimeNbOfdmPlcMacSetup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_MAC_SETUP, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSPrimeNbOfdmPlcMacSetup::InitAttributes()
 {
     m_MacMinSwitchSearchTime = m_MacMaxPromotionPdu = m_MacPromotionPduTxPeriod = 0;
     m_MacBeaconsPerFrame = m_MacScpMaxTxAttempts = m_MacCtlReTxTimer = m_MacMaxCtlReTx = 0;
@@ -51,9 +57,9 @@ CGXDLMSPrimeNbOfdmPlcMacSetup::CGXDLMSPrimeNbOfdmPlcMacSetup(std::string ln, uns
 
 //LN Constructor.
 CGXDLMSPrimeNbOfdmPlcMacSetup::CGXDLMSPrimeNbOfdmPlcMacSetup(std::string ln) :
-    CGXDLMSPrimeNbOfdmPlcMacSetup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_MAC_SETUP, ln, 0)
 {
-
+    InitAttributes();
 }
 
 unsigned char CGXDLMSPrimeNbOfdmPlcMacSetup::GetMacMinSwitchSearchTime()
@@ -215,7 +221,7 @@ int CGXDLMSPrimeNbOfdmPlcMacSetup::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSPrimeNbOfdmPlcMacSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcMacSetup::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_ERROR_CODE ret = DLMS_ERROR_CODE_OK;
     if (e.GetIndex() == 1)
@@ -264,7 +270,7 @@ int CGXDLMSPrimeNbOfdmPlcMacSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSVa
 }
 
 // Set value of given attribute.
-int CGXDLMSPrimeNbOfdmPlcMacSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcMacSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_ERROR_CODE ret = DLMS_ERROR_CODE_OK;
     if (e.GetIndex() == 1)

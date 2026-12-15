@@ -46,6 +46,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSMBusMasterPortSetup
 */
 class CGXDLMSMBusMasterPortSetup : public CGXDLMSObject
 {
+    void InitAttributes();
+
     DLMS_BAUD_RATE m_CommSpeed;
 public:
     //Constructor.

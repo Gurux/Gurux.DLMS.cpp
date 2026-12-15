@@ -202,12 +202,12 @@ public:
     // Convert integer to string.
     // value: Conveted value.
     // returns: Integer value as a string.
-    int IntegerToHex(long long value, std::string& result);
+    int IntegerToHex(GXInt64 value, std::string& result);
 
     // Convert integer to string.
     // value: Conveted value.
     // returns: Integer value as a string.
-    int IntegerToHex(unsigned long long value, std::string& result);
+    int IntegerToHex(GXUInt64 value, std::string& result);
 };
 #endif //DLMS_IGNORE_XML_TRANSLATOR
 #endif //GXDLMSTRANSLATOR_STRUCTURE_H

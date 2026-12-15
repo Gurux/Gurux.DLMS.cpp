@@ -805,6 +805,9 @@
     <ClInclude Include="..\include\GXCipher.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\GXCompression.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\GXSerialNumberCounter.h">
       <Filter>Header Files</Filter>
     </ClInclude>

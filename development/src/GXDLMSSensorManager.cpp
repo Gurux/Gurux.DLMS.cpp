@@ -421,7 +421,7 @@ int CGXDLMSSensorManager::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSSensorManager::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSensorManager::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 7)
     {
@@ -549,7 +549,7 @@ void CGXDLMSSensorManager::SetDefaultRawValue(const CGXDLMSVariant& value)
     m_DefaultRawValue = value;
 }
 
-int CGXDLMSSensorManager::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSensorManager::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() != 1 || GetMethodCount() == 0)
     {

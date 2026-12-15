@@ -45,6 +45,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSIecHdlcSetup
 */
 class CGXDLMSIecHdlcSetup : public CGXDLMSObject
 {
+    void InitAttributes();
+
     int m_InactivityTimeout;
     int m_DeviceAddress;
     int m_MaximumInfoLengthTransmit;

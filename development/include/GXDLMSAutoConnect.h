@@ -101,6 +101,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSAutoConnect
 */
 class CGXDLMSAutoConnect : public CGXDLMSObject
 {
+    void InitAttributes();
+
     DLMS_AUTO_CONNECT_MODE m_Mode;
     std::vector<std::pair< CGXDateTime, CGXDateTime> > m_CallingWindow;
     std::vector< std::string > m_Destinations;

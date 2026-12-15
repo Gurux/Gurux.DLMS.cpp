@@ -40,7 +40,7 @@
 #ifndef DLMS_IGNORE_SCHEDULE
 //Constructor.
 CGXDLMSSchedule::CGXDLMSSchedule() :
-    CGXDLMSSchedule("0.0.12.0.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SCHEDULE, "0.0.12.0.0.255", 0)
 {
 }
 
@@ -48,14 +48,12 @@ CGXDLMSSchedule::CGXDLMSSchedule() :
 CGXDLMSSchedule::CGXDLMSSchedule(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_SCHEDULE, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSSchedule::CGXDLMSSchedule(std::string ln) :
-    CGXDLMSSchedule(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SCHEDULE, ln, 0)
 {
-
 }
 
 CGXDLMSSchedule::~CGXDLMSSchedule()
@@ -149,7 +147,7 @@ int CGXDLMSSchedule::RemoveEntry(unsigned short index)
 }
 
 // Create a new entry.
-int CreateEntry(CGXDLMSSettings& settings, std::vector<CGXDLMSVariant>& arr, CGXDLMSScheduleEntry*& item)
+int CreateEntry(CGXDLMSSettings& /*settings*/, std::vector<CGXDLMSVariant>& arr, CGXDLMSScheduleEntry*& item)
 {
     int ret;
     CGXDLMSVariant tmp;

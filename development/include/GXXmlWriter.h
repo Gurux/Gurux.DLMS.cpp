@@ -42,7 +42,7 @@ class CGXXmlWriter
 {
     bool m_SkipDefaults;
     FILE* m_f;
-    const char* NEW_LINE = "\n";
+    const char* NEW_LINE;
     std::vector<std::string> m_Elements;
 
     //

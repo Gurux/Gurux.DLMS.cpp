@@ -272,7 +272,7 @@ int CGXDLMSHsplcMacSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSHsplcMacSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSHsplcMacSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -345,7 +345,7 @@ void CGXDLMSHsplcMacSetup::GetValues(std::vector<std::string>& values)
     }
 }
 
-int CGXDLMSHsplcMacSetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSHsplcMacSetup::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
     return 0;

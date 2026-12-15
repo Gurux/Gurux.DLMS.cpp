@@ -116,6 +116,11 @@ private:
         std::vector<CGXByteBuffer>& reply);
 
 public:
+#ifdef USE_COMPRESSION
+    void SetCompression(IGXCompression* value) { m_Settings.SetCompression(value); }
+    IGXCompression* GetCompression() const { return m_Settings.GetCompression(); }
+    CGXCompressionOptions& GetCompressionOptions() { return m_Settings.GetCompressionOptions(); }
+#endif
     /////////////////////////////////////////////////////////////////////////////
     //Constructor
     /////////////////////////////////////////////////////////////////////////////

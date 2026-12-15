@@ -37,6 +37,7 @@
 
 #include <string>
 #include "GXHelpers.h"
+#include <stdlib.h>
 #include "GXBytebuffer.h"
 #include "GXDLMSConverter.h"
 

@@ -37,7 +37,7 @@
 #ifndef DLMS_IGNORE_SFSK_MAC_COUNTERS
 //Constructor.
 CGXDLMSSFSKMacCounters::CGXDLMSSFSKMacCounters() :
-    CGXDLMSSFSKMacCounters("0.0.26.3.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SFSK_MAC_COUNTERS, "0.0.26.3.0.255", 0)
 {
 }
 
@@ -45,12 +45,11 @@ CGXDLMSSFSKMacCounters::CGXDLMSSFSKMacCounters() :
 CGXDLMSSFSKMacCounters::CGXDLMSSFSKMacCounters(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_SFSK_MAC_COUNTERS, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSSFSKMacCounters::CGXDLMSSFSKMacCounters(std::string ln) :
-    CGXDLMSSFSKMacCounters(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SFSK_MAC_COUNTERS, ln, 0)
 {
     m_PhysicalLayerDesynchronization = 0;
     m_TimeOutNotAddressedDesynchronization = 0;
@@ -374,7 +373,7 @@ int CGXDLMSSFSKMacCounters::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEven
 }
 
 // Set value of given attribute.
-int CGXDLMSSFSKMacCounters::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSFSKMacCounters::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = DLMS_ERROR_CODE_OK;
     switch (e.GetIndex())

@@ -45,6 +45,8 @@ https://www.gurux.fi/Gurux.DLMS.Objects.CGXDLMSIECLocalPortSetup
 */
 class CGXDLMSIECLocalPortSetup : public CGXDLMSObject
 {
+    void InitAttributes();
+
     std::string m_Password1;
     std::string m_Password2;
     std::string m_Password5;

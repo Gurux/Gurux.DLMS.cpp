@@ -39,13 +39,13 @@
 
 #ifndef DLMS_IGNORE_SAP_ASSIGNMENT
 CGXDLMSSapAssignment::CGXDLMSSapAssignment() :
-    CGXDLMSSapAssignment("0.0.41.0.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SAP_ASSIGNMENT, "0.0.41.0.0.255", 0)
 {
 }
 
 
 CGXDLMSSapAssignment::CGXDLMSSapAssignment(std::string ln) :
-    CGXDLMSSapAssignment(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SAP_ASSIGNMENT, ln, 0)
 {
 }
 
@@ -53,7 +53,6 @@ CGXDLMSSapAssignment::CGXDLMSSapAssignment(std::string ln) :
 CGXDLMSSapAssignment::CGXDLMSSapAssignment(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_SAP_ASSIGNMENT, ln, sn)
 {
-
 }
 
 std::map<int, std::string >& CGXDLMSSapAssignment::GetSapAssignmentList()
@@ -133,7 +132,7 @@ int CGXDLMSSapAssignment::GetDataType(int index, DLMS_DATA_TYPE& type)
 
 
 // Returns value of given attribute.
-int CGXDLMSSapAssignment::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSapAssignment::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -184,7 +183,7 @@ int CGXDLMSSapAssignment::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
 /*
  * Set value of given attribute.
  */
-int CGXDLMSSapAssignment::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSapAssignment::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -240,7 +239,7 @@ int CGXDLMSSapAssignment::RemoveSap(CGXDLMSClient* client, std::string& name, st
 }
 
 
-int CGXDLMSSapAssignment::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSapAssignment::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

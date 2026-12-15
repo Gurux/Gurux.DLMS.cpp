@@ -46,6 +46,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSIp4Setup
 */
 class CGXDLMSIp4Setup : public CGXDLMSObject
 {
+    void InitAttributes();
+
     std::string m_DataLinkLayerReference;
     unsigned int m_IPAddress;
     std::vector<unsigned int> m_MulticastIPAddress;

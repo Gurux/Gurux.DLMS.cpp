@@ -46,6 +46,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSModemConfiguration
 */
 class CGXDLMSModemConfiguration : public CGXDLMSObject
 {
+    void InitAttributes();
+
     std::vector<CGXDLMSModemInitialisation> m_InitialisationStrings;
     std::vector< std::string > m_ModemProfile;
     DLMS_BAUD_RATE m_CommunicationSpeed;

@@ -43,6 +43,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSRegister
 */
 class CGXDLMSRegister : public CGXDLMSObject
 {
+    void InitAttributes();
+
 protected:
     CGXDLMSVariant m_Value;
     signed char m_Scaler;

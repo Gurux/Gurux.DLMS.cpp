@@ -47,6 +47,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSGSMDiagnostic
 */
 class CGXDLMSGSMDiagnostic : public CGXDLMSObject
 {
+    void InitAttributes();
+
     /**
     * Name of network operator.
     */

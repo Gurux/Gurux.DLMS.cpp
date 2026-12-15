@@ -54,12 +54,12 @@ CGXAsn1Variant::CGXAsn1Variant(double value)
 }
 
 
-CGXAsn1Variant::CGXAsn1Variant(unsigned long long value)
+CGXAsn1Variant::CGXAsn1Variant(GXUInt64 value)
 {
     m_Value = value;
 }
 
-CGXAsn1Variant::CGXAsn1Variant(long long value)
+CGXAsn1Variant::CGXAsn1Variant(GXInt64 value)
 {
     m_Value = value;
 }
@@ -214,7 +214,7 @@ CGXAsn1Variant& CGXAsn1Variant::operator=(
 }
 
 CGXAsn1Variant& CGXAsn1Variant::operator=(
-    unsigned long long value)
+    GXUInt64 value)
 {
     m_Value.Clear();
     m_Value = value;
@@ -222,7 +222,7 @@ CGXAsn1Variant& CGXAsn1Variant::operator=(
 }
 
 CGXAsn1Variant& CGXAsn1Variant::operator=(
-    long long value)
+    GXInt64 value)
 {
     m_Value.Clear();
     m_Value = value;

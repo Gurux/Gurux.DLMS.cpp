@@ -40,13 +40,19 @@
 #ifndef DLMS_IGNORE_DISCONNECT_CONTROL
 //Constructor.
 CGXDLMSDisconnectControl::CGXDLMSDisconnectControl() :
-    CGXDLMSDisconnectControl("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_DISCONNECT_CONTROL, "", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSDisconnectControl::CGXDLMSDisconnectControl(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_DISCONNECT_CONTROL, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSDisconnectControl::InitAttributes()
 {
     m_ControlState = DLMS_CONTROL_STATE_DISCONNECTED;
     m_ControlMode = DLMS_CONTROL_MODE_NONE;
@@ -56,9 +62,9 @@ CGXDLMSDisconnectControl::CGXDLMSDisconnectControl(std::string ln, unsigned shor
 
 //LN Constructor.
 CGXDLMSDisconnectControl::CGXDLMSDisconnectControl(std::string ln) :
-    CGXDLMSDisconnectControl(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_DISCONNECT_CONTROL, ln, 0)
 {
-
+    InitAttributes();
 }
 
 /**
@@ -182,7 +188,7 @@ int CGXDLMSDisconnectControl::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSDisconnectControl::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSDisconnectControl::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -214,7 +220,7 @@ int CGXDLMSDisconnectControl::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEv
 }
 
 // Set value of given attribute.
-int CGXDLMSDisconnectControl::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSDisconnectControl::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

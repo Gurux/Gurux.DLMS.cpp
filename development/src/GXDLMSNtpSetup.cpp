@@ -39,7 +39,7 @@
 
 //Constructor.
 CGXDLMSNtpSetup::CGXDLMSNtpSetup() :
-    CGXDLMSNtpSetup("0.0.25.10.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_NTP_SETUP, "0.0.25.10.0.255", 0)
 {
 }
 
@@ -47,14 +47,12 @@ CGXDLMSNtpSetup::CGXDLMSNtpSetup() :
 CGXDLMSNtpSetup::CGXDLMSNtpSetup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_NTP_SETUP, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSNtpSetup::CGXDLMSNtpSetup(std::string ln) :
-    CGXDLMSNtpSetup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_NTP_SETUP, ln, 0)
 {
-
 }
 
 bool CGXDLMSNtpSetup::GetActivated()
@@ -224,7 +222,7 @@ int CGXDLMSNtpSetup::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSNtpSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSNtpSetup::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = DLMS_ERROR_CODE_OK;
     switch (e.GetIndex())
@@ -281,7 +279,7 @@ int CGXDLMSNtpSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e
 }
 
 // Set value of given attribute.
-int CGXDLMSNtpSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSNtpSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = DLMS_ERROR_CODE_OK;
     switch (e.GetIndex())
@@ -366,7 +364,7 @@ int CGXDLMSNtpSetup::DeleteAuthenticationKey(CGXDLMSClient* client, uint32_t id,
     return client->Method(this, 3, data, DLMS_DATA_TYPE_ARRAY, reply);
 }
 
-int CGXDLMSNtpSetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSNtpSetup::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

@@ -25,6 +25,7 @@
 // SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
 // --------------------------------------------------------------------------
 
+#include <iomanip>
 #include <assert.h>
 #include <cstdlib>
 #include "../include/GXDLMSTranslatorStructure.h"
@@ -451,7 +452,7 @@ int CGXDLMSTranslatorStructure::IntegerToHex(unsigned long value, int desimals, 
     return IntegerToHex(value, desimals, false, result);
 }
 
-int CGXDLMSTranslatorStructure::IntegerToHex(long value, int desimals, bool forceHex, std::string& result)
+int CGXDLMSTranslatorStructure::IntegerToHex(long value, int desimals, bool /*forceHex*/, std::string& result)
 {
     if (m_ShowNumericsAsHex && m_OutputType == DLMS_TRANSLATOR_OUTPUT_TYPE_SIMPLE_XML)
     {
@@ -483,7 +484,7 @@ int CGXDLMSTranslatorStructure::IntegerToHex(long value, int desimals, bool forc
     return 0;
 }
 
-int CGXDLMSTranslatorStructure::IntegerToHex(unsigned long value, int desimals, bool forceHex, std::string& result)
+int CGXDLMSTranslatorStructure::IntegerToHex(unsigned long value, int desimals, bool /*forceHex*/, std::string& result)
 {
     if (m_ShowNumericsAsHex && m_OutputType == DLMS_TRANSLATOR_OUTPUT_TYPE_SIMPLE_XML)
     {
@@ -529,56 +530,26 @@ int CGXDLMSTranslatorStructure::IntegerToHex(unsigned long value, std::string& r
     return 0;
 }
 
-int CGXDLMSTranslatorStructure::IntegerToHex(long long value, std::string& result)
+int CGXDLMSTranslatorStructure::IntegerToHex(GXInt64 value, std::string& result)
 {
-    // Twenty decimal digits and a terminator must fit even at UINT64_MAX.
-    char number[32];
     if (m_ShowNumericsAsHex && m_OutputType == DLMS_TRANSLATOR_OUTPUT_TYPE_SIMPLE_XML)
     {
-#if _MSC_VER > 1000
-        sprintf_s(number, sizeof(number), "%.16llX", value);
-#else
-        sprintf(number, "%.16llX", value);
-#endif
+        return IntegerToHex(static_cast<GXUInt64>(value), result);
     }
-    else
-    {
-#if defined(_WIN32) || defined(_WIN64)//Windows
-#if _MSC_VER > 1000
-        sprintf_s(number, sizeof(number), "%lld", value);
-#else
-        sprintf(number, "%I64d", value);
-#endif
-
-#else
-        sprintf(number, "%lld", value);
-#endif
-    }
-    result = number;
+    result = GXHelpers::NumberToString(value);
     return 0;
 }
 
-int CGXDLMSTranslatorStructure::IntegerToHex(unsigned long long value, std::string& result)
+int CGXDLMSTranslatorStructure::IntegerToHex(GXUInt64 value, std::string& result)
 {
-    // Twenty decimal digits and a terminator must fit even at UINT64_MAX.
-    char number[32];
+    std::ostringstream stream;
+    stream.imbue(std::locale::classic());
     if (m_ShowNumericsAsHex && m_OutputType == DLMS_TRANSLATOR_OUTPUT_TYPE_SIMPLE_XML)
     {
-#if _MSC_VER > 1000
-        sprintf_s(number, sizeof(number), "%.16I64X", value);
-#else
-        sprintf(number, "%.16llX", value);
-#endif
+        stream << std::uppercase << std::hex << std::setw(16) << std::setfill('0');
     }
-    else
-    {
-#if _MSC_VER > 1000
-        sprintf_s(number, sizeof(number), "%I64u", value);
-#else
-        sprintf(number, "%llu", value);
-#endif
-    }
-    result = number;
+    stream << value;
+    result = stream.str();
     return 0;
 }
 #endif //DLMS_IGNORE_XML_TRANSLATOR

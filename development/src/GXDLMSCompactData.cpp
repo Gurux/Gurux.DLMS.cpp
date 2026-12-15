@@ -39,7 +39,7 @@
 #ifndef DLMS_IGNORE_COMPACT_DATA
 //Constructor.
 CGXDLMSCompactData::CGXDLMSCompactData() :
-    CGXDLMSCompactData("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_COMPACT_DATA, "", 0)
 {
 }
 
@@ -47,14 +47,12 @@ CGXDLMSCompactData::CGXDLMSCompactData() :
 CGXDLMSCompactData::CGXDLMSCompactData(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_COMPACT_DATA, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSCompactData::CGXDLMSCompactData(std::string ln) :
-    CGXDLMSCompactData(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_COMPACT_DATA, ln, 0)
 {
-
 }
 
 CGXDLMSCompactData::~CGXDLMSCompactData()

@@ -44,6 +44,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSTcpUdpSetup
 */
 class CGXDLMSTcpUdpSetup : public CGXDLMSObject
 {
+    void InitAttributes();
+
     int m_Port;
     std::string m_IPReference;
     int m_MaximumSimultaneousConnections;

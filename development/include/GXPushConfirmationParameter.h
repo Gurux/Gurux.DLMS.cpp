@@ -34,6 +34,7 @@
 
 #ifndef GXPUSHCONFIRMATIONPARAMETER_H
 #define GXPUSHCONFIRMATIONPARAMETER_H
+#include <sstream>
 
 #include "GXIgnore.h"
 #ifndef DLMS_IGNORE_PUSH_SETUP
@@ -94,7 +95,9 @@ public:
         std::string str;
         str += m_StartDate.ToString();
         str += ", ";
-        str += std::to_string(m_Interval);
+        std::ostringstream number;
+        number << m_Interval;
+        str += number.str();
         return str;
     }
 };

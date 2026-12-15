@@ -226,7 +226,7 @@ int CGXDLMSSmtpSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& 
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSSmtpSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSmtpSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -302,7 +302,7 @@ void CGXDLMSSmtpSetup::GetValues(std::vector<std::string>& values)
     }
 }
 
-int CGXDLMSSmtpSetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSmtpSetup::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
     return 0;

@@ -32,18 +32,27 @@
 // Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
 //---------------------------------------------------------------------------
 
+#include <limits.h>
+#include "../include/GXHelpers.h"
 #include "../include/GXPkcs10.h"
 #include "../include/GXEcdsa.h"
-#if defined(_WIN32) || defined(_WIN64)//Windows includes
-#include <Winsock.h> //Add support for sockets
+#ifdef _WIN32
+#include <windows.h>
+#include <winhttp.h>
+#pragma comment(lib, "winhttp.lib")
+#elif defined(GX_USE_CURL)
+#include <curl/curl.h>
 #endif
-#if defined(__linux__)//linux includes
-#include <unistd.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
-#include <netdb.h>
-#endif
+
+static CGXAsn1Integer* SignatureInteger(CGXByteBuffer& raw)
+{
+    unsigned long first = 0;
+    while (first + 1 < raw.GetSize() && raw.GetData()[first] == 0) ++first;
+    CGXByteBuffer der;
+    if (raw.GetData()[first] & 0x80) der.SetUInt8(0);
+    der.Set(raw.GetData() + first, raw.GetSize() - first);
+    return new CGXAsn1Integer(der);
+}
 
 int CGXPkcs10::GetData(
     CGXAsn1Sequence* value)
@@ -186,61 +195,14 @@ int CGXPkcs10::Init(
                                         }
                                         if (CGXAsn1BitString* signature = dynamic_cast<CGXAsn1BitString*>(seq->GetValues()->at(2)))
                                         {
-                                            //Get raw data.
-                                            CGXDLMSVariant value;
-                                            unsigned long count;
-                                            CGXByteBuffer tmp2;
-                                            data.SetPosition(0);
-                                            ret = tmp2.Set(data.GetData(), data.Available());
-                                            ret = CGXAsn1Converter::GetNext(tmp2, value);
-                                            tmp2.SetSize(tmp2.GetPosition());
-                                            tmp2.SetPosition(1);
-                                            ret = GXHelpers::GetObjectCount(tmp2, count);
-                                            //Get signature.
                                             m_Signature = signature->GetValue();
-                                            CGXEcdsa e(m_PublicKey);
-                                            CGXAsn1Base* tmp3;
-                                            CGXByteBuffer bb, bb2;
-                                            m_Signature.ToByteBuffer(bb);
-                                            ret = CGXAsn1Converter::FromByteArray(bb, tmp3);
-                                            bb.Clear();
-                                            int size = m_SignatureAlgorithm == DLMS_HASH_ALGORITHM_SHA_256_WITH_ECDSA ? 32 : 48;
-                                            //Some implementations might add extra byte. It must removed.
-                                            if (CGXAsn1Sequence* tmp4 = dynamic_cast<CGXAsn1Sequence*>(tmp3))
-                                            {
-                                                if (CGXAsn1Variant* tmp5 = dynamic_cast<CGXAsn1Variant*>(tmp4->GetValues()->at(0)))
-                                                {
-                                                    ret = bb.Set(tmp5->GetValue().byteArr + (tmp5->GetValue().GetSize() == size ? 0 : 1), size);
-                                                    if (CGXAsn1Variant* tmp6 = dynamic_cast<CGXAsn1Variant*>(tmp4->GetValues()->at(1)))
-                                                    {
-                                                        ret = bb.Set(tmp6->GetValue().byteArr + (tmp6->GetValue().GetSize() == size ? 0 : 1), size);
-                                                        ret = tmp2.SubArray(tmp2.GetPosition(), tmp2.Available(), bb2);
-                                                        data.SetPosition(0);
-                                                        bool verify;
-                                                        if (e.Verify(bb, bb2, verify) != 0 ||
-                                                            verify != true)
-                                                        {
-#ifdef _DEBUG
-                                                            printf("Invalid Signature.\n");
-#endif //_DEBUG
-                                                            ret = DLMS_ERROR_CODE_INVALID_PARAMETER;
-                                                        }
-                                                    }
-                                                    else
-                                                    {
-                                                        ret = DLMS_ERROR_CODE_INVALID_PARAMETER;
-                                                    }
-                                                }
-                                                else
-                                                {
-                                                    ret = DLMS_ERROR_CODE_INVALID_PARAMETER;
-                                                }
-
-                                            }
-                                            else
-                                            {
+                                            CGXEcdsa verifier(m_PublicKey);
+                                            bool valid = false;
+                                            const DLMS_HASH_ALGORITHM expected = m_PublicKey.GetScheme() == ECC_P256 ?
+                                                DLMS_HASH_ALGORITHM_SHA_256_WITH_ECDSA : DLMS_HASH_ALGORITHM_SHA_384_WITH_ECDSA;
+                                            if (m_SignatureAlgorithm != expected || signature->GetPadBits() != 0 ||
+                                                verifier.VerifyDer(data, signature->GetValue(), valid) != 0 || !valid)
                                                 ret = DLMS_ERROR_CODE_INVALID_PARAMETER;
-                                            }
                                         }
                                         else
                                         {
@@ -423,7 +385,7 @@ std::string CGXPkcs10::ToString()
     bb += "PKCS #10 certificate request:";
     bb += "\n";
     bb += "Version: ";
-    bb += std::to_string(1 + m_Version);
+    bb += GXHelpers::NumberToString(1 + m_Version);
     bb += "\n";
     bb += "Subject: ";
     bb += m_Subject;
@@ -501,12 +463,12 @@ int CGXPkcs10::Sign(
                 ret = signature.SubArray(0, size, bb);
                 if (ret == 0)
                 {
-                    s.GetValues()->push_back(new CGXAsn1Integer(bb));
+                    s.GetValues()->push_back(SignatureInteger(bb));
                     bb.Clear();
                     ret = signature.SubArray(size, size, bb);
                     if (ret == 0)
                     {
-                        s.GetValues()->push_back(new CGXAsn1Integer(bb));
+                        s.GetValues()->push_back(SignatureInteger(bb));
                         bb.Clear();
                         ret = CGXAsn1Converter::ToByteArray(&s, bb);
                         m_Signature = bb;
@@ -535,7 +497,7 @@ int CGXPkcs10::CreateCertificateSigningRequest(
     pkc10.m_PublicKey = kp.first;
     pkc10.m_Subject = subject;
     DLMS_HASH_ALGORITHM algorithm;
-    if (kp.second.m_RawValue.m_Size < 70)
+    if (kp.first.GetScheme() == ECC_P256)
     {
         algorithm = DLMS_HASH_ALGORITHM_SHA_256_WITH_ECDSA;
     }
@@ -553,11 +515,69 @@ int CGXPkcs10::CreateCertificateSigningRequest(
     return ret;
 }
 
+#if defined(GX_USE_CURL) && !defined(_WIN32)
+static size_t ReceiveCertificates(char* data, size_t size, size_t count, void* context)
+{
+    std::string& body = *static_cast<std::string*>(context);
+    if (size * count > 1048576 - body.size()) return 0;
+    body.append(data, size * count);
+    return size * count;
+}
+#endif
+
+static bool RequestCertificates(const std::string& input, std::string& body)
+{
+#ifdef _WIN32
+    HINTERNET session = WinHttpOpen(L"Gurux DLMS", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, NULL, NULL, 0);
+    if (!session) return false;
+    WinHttpSetTimeouts(session, 15000, 15000, 15000, 60000);
+    HINTERNET host = WinHttpConnect(session, L"certificates.gurux.fi", INTERNET_DEFAULT_HTTPS_PORT, 0);
+    HINTERNET request = host ? WinHttpOpenRequest(host, L"POST", L"/api/CertificateGenerator",
+        NULL, NULL, NULL, WINHTTP_FLAG_SECURE) : NULL;
+    DWORD status = 0, length = sizeof(status), redirects = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
+    bool ok = request && WinHttpSetOption(request, WINHTTP_OPTION_REDIRECT_POLICY, &redirects, sizeof(redirects)) &&
+        WinHttpSendRequest(request, L"Content-Type: application/json", (DWORD)-1, (void*)input.data(),
+            (DWORD)input.size(), (DWORD)input.size(), 0) && WinHttpReceiveResponse(request, NULL) &&
+        WinHttpQueryHeaders(request, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, NULL, &status, &length, NULL) &&
+        status == 200;
+    while (ok)
+    {
+        char buffer[4096];
+        DWORD n = 0;
+        ok = WinHttpReadData(request, buffer, sizeof(buffer), &n) && body.size() + n <= 1048576;
+        if (!ok || !n) break;
+        body.append(buffer, n);
+    }
+    if (request) WinHttpCloseHandle(request);
+    if (host) WinHttpCloseHandle(host);
+    WinHttpCloseHandle(session);
+    return ok;
+#elif defined(GX_USE_CURL)
+    CURL* curl = curl_easy_init();
+    if (!curl) return false;
+    curl_slist* headers = curl_slist_append(NULL, "Content-Type: application/json");
+    curl_easy_setopt(curl, CURLOPT_URL, "https://certificates.gurux.fi/api/CertificateGenerator");
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 90L);
+    curl_easy_setopt(curl, CURLOPT_POSTFIELDS, input.c_str());
+    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, ReceiveCertificates);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &body);
+    long status = 0;
+    bool ok = curl_easy_perform(curl) == CURLE_OK &&
+        curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status) == CURLE_OK && status == 200;
+    curl_slist_free_all(headers);
+    curl_easy_cleanup(curl);
+    return ok;
+#else
+    return false;
+#endif
+}
+
 int CGXPkcs10::GetCertificate(
     std::vector<CGXCertificateRequest>& certifications,
     std::vector <CGXx509Certificate>& certificates)
 {
-    const char* address = "certificates.gurux.fi";
+    if (certifications.empty()) return DLMS_ERROR_CODE_INVALID_PARAMETER;
     std::string usage;
     for (std::vector<CGXCertificateRequest>::iterator it = certifications.begin();
         it != certifications.end(); ++it)
@@ -570,14 +590,14 @@ int CGXPkcs10::GetCertificate(
         {
         case DLMS_CERTIFICATE_TYPE_DIGITAL_SIGNATURE:
             usage.append(
-                std::to_string(DLMS_KEY_USAGE_DIGITAL_SIGNATURE));
+                GXHelpers::NumberToString(DLMS_KEY_USAGE_DIGITAL_SIGNATURE));
             break;
         case DLMS_CERTIFICATE_TYPE_KEY_AGREEMENT:
-            usage.append(std::to_string(DLMS_KEY_USAGE_KEY_AGREEMENT));
+            usage.append(GXHelpers::NumberToString(DLMS_KEY_USAGE_KEY_AGREEMENT));
             break;
         case DLMS_CERTIFICATE_TYPE_TLS:
             usage.append(
-                std::to_string(DLMS_KEY_USAGE_DIGITAL_SIGNATURE |
+                GXHelpers::NumberToString(DLMS_KEY_USAGE_DIGITAL_SIGNATURE |
                     DLMS_KEY_USAGE_KEY_AGREEMENT));
             break;
         default:
@@ -588,8 +608,8 @@ int CGXPkcs10::GetCertificate(
         }
         if (it->GetExtendedKeyUsage() != DLMS_EXTENDED_KEY_USAGE_NONE)
         {
-            usage.append(", \"ExtendedDLMS_KEY_USAGE\":");
-            usage.append(std::to_string(it->GetExtendedKeyUsage()));
+            usage.append(", \"ExtendedKeyUsage\":");
+            usage.append(GXHelpers::NumberToString(it->GetExtendedKeyUsage()));
         }
         usage.append(", \"CSR\":\"");
         std::string der;
@@ -604,155 +624,34 @@ int CGXPkcs10::GetCertificate(
     std::string input = "{\"Certificates\":[";
     input.append(usage);
     input.append("]}");
-    int conn = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-    struct hostent* host = NULL;
-    if (inet_addr(address) == INADDR_NONE)
-    {
-        host = gethostbyname(address);
-    }
-    else
-    {
-        unsigned int addr = inet_addr(address);
-        host = gethostbyaddr((char*)&addr, sizeof(addr), AF_INET);
-    }
-    if (host == NULL)
-    {
-#if defined(_WIN32) || defined(_WIN64)//Windows includes
-        closesocket(conn);
-#else
-        close(conn);
-#endif
-        return DLMS_ERROR_CODE_INVALID_PARAMETER;
-    }
-    struct sockaddr_in server;
-    server.sin_addr.s_addr = *((unsigned long*)host->h_addr);
-    server.sin_family = AF_INET;
-    server.sin_port = htons(80);
-    if (connect(conn,
-        (struct sockaddr*)&server,
-        sizeof(server)))
-    {
-#if defined(_WIN32) || defined(_WIN64)//Windows includes
-        closesocket(conn);
-#else
-        close(conn);
-#endif
-        return DLMS_ERROR_CODE_INVALID_PARAMETER;
-    }
-    std::string data = "POST /api/CertificateGenerator HTTP/1.1\r\n";
-    data += "Content-Type: application/json\r\n";
-    data += "Host: ";
-    data += address;
-    data += "\r\nContent-Length:";
-    data += std::to_string(input.size());
-    data += "\r\n";
-    data += "Expect: 100-continue\r\n";
-    data += "\r\n";
-    char buffer[1024];
-    int ret = send(conn, data.c_str(), data.size(), 0);
-    ret = recv(conn, buffer, sizeof(buffer), 0);
-    //Wait continue msg from the server.
-    if (ret <= 0)
-    {
-#ifdef _DEBUG
-        printf("Failed to get reply from the Gurux server.\r\n");
-#endif //_DEBUG
-#if defined(_WIN32) || defined(_WIN64)//Windows includes
-        closesocket(conn);
-#else
-        close(conn);
-#endif
-        return DLMS_ERROR_CODE_INVALID_PARAMETER;
-    }
     std::string reply;
-    reply.append(buffer, ret);
-    if (reply != "HTTP/1.1 100 Continue\r\n\r\n")
-    {
-#ifdef _DEBUG
-        printf("Failed to get reply from the Gurux server.\r\n");
-#endif //_DEBUG
-#if defined(_WIN32) || defined(_WIN64)//Windows includes
-        closesocket(conn);
-#else
-        close(conn);
-#endif
+    if (!RequestCertificates(input, reply)) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    const char* whitespace = " \t\r\n";
+    size_t pos = reply.find("\"Certificates\"");
+    if (pos == std::string::npos) pos = reply.find("\"certificates\"");
+    if (pos == std::string::npos || (pos = reply.find('[', pos)) == std::string::npos)
         return DLMS_ERROR_CODE_INVALID_PARAMETER;
-    }
-    reply.clear();
-    ret = send(conn, input.c_str(), input.size(), 0);
-    do
+    std::vector<CGXx509Certificate> result;
+    for (size_t i = 0; i < certifications.size(); ++i)
     {
-        ret = recv(conn, buffer, sizeof(buffer), 0);
-        if (ret <= 0)
-        {
-            break;
-        }
-        reply.append(buffer, ret);
-    } while (reply.rfind("\r\n0\r\n\r\n") == std::string::npos);
-    if (reply.find("200 OK\r\n") == std::string::npos)
-    {
-#ifdef _DEBUG
-        printf("Failed to get certificates from the server.\r\n %s.\r\n", reply.c_str());
-#endif //_DEBUG
-        ret = DLMS_ERROR_CODE_INVALID_PARAMETER;
+        pos = reply.find_first_not_of(whitespace, pos + 1);
+        if (pos == std::string::npos || reply[pos] != '"') return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        size_t end = reply.find('"', ++pos);
+        if (end == std::string::npos) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        std::string encoded = reply.substr(pos, end - pos);
+        CGXx509Certificate cert;
+        int ret = CGXx509Certificate::FromDer(encoded, cert);
+        if (ret != 0) return ret;
+        if (!certifications[i].m_Certificate->m_PublicKey.m_RawValue.Compare(
+            cert.m_PublicKey.m_RawValue.m_Data, cert.m_PublicKey.m_RawValue.m_Size))
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        result.push_back(cert);
+        pos = reply.find_first_not_of(whitespace, end + 1);
+        if (pos == std::string::npos || reply[pos] != (i + 1 == certifications.size() ? ']' : ','))
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
     }
-    else
-    {
-        size_t pos = reply.find("[");
-        if (pos == std::string::npos)
-        {
-#ifdef _DEBUG
-            printf("Certificates are missing.\r\n");
-#endif //_DEBUG
-            ret = DLMS_ERROR_CODE_INVALID_PARAMETER;
-        }
-        else
-        {
-            reply = reply.substr(pos + 2);
-            pos = reply.rfind("]");
-            if (pos == std::string::npos)
-            {
-#ifdef _DEBUG
-                printf("Certificates are missing.\r\n");
-#endif //_DEBUG
-                ret = DLMS_ERROR_CODE_INVALID_PARAMETER;
-            }
-            else
-            {
-                reply = reply.substr(0, pos - 1);
-                std::vector< std::string > list = GXHelpers::Split(reply, "\",", true);
-                pos = 0;
-                for (std::vector< std::string >::iterator it = list.begin();
-                    it != list.end(); ++it)
-                {
-                    CGXx509Certificate cert;
-                    ret = CGXx509Certificate::FromDer(*it, cert);
-                    if (ret != 0)
-                    {
-                        break;
-                    }
-                    if (!certifications.at(pos).m_Certificate->m_PublicKey.m_RawValue.Compare(
-                        cert.m_PublicKey.m_RawValue.m_Data, cert.m_PublicKey.m_RawValue.m_Size))
-                    {
-#ifdef _DEBUG
-                        printf("Create certificate signingRequest generated wrong public key.\r\n");
-#endif //_DEBUG
-                        ret = DLMS_ERROR_CODE_INVALID_PARAMETER;
-                        break;
-                    }
-                    ++pos;
-                    certificates.push_back(cert);
-
-                }
-            }
-        }
-    }
-#if defined(_WIN32) || defined(_WIN64)
-    closesocket(conn);
-#else
-    close(conn);
-#endif
-    return ret;
+    certificates.swap(result);
+    return 0;
 }
 
 #if defined(_WIN32) || defined(_WIN64) || defined(__linux__)

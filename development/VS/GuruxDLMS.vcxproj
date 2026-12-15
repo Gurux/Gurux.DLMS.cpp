@@ -422,6 +422,7 @@
     <ClInclude Include="..\include\gxbytebuffer.h" />
     <ClInclude Include="..\include\GXChargeTable.h" />
     <ClInclude Include="..\include\GXCipher.h" />
+    <ClInclude Include="..\include\GXCompression.h" />
     <ClInclude Include="..\include\GXCommodity.h" />
     <ClInclude Include="..\include\GXCreditChargeConfiguration.h" />
     <ClInclude Include="..\include\GXCryptoKeyParameter.h" />

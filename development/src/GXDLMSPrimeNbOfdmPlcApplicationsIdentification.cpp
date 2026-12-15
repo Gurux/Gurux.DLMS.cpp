@@ -37,13 +37,19 @@
 #ifndef DLMS_IGNORE_PRIME_NB_OFDM_PLC_APPLICATIONS_IDENTIFICATION
 //Constructor.
 CGXDLMSPrimeNbOfdmPlcApplicationsIdentification::CGXDLMSPrimeNbOfdmPlcApplicationsIdentification() :
-    CGXDLMSPrimeNbOfdmPlcApplicationsIdentification("0.0.28.7.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_APPLICATIONS_IDENTIFICATION, "0.0.28.7.0.255", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSPrimeNbOfdmPlcApplicationsIdentification::CGXDLMSPrimeNbOfdmPlcApplicationsIdentification(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_APPLICATIONS_IDENTIFICATION, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSPrimeNbOfdmPlcApplicationsIdentification::InitAttributes()
 {
     m_VendorId = 0;
     m_ProductId = 0;
@@ -51,9 +57,9 @@ CGXDLMSPrimeNbOfdmPlcApplicationsIdentification::CGXDLMSPrimeNbOfdmPlcApplicatio
 
 //LN Constructor.
 CGXDLMSPrimeNbOfdmPlcApplicationsIdentification::CGXDLMSPrimeNbOfdmPlcApplicationsIdentification(std::string ln) :
-    CGXDLMSPrimeNbOfdmPlcApplicationsIdentification(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_APPLICATIONS_IDENTIFICATION, ln, 0)
 {
-
+    InitAttributes();
 }
 
 std::string& CGXDLMSPrimeNbOfdmPlcApplicationsIdentification::GetFirmwareVersion()
@@ -155,7 +161,7 @@ int CGXDLMSPrimeNbOfdmPlcApplicationsIdentification::GetDataType(int index, DLMS
 }
 
 // Returns value of given attribute.
-int CGXDLMSPrimeNbOfdmPlcApplicationsIdentification::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcApplicationsIdentification::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_ERROR_CODE ret = DLMS_ERROR_CODE_OK;
     if (e.GetIndex() == 1)
@@ -189,7 +195,7 @@ int CGXDLMSPrimeNbOfdmPlcApplicationsIdentification::GetValue(CGXDLMSSettings& s
 }
 
 // Set value of given attribute.
-int CGXDLMSPrimeNbOfdmPlcApplicationsIdentification::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcApplicationsIdentification::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_ERROR_CODE ret = DLMS_ERROR_CODE_OK;
     if (e.GetIndex() == 1)

@@ -256,7 +256,7 @@ int CGXByteBuffer::SetUInt32ByIndex(unsigned long index, unsigned long item)
     return 0;
 }
 
-int CGXByteBuffer::SetUInt64(unsigned long long item)
+int CGXByteBuffer::SetUInt64(GXUInt64 item)
 {
     if (m_Capacity == 0 || m_Size + 8 > m_Capacity)
     {
@@ -358,9 +358,9 @@ int CGXByteBuffer::SetInt32(long item)
     return CGXByteBuffer::SetUInt32((unsigned long)item);
 }
 
-int CGXByteBuffer::SetInt64(long long item)
+int CGXByteBuffer::SetInt64(GXInt64 item)
 {
-    return CGXByteBuffer::SetUInt64((unsigned long long) item);
+    return CGXByteBuffer::SetUInt64((GXUInt64) item);
 }
 
 int CGXByteBuffer::Set(const void* pSource, unsigned long count)
@@ -506,7 +506,7 @@ int CGXByteBuffer::GetUInt32(unsigned long* value)
     {
         return DLMS_ERROR_CODE_OUTOFMEMORY;
     }
-    *value = m_Data[m_Position] << 24 |
+    *value = static_cast<unsigned long>(m_Data[m_Position]) << 24 |
         m_Data[m_Position + 1] << 16 |
         m_Data[m_Position + 2] << 8 |
         m_Data[m_Position + 3];
@@ -539,8 +539,13 @@ int CGXByteBuffer::GetInt16(short* value)
 
 int CGXByteBuffer::GetInt32(long* value)
 {
-    int ret = GetUInt32(m_Position, (unsigned long*)value);
-    m_Position += 4;
+    unsigned long raw;
+    int ret = GetUInt32(&raw);
+    if (ret == 0)
+    {
+        *value = raw <= 0x7FFFFFFFUL ? static_cast<long>(raw) :
+            -1L - static_cast<long>(0xFFFFFFFFUL - raw);
+    }
     return ret;
 }
 
@@ -550,16 +555,16 @@ int CGXByteBuffer::GetUInt32(unsigned long index, unsigned long* value)
     {
         return DLMS_ERROR_CODE_OUTOFMEMORY;
     }
-    *value = m_Data[index] << 24 |
+    *value = static_cast<unsigned long>(m_Data[index]) << 24 |
         m_Data[index + 1] << 16 |
         m_Data[index + 2] << 8 |
         m_Data[index + 3];
     return 0;
 }
 
-int CGXByteBuffer::GetInt64(long long* value)
+int CGXByteBuffer::GetInt64(GXInt64* value)
 {
-    int ret = CGXByteBuffer::GetUInt64(m_Position, (unsigned long long*) value);
+    int ret = CGXByteBuffer::GetUInt64(m_Position, (GXUInt64*) value);
     if (ret == 0)
     {
         m_Position += 8;
@@ -567,7 +572,7 @@ int CGXByteBuffer::GetInt64(long long* value)
     return ret;
 }
 
-int CGXByteBuffer::GetUInt64(unsigned long long* value)
+int CGXByteBuffer::GetUInt64(GXUInt64* value)
 {
     int ret = CGXByteBuffer::GetUInt64(m_Position, value);
     if (ret == 0)
@@ -577,20 +582,20 @@ int CGXByteBuffer::GetUInt64(unsigned long long* value)
     return ret;
 }
 
-int CGXByteBuffer::GetUInt64(unsigned long index, unsigned long long* value)
+int CGXByteBuffer::GetUInt64(unsigned long index, GXUInt64* value)
 {
     if (index + 8 > m_Size)
     {
         return DLMS_ERROR_CODE_OUTOFMEMORY;
     }
-    *value = (unsigned long long)m_Data[index] << 56 |
-        (unsigned long long) m_Data[index + 1] << 48 |
-        (unsigned long long) m_Data[index + 2] << 40 |
-        (unsigned long long) m_Data[index + 3] << 32 |
-        (unsigned long long) m_Data[index + 4] << 24 |
-        (unsigned long long) m_Data[index + 5] << 16 |
-        (unsigned long long) m_Data[index + 6] << 8 |
-        (unsigned long long) m_Data[index + 7];
+    *value = (GXUInt64)m_Data[index] << 56 |
+        (GXUInt64) m_Data[index + 1] << 48 |
+        (GXUInt64) m_Data[index + 2] << 40 |
+        (GXUInt64) m_Data[index + 3] << 32 |
+        (GXUInt64) m_Data[index + 4] << 24 |
+        (GXUInt64) m_Data[index + 5] << 16 |
+        (GXUInt64) m_Data[index + 6] << 8 |
+        (GXUInt64) m_Data[index + 7];
     return 0;
 }
 
@@ -733,7 +738,7 @@ void CGXByteBuffer::AddDoubleAsString(double value)
 #if _MSC_VER > 1000
         sprintf_s(buff, 20, "%lf", value);
 #else
-        sprintf(buff, "%lf", value);
+        sprintf(buff, "%f", value);
 #endif
         CGXByteBuffer::AddString(buff);
     }

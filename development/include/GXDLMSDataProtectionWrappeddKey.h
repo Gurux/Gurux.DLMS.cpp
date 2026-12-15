@@ -34,6 +34,7 @@
 
 #ifndef GXDLMSDATAPROTECTIONWRAPPEDDKEY_H
 #define GXDLMSDATAPROTECTIONWRAPPEDDKEY_H
+#include <sstream>
 
 #include "GXIgnore.h"
 #ifndef DLMS_IGNORE_PUSH_SETUP
@@ -109,7 +110,9 @@ public:
     std::string ToString()
     {
         std::string str;
-        str = std::to_string(m_KeyType);
+        std::ostringstream number;
+        number << m_KeyType;
+        str = number.str();
         str += ", ";
         str += m_Key.ToString();
         return str;

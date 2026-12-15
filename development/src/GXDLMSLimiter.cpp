@@ -41,13 +41,19 @@
 
 //Constructor.
 CGXDLMSLimiter::CGXDLMSLimiter() :
-    CGXDLMSLimiter("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_LIMITER, "", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSLimiter::CGXDLMSLimiter(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_LIMITER, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSLimiter::InitAttributes()
 {
     m_MonitoredValue = NULL;
     m_MinOverThresholdDuration = 0;
@@ -57,8 +63,10 @@ CGXDLMSLimiter::CGXDLMSLimiter(std::string ln, unsigned short sn) :
 }
 
 //LN Constructor.
-CGXDLMSLimiter::CGXDLMSLimiter(std::string ln) : CGXDLMSLimiter(ln, 0)
+CGXDLMSLimiter::CGXDLMSLimiter(std::string ln) :
+    CGXDLMSObject(DLMS_OBJECT_TYPE_LIMITER, ln, 0)
 {
+    InitAttributes();
 }
 
 /**

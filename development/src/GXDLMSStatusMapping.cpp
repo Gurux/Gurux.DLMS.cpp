@@ -165,7 +165,7 @@ int CGXDLMSStatusMapping::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSStatusMapping::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSStatusMapping::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -220,7 +220,7 @@ void CGXDLMSStatusMapping::GetValues(std::vector<std::string>& values)
     }
 }
 
-int CGXDLMSStatusMapping::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSStatusMapping::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
     return 0;

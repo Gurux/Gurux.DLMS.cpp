@@ -38,7 +38,7 @@
 
 //Constructor.
 CGXDLMSData::CGXDLMSData() :
-    CGXDLMSData("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_DATA, "", 0)
 {
 }
 
@@ -46,14 +46,12 @@ CGXDLMSData::CGXDLMSData() :
 CGXDLMSData::CGXDLMSData(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_DATA, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSData::CGXDLMSData(std::string ln) :
-    CGXDLMSData(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_DATA, ln, 0)
 {
-
 }
 
 // Get value of COSEM Data object.
@@ -118,7 +116,7 @@ int CGXDLMSData::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSData::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSData::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -140,7 +138,7 @@ int CGXDLMSData::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
 }
 
 // Set value of given attribute.
-int CGXDLMSData::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSData::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

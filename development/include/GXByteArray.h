@@ -94,7 +94,7 @@ public:
 
     int SetUInt32ByIndex(unsigned long index, unsigned long item);
 
-    int SetUInt64(unsigned long long item);
+    int SetUInt64(GXUInt64 item);
 
     int SetInt8(char item);
 
@@ -102,7 +102,7 @@ public:
 
     int SetInt32(long item);
 
-    int SetInt64(long long item);
+    int SetInt64(GXInt64 item);
 
     int SetFloat(float value);
 
@@ -146,7 +146,7 @@ public:
 
     int GetUInt16(unsigned long index, unsigned short* value);
     int GetUInt32(unsigned long index, unsigned long* value);
-    int GetUInt64(unsigned long index, unsigned long long* value);
+    int GetUInt64(unsigned long index, GXUInt64* value);
     int GetUInt128(unsigned long index, unsigned char* value);
 
     //Get byte array as a std::string.

@@ -228,7 +228,7 @@ int CGXByteArray::SetUInt32ByIndex(unsigned long index, unsigned long item)
     return 0;
 }
 
-int CGXByteArray::SetUInt64(unsigned long long item)
+int CGXByteArray::SetUInt64(GXUInt64 item)
 {
     if (m_Capacity == 0 || m_Size + 8 > m_Capacity)
     {
@@ -330,9 +330,9 @@ int CGXByteArray::SetInt32(long item)
     return CGXByteArray::SetUInt32((unsigned long)item);
 }
 
-int CGXByteArray::SetInt64(long long item)
+int CGXByteArray::SetInt64(GXInt64 item)
 {
-    return CGXByteArray::SetUInt64((unsigned long long) item);
+    return CGXByteArray::SetUInt64((GXUInt64) item);
 }
 
 int CGXByteArray::Set(const void* pSource, unsigned long count)
@@ -448,27 +448,27 @@ int CGXByteArray::GetUInt32(unsigned long index, unsigned long* value)
     {
         return DLMS_ERROR_CODE_OUTOFMEMORY;
     }
-    *value = m_Data[index] << 24 |
+    *value = static_cast<unsigned long>(m_Data[index]) << 24 |
         m_Data[index + 1] << 16 |
         m_Data[index + 2] << 8 |
         m_Data[index + 3];
     return 0;
 }
 
-int CGXByteArray::GetUInt64(unsigned long index, unsigned long long* value)
+int CGXByteArray::GetUInt64(unsigned long index, GXUInt64* value)
 {
     if (index + 8 > m_Size)
     {
         return DLMS_ERROR_CODE_OUTOFMEMORY;
     }
-    *value = (unsigned long long)m_Data[index] << 56 |
-        (unsigned long long) m_Data[index + 1] << 48 |
-        (unsigned long long) m_Data[index + 2] << 40 |
-        (unsigned long long) m_Data[index + 3] << 32 |
-        (unsigned long long) m_Data[index + 4] << 24 |
-        (unsigned long long) m_Data[index + 5] << 16 |
-        (unsigned long long) m_Data[index + 6] << 8 |
-        (unsigned long long) m_Data[index + 7];
+    *value = (GXUInt64)m_Data[index] << 56 |
+        (GXUInt64) m_Data[index + 1] << 48 |
+        (GXUInt64) m_Data[index + 2] << 40 |
+        (GXUInt64) m_Data[index + 3] << 32 |
+        (GXUInt64) m_Data[index + 4] << 24 |
+        (GXUInt64) m_Data[index + 5] << 16 |
+        (GXUInt64) m_Data[index + 6] << 8 |
+        (GXUInt64) m_Data[index + 7];
     return 0;
 }
 
@@ -554,7 +554,7 @@ void CGXByteArray::AddDoubleAsString(double value)
 #if _MSC_VER > 1000
         sprintf_s(buff, 20, "%lf", value);
 #else
-        sprintf(buff, "%lf", value);
+        sprintf(buff, "%f", value);
 #endif
         CGXByteArray::AddString(buff);
     }

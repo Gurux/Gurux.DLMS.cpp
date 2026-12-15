@@ -37,7 +37,7 @@
 #ifndef DLMS_IGNORE_SFSK_ACTIVE_INITIATOR
 //Constructor.
 CGXDLMSSFSKActiveInitiator::CGXDLMSSFSKActiveInitiator() :
-    CGXDLMSSFSKActiveInitiator("0.0.26.1.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SFSK_ACTIVE_INITIATOR, "0.0.26.1.0.255", 0)
 {
 }
 
@@ -45,14 +45,12 @@ CGXDLMSSFSKActiveInitiator::CGXDLMSSFSKActiveInitiator() :
 CGXDLMSSFSKActiveInitiator::CGXDLMSSFSKActiveInitiator(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_SFSK_ACTIVE_INITIATOR, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSSFSKActiveInitiator::CGXDLMSSFSKActiveInitiator(std::string ln) :
-    CGXDLMSSFSKActiveInitiator(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SFSK_ACTIVE_INITIATOR, ln, 0)
 {
-
 }
 
 CGXByteBuffer& CGXDLMSSFSKActiveInitiator::GetSystemTitle()
@@ -175,7 +173,7 @@ int CGXDLMSSFSKActiveInitiator::GetValue(CGXDLMSSettings& settings, CGXDLMSValue
 }
 
 // Set value of given attribute.
-int CGXDLMSSFSKActiveInitiator::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSFSKActiveInitiator::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = 0;
     switch (e.GetIndex())

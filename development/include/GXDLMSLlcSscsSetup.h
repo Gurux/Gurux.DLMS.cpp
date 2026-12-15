@@ -45,6 +45,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSLlcSscsSetup
 */
 class CGXDLMSLlcSscsSetup : public CGXDLMSObject
 {
+    void InitAttributes();
+
     unsigned short m_ServiceNodeAddress;
     unsigned short m_BaseNodeAddress;
     int Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e);

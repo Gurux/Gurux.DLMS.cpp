@@ -40,7 +40,7 @@
 #ifndef DLMS_IGNORE_SPECIAL_DAYS_TABLE
 //Constructor.
 CGXDLMSSpecialDaysTable::CGXDLMSSpecialDaysTable() :
-    CGXDLMSSpecialDaysTable("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SPECIAL_DAYS_TABLE, "", 0)
 {
 }
 
@@ -48,14 +48,12 @@ CGXDLMSSpecialDaysTable::CGXDLMSSpecialDaysTable() :
 CGXDLMSSpecialDaysTable::CGXDLMSSpecialDaysTable(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_SPECIAL_DAYS_TABLE, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSSpecialDaysTable::CGXDLMSSpecialDaysTable(std::string ln) :
-    CGXDLMSSpecialDaysTable(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SPECIAL_DAYS_TABLE, ln, 0)
 {
-
 }
 
 CGXDLMSSpecialDaysTable::~CGXDLMSSpecialDaysTable()
@@ -202,7 +200,7 @@ int CGXDLMSSpecialDaysTable::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEve
 }
 
 // Set value of given attribute.
-int CGXDLMSSpecialDaysTable::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSpecialDaysTable::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

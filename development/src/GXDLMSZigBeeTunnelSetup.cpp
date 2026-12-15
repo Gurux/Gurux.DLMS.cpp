@@ -203,7 +203,7 @@ int CGXDLMSZigBeeTunnelSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEv
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSZigBeeTunnelSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSZigBeeTunnelSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -264,7 +264,7 @@ void CGXDLMSZigBeeTunnelSetup::GetValues(std::vector<std::string>& values)
     }
 }
 
-int CGXDLMSZigBeeTunnelSetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSZigBeeTunnelSetup::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
     return 0;

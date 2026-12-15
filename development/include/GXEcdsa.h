@@ -123,6 +123,10 @@ public:
         ECC scheme,
         std::pair<CGXPublicKey, CGXPrivateKey>& kp);
 
+    /** Verify a DER ECDSA pair over the original first SEQUENCE of a
+     * signed X.509 certificate or PKCS#10 request. Does not check trust. */
+    int VerifyDer(CGXByteBuffer& encoded, CGXByteBuffer& signature, bool& valid);
+
     /**
      Verify that signature matches the data.
 

@@ -312,6 +312,8 @@ public:
      * @param key Encryption/authentication key.
      * @param input Data to encrypt (modified in place).
      * @param encrypt True to encrypt, false to decrypt.
+     * @param compressed With USE_COMPRESSION, input has already been encoded.
+     * This flag is included in the packet and its authenticated data.
      * @return Error code or 0 on success.
      */
     int Encrypt(
@@ -323,7 +325,11 @@ public:
         CGXByteBuffer& systemTitle,
         CGXByteBuffer& key,
         CGXByteBuffer& input,
-        bool encrypt);
+        bool encrypt
+#ifdef USE_COMPRESSION
+        , bool compressed = false
+#endif
+    );
 
     /**
      * Decrypt data using AES-GCM.
@@ -334,6 +340,8 @@ public:
      * @param security Output: detected security level.
      * @param suite Output: detected security suite.
      * @param InvocationCounter Output: invocation counter from message.
+     * @param compressed With USE_COMPRESSION, receives the per-packet flag.
+     * Omit to reject compressed packets. The caller handles expansion.
      * @return Error code or 0 on success.
      */
     int Decrypt(
@@ -342,7 +350,11 @@ public:
         CGXByteBuffer& data,
         DLMS_SECURITY& security,
         DLMS_SECURITY_SUITE& suite,
-        uint64_t& InvocationCounter);
+        uint64_t& InvocationCounter
+#ifdef USE_COMPRESSION
+        , bool* compressed = NULL
+#endif
+    );
 
     /**
      * Encrypt data using simplified AES-128.

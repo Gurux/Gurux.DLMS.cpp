@@ -194,7 +194,7 @@ int CGXDLMSFunctionControl::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEven
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSFunctionControl::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSFunctionControl::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -245,7 +245,7 @@ void CGXDLMSFunctionControl::GetValues(std::vector<std::string>& values)
     }
 }
 
-int CGXDLMSFunctionControl::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSFunctionControl::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     CGXDLMSVariant& parameters = e.GetParameters();
     if (e.GetIndex() == 1)

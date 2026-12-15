@@ -37,7 +37,7 @@
 
 CGXTokenGatewayConfiguration::CGXTokenGatewayConfiguration()
 {
-};
+}
 
 std::string& CGXTokenGatewayConfiguration::GetCreditReference() {
     return m_CreditReference;

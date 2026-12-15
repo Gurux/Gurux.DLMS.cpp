@@ -38,13 +38,19 @@
 #ifndef DLMS_IGNORE_IEC_HDLC_SETUP
 //Constructor.
 CGXDLMSIecHdlcSetup::CGXDLMSIecHdlcSetup() :
-    CGXDLMSIecHdlcSetup("0.0.22.0.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IEC_HDLC_SETUP, "0.0.22.0.0.255", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSIecHdlcSetup::CGXDLMSIecHdlcSetup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_IEC_HDLC_SETUP, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSIecHdlcSetup::InitAttributes()
 {
     m_CommunicationSpeed = DLMS_BAUD_RATE_9600;
     m_WindowSizeTransmit = m_WindowSizeReceive = 1;
@@ -57,8 +63,9 @@ CGXDLMSIecHdlcSetup::CGXDLMSIecHdlcSetup(std::string ln, unsigned short sn) :
 
 //LN Constructor.
 CGXDLMSIecHdlcSetup::CGXDLMSIecHdlcSetup(std::string ln) :
-    CGXDLMSIecHdlcSetup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IEC_HDLC_SETUP, ln, 0)
 {
+    InitAttributes();
 }
 
 DLMS_BAUD_RATE CGXDLMSIecHdlcSetup::GetCommunicationSpeed()
@@ -256,7 +263,7 @@ int CGXDLMSIecHdlcSetup::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSIecHdlcSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIecHdlcSetup::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -309,7 +316,7 @@ int CGXDLMSIecHdlcSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventAr
 }
 
 // Set value of given attribute.
-int CGXDLMSIecHdlcSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIecHdlcSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

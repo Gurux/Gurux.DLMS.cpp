@@ -48,6 +48,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSImageTransfer
 */
 class CGXDLMSImageTransfer : public CGXDLMSObject
 {
+    void InitAttributes();
+
     unsigned long m_ImageBlockSize;
     std::string m_ImageTransferredBlocksStatus;
     unsigned long m_ImageFirstNotTransferredBlockNumber;

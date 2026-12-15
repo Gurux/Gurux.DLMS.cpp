@@ -256,8 +256,9 @@ int CGXDLMSAssociationLogicalName::GetUsers(
 
 
 CGXDLMSAssociationLogicalName::CGXDLMSAssociationLogicalName() :
-    CGXDLMSAssociationLogicalName("0.0.40.0.0.255")
+    CGXDLMSObject(DLMS_OBJECT_TYPE_ASSOCIATION_LOGICAL_NAME, "0.0.40.0.0.255", 0)
 {
+    InitAttributes();
 }
 
 /**
@@ -266,6 +267,11 @@ CGXDLMSAssociationLogicalName::CGXDLMSAssociationLogicalName() :
 */
 CGXDLMSAssociationLogicalName::CGXDLMSAssociationLogicalName(std::string ln) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_ASSOCIATION_LOGICAL_NAME, ln, 0)
+{
+    InitAttributes();
+}
+
+void CGXDLMSAssociationLogicalName::InitAttributes()
 {
     m_AssociationStatus = DLMS_ASSOCIATION_STATUS_NON_ASSOCIATED;
     m_Secret.AddString("Gurux");

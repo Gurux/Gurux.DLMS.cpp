@@ -35,6 +35,18 @@
 #include <crtdbg.h>
 #endif
 
+// On LP64, int64_t can alias long, which has separate DLMS overloads.
+// Allow the long long extension only for these two C++98 declarations.
+#if defined(__GNUC__) && defined(__cplusplus) && __cplusplus < 201103L
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wlong-long"
+#endif
+typedef long long GXInt64;
+typedef unsigned long long GXUInt64;
+#if defined(__GNUC__) && defined(__cplusplus) && __cplusplus < 201103L
+#pragma GCC diagnostic pop
+#endif
+
 const unsigned char HDLC_FRAME_START_END = 0x7E;
 const unsigned long DATA_TYPE_OFFSET = 0xFF0000;
 const char AARQ_TAG = 0x60;
@@ -76,7 +88,7 @@ typedef enum
     DLMS_SOURCE_DIAGNOSTIC_AUTHENTICATION_MECHANISM_NAME_NOT_RECOGNISED = 11,
     DLMS_SOURCE_DIAGNOSTIC_AUTHENTICATION_MECHANISM_NAME_REQUIRED = 12,
     DLMS_SOURCE_DIAGNOSTIC_AUTHENTICATION_FAILURE = 13,
-    DLMS_SOURCE_DIAGNOSTIC_AUTHENTICATION_REQUIRED = 14,
+    DLMS_SOURCE_DIAGNOSTIC_AUTHENTICATION_REQUIRED = 14
 } DLMS_SOURCE_DIAGNOSTIC;
 
 /*
@@ -207,7 +219,7 @@ enum DLMS_CONTROL_MODE
          * Disconnection: Remote(b, c), manual(-), local(g)
          * Reconnection: Remote (a, i), manual (e), local (h)
          */
-    DLMS_CONTROL_MODE_MODE_7,
+    DLMS_CONTROL_MODE_MODE_7
 };
 
 //Is logican name assosiated.
@@ -322,7 +334,7 @@ typedef enum
     /*
      * Authentication and Encryption security are used.
      */
-    DLMS_SECURITY_AUTHENTICATION_ENCRYPTION = 0x30,
+    DLMS_SECURITY_AUTHENTICATION_ENCRYPTION = 0x30
 } DLMS_SECURITY;
 
 typedef enum
@@ -2885,7 +2897,7 @@ typedef enum
     //Encrypted response.
     DLMS_REQUIRED_PROTECTION_ENCRYPTED_RESPONSE = 0x40,
     //Digitally signed response
-    DLMS_REQUIRED_PROTECTION_DIGITALLY_SIGNED_RESPONSE = 0x80,
+    DLMS_REQUIRED_PROTECTION_DIGITALLY_SIGNED_RESPONSE = 0x80
 }DLMS_REQUIRED_PROTECTION;
 
 typedef enum
@@ -3395,7 +3407,7 @@ typedef enum
 typedef enum
 {
     // Initiator.
-    DLMS_PLC_HDLC_SOURCE_ADDRESS_INITIATOR = 0xC01,
+    DLMS_PLC_HDLC_SOURCE_ADDRESS_INITIATOR = 0xC01
 }DLMS_PLC_HDLC_SOURCE_ADDRESS;
 
 /**
@@ -3415,7 +3427,7 @@ typedef enum
     DLMS_PLC_MAC_SUB_FRAMES_FOUR = 0x7171,
     DLMS_PLC_MAC_SUB_FRAMES_FIVE = 0x1D1D,
     DLMS_PLC_MAC_SUB_FRAMES_SIX = 0x4B4B,
-    DLMS_PLC_MAC_SUB_FRAMES_SEVEN = 0x2727,
+    DLMS_PLC_MAC_SUB_FRAMES_SEVEN = 0x2727
 }DLMS_PLC_MAC_SUB_FRAMES;
 
 // M-Bus command.
@@ -3901,7 +3913,7 @@ typedef enum
     // Certificate version 2.
     DLMS_CERTIFICATE_VERSION_2,
     // Certificate version 3.
-    DLMS_CERTIFICATE_VERSION_3,
+    DLMS_CERTIFICATE_VERSION_3
 }DLMS_CERTIFICATE_VERSION;
 
 /**
@@ -3934,6 +3946,6 @@ typedef enum {
     /*
      * GMAC decryption.
      */
-    DLMS_EHS_OPERATION_GMAC_DECRYPT = 1,
+    DLMS_EHS_OPERATION_GMAC_DECRYPT = 1
 }DLMS_EHS_OPERATION;
 #endif //ENUMS_H

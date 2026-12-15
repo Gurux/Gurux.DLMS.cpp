@@ -38,7 +38,7 @@
 #ifndef DLMS_IGNORE_MBUS_SLAVE_PORT_SETUP
 //Constructor.
 CGXDLMSMBusSlavePortSetup::CGXDLMSMBusSlavePortSetup() :
-    CGXDLMSMBusSlavePortSetup("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_MBUS_SLAVE_PORT_SETUP, "", 0)
 {
 }
 
@@ -46,14 +46,12 @@ CGXDLMSMBusSlavePortSetup::CGXDLMSMBusSlavePortSetup() :
 CGXDLMSMBusSlavePortSetup::CGXDLMSMBusSlavePortSetup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_MBUS_SLAVE_PORT_SETUP, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSMBusSlavePortSetup::CGXDLMSMBusSlavePortSetup(std::string ln) :
-    CGXDLMSMBusSlavePortSetup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_MBUS_SLAVE_PORT_SETUP, ln, 0)
 {
-
 }
 
 /**
@@ -189,7 +187,7 @@ int CGXDLMSMBusSlavePortSetup::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSMBusSlavePortSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSMBusSlavePortSetup::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -225,7 +223,7 @@ int CGXDLMSMBusSlavePortSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueE
 }
 
 // Set value of given attribute.
-int CGXDLMSMBusSlavePortSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSMBusSlavePortSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

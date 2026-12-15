@@ -127,6 +127,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSPrimeNbOfdmPlcMacFunctionalParamete
 */
 class CGXDLMSPrimeNbOfdmPlcMacFunctionalParameters : public CGXDLMSObject
 {
+    void InitAttributes();
+
     /*
     * LNID allocated to this node at time of its registration.
     */

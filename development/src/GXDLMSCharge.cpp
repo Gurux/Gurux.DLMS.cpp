@@ -38,22 +38,28 @@
 #ifndef DLMS_IGNORE_CHARGE
 //Constructor.
 CGXDLMSCharge::CGXDLMSCharge() :
-    CGXDLMSCharge("0.0.19.20.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_CHARGE, "0.0.19.20.0.255", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSCharge::CGXDLMSCharge(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_CHARGE, ln, sn)
 {
+    InitAttributes();
+}
+
+void CGXDLMSCharge::InitAttributes()
+{
     m_ChargeType = DLMS_CHARGE_TYPE_CONSUMPTION_BASED_COLLECTION;
 }
 
 //LN Constructor.
 CGXDLMSCharge::CGXDLMSCharge(std::string ln) :
-    CGXDLMSCharge(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_CHARGE, ln, 0)
 {
-
+    InitAttributes();
 }
 
 // Returns amount of attributes.
@@ -273,7 +279,7 @@ int CGXDLMSCharge::GetUnitCharge(CGXUnitCharge& charge, CGXByteBuffer& bb)
 }
 
 // Returns value of given attribute.
-int CGXDLMSCharge::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSCharge::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret;
     CGXDLMSVariant tmp;
@@ -338,7 +344,7 @@ int CGXDLMSCharge::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
     return DLMS_ERROR_CODE_OK;
 }
 
-int CGXDLMSCharge::SetUnitCharge(CGXDLMSSettings& settings, CGXUnitCharge& charge, CGXDLMSValueEventArg& e)
+int CGXDLMSCharge::SetUnitCharge(CGXDLMSSettings& /*settings*/, CGXUnitCharge& charge, CGXDLMSValueEventArg& e)
 {
     std::vector<CGXDLMSVariant>& tmp = e.GetValue().Arr;
     charge.GetChargePerUnitScaling().SetCommodityScale(tmp[0].Arr[0].ToInteger());
@@ -409,8 +415,8 @@ int CGXDLMSCharge::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
         if (e.GetValue().vt == DLMS_DATA_TYPE_BIT_STRING)
         {
             m_ChargeConfiguration = (DLMS_CHARGE_CONFIGURATION)e.GetValue().ToInteger();
-            break;
         }
+        break;
     case 10:
         if (e.GetValue().vt == DLMS_DATA_TYPE_OCTET_STRING)
         {

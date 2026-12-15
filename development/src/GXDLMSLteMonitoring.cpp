@@ -201,7 +201,7 @@ int CGXDLMSLteMonitoring::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
 return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSLteMonitoring::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSLteMonitoring::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (m_Version == 0 && e.GetIndex() == 2)
     {
@@ -274,7 +274,7 @@ void CGXDLMSLteMonitoring::GetValues(std::vector<std::string>& values)
     }
 }
 
-int CGXDLMSLteMonitoring::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSLteMonitoring::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
     return 0;

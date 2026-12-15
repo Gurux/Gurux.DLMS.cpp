@@ -347,6 +347,9 @@ public:
      */
     int GetEncoded(CGXByteBuffer& value);
 
+    /** Verify the issuer signature of a parsed X.509 certificate, without establishing trust. */
+    int IsCertified(CGXPublicKey& issuer, bool& valid);
+
     std::string ToString();
 
     /**

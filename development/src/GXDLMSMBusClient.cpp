@@ -37,12 +37,18 @@
 #include <sstream>
 #ifndef DLMS_IGNORE_MBUS_CLIENT
 CGXDLMSMBusClient::CGXDLMSMBusClient() :
-    CGXDLMSMBusClient("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_MBUS_CLIENT, "", 0)
 {
+    InitAttributes();
 }
 
 CGXDLMSMBusClient::CGXDLMSMBusClient(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_MBUS_CLIENT, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSMBusClient::InitAttributes()
 {
     m_CapturePeriod = 0;
     m_PrimaryAddress = 0;
@@ -58,9 +64,9 @@ CGXDLMSMBusClient::CGXDLMSMBusClient(std::string ln, unsigned short sn) :
 }
 
 CGXDLMSMBusClient::CGXDLMSMBusClient(std::string ln) :
-    CGXDLMSMBusClient(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_MBUS_CLIENT, ln, 0)
 {
-
+    InitAttributes();
 }
 
 /**
@@ -476,7 +482,7 @@ int CGXDLMSMBusClient::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSMBusClient::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSMBusClient::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -556,7 +562,7 @@ int CGXDLMSMBusClient::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg&
 }
 
 // Set value of given attribute.
-int CGXDLMSMBusClient::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSMBusClient::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

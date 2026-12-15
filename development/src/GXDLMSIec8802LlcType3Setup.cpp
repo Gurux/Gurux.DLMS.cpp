@@ -37,13 +37,19 @@
 #ifndef DLMS_IGNORE_IEC_8802_LLC_TYPE3_SETUP
 //Constructor.
 CGXDLMSIec8802LlcType3Setup::CGXDLMSIec8802LlcType3Setup() :
-    CGXDLMSIec8802LlcType3Setup("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IEC_8802_LLC_TYPE3_SETUP, "", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSIec8802LlcType3Setup::CGXDLMSIec8802LlcType3Setup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_IEC_8802_LLC_TYPE3_SETUP, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSIec8802LlcType3Setup::InitAttributes()
 {
     m_MaximumOctetsACnPdu = 0;
     m_MaximumTransmissions = 0;
@@ -54,9 +60,9 @@ CGXDLMSIec8802LlcType3Setup::CGXDLMSIec8802LlcType3Setup(std::string ln, unsigne
 
 //LN Constructor.
 CGXDLMSIec8802LlcType3Setup::CGXDLMSIec8802LlcType3Setup(std::string ln) :
-    CGXDLMSIec8802LlcType3Setup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IEC_8802_LLC_TYPE3_SETUP, ln, 0)
 {
-
+    InitAttributes();
 }
 
 uint16_t CGXDLMSIec8802LlcType3Setup::GetMaximumOctetsACnPdu()
@@ -192,7 +198,7 @@ int CGXDLMSIec8802LlcType3Setup::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSIec8802LlcType3Setup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIec8802LlcType3Setup::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = 0;
     switch (e.GetIndex())
@@ -229,7 +235,7 @@ int CGXDLMSIec8802LlcType3Setup::GetValue(CGXDLMSSettings& settings, CGXDLMSValu
 }
 
 // Set value of given attribute.
-int CGXDLMSIec8802LlcType3Setup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIec8802LlcType3Setup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = DLMS_ERROR_CODE_OK;
     switch (e.GetIndex())

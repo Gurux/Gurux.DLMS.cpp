@@ -39,13 +39,19 @@
 #ifndef DLMS_IGNORE_ACCOUNT
 //Constructor.
 CGXDLMSAccount::CGXDLMSAccount() :
-    CGXDLMSAccount("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_ACCOUNT, "", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSAccount::CGXDLMSAccount(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_ACCOUNT, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSAccount::InitAttributes()
 {
     m_PaymentMode = DLMS_ACCOUNT_PAYMENT_MODE_CREDIT;
     m_AccountStatus = DLMS_ACCOUNT_STATUS_NEW_INACTIVE_ACCOUNT;
@@ -63,9 +69,9 @@ CGXDLMSAccount::CGXDLMSAccount(std::string ln, unsigned short sn) :
 
 //LN Constructor.
 CGXDLMSAccount::CGXDLMSAccount(std::string ln) :
-    CGXDLMSAccount(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_ACCOUNT, ln, 0)
 {
-
+    InitAttributes();
 }
 
 // Returns amount of attributes.
@@ -497,7 +503,7 @@ int CGXDLMSAccount::Reset(
     return client->Method(this, 3, data, reply);
 }
 
-int CGXDLMSAccount::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSAccount::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

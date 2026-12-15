@@ -815,7 +815,7 @@ int CGXDLMSG3PlcHybridRfMacSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSVal
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSG3PlcHybridRfMacSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSG3PlcHybridRfMacSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 7 && m_Version == 0)
     {

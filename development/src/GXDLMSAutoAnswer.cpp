@@ -38,17 +38,24 @@
 #include <sstream>
 #ifndef DLMS_IGNORE_AUTO_ANSWER
 CGXDLMSAutoAnswer::CGXDLMSAutoAnswer() :
-    CGXDLMSAutoAnswer("0.0.2.2.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_AUTO_ANSWER, "0.0.2.2.0.255", 0)
 {
+    InitAttributes();
 }
 
 CGXDLMSAutoAnswer::CGXDLMSAutoAnswer(std::string ln) :
-    CGXDLMSAutoAnswer(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_AUTO_ANSWER, ln, 0)
 {
+    InitAttributes();
 }
 
 CGXDLMSAutoAnswer::CGXDLMSAutoAnswer(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_AUTO_ANSWER, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSAutoAnswer::InitAttributes()
 {
     m_NumberOfRingsInListeningWindow = m_NumberOfRingsOutListeningWindow = 0;
     m_Mode = DLMS_AUTO_ANSWER_MODE_DEVICE;
@@ -307,7 +314,7 @@ int CGXDLMSAutoAnswer::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg&
 /*
  * Set value of given attribute.
  */
-int CGXDLMSAutoAnswer::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSAutoAnswer::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

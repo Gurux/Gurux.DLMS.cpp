@@ -39,23 +39,28 @@
 #ifndef DLMS_IGNORE_PPP_SETUP
 //Constructor.
 CGXDLMSPppSetup::CGXDLMSPppSetup() :
-    CGXDLMSPppSetup("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PPP_SETUP, "", 0)
 {
-    m_Authentication = PPP_AUTHENTICATION_TYPE_NONE;
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSPppSetup::CGXDLMSPppSetup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_PPP_SETUP, ln, sn)
 {
+    InitAttributes();
+}
+
+void CGXDLMSPppSetup::InitAttributes()
+{
     m_Authentication = PPP_AUTHENTICATION_TYPE_NONE;
 }
 
 //LN Constructor.
 CGXDLMSPppSetup::CGXDLMSPppSetup(std::string ln) :
-    CGXDLMSPppSetup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PPP_SETUP, ln, 0)
 {
-    m_Authentication = PPP_AUTHENTICATION_TYPE_NONE;
+    InitAttributes();
 }
 
 PPP_AUTHENTICATION_TYPE CGXDLMSPppSetup::GetAuthentication()
@@ -324,7 +329,7 @@ int CGXDLMSPppSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e
 }
 
 // Set value of given attribute.
-int CGXDLMSPppSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPppSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

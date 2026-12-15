@@ -67,8 +67,8 @@ public:
     CGXAsn1Variant(float value);
     CGXAsn1Variant(double value);
 
-    CGXAsn1Variant(unsigned long long value);
-    CGXAsn1Variant(long long value);
+    CGXAsn1Variant(GXUInt64 value);
+    CGXAsn1Variant(GXInt64 value);
     CGXAsn1Variant(bool value);
     CGXAsn1Variant(char value);
     CGXAsn1Variant(short value);
@@ -101,8 +101,8 @@ public:
     CGXAsn1Variant& operator=(CGXByteArray& value);
     CGXAsn1Variant& operator=(float value);
     CGXAsn1Variant& operator=(double value);
-    CGXAsn1Variant& operator=(unsigned long long value);
-    CGXAsn1Variant& operator=(long long value);
+    CGXAsn1Variant& operator=(GXUInt64 value);
+    CGXAsn1Variant& operator=(GXInt64 value);
     CGXAsn1Variant& operator=(const bool value);
     CGXAsn1Variant& operator=(char value);
     CGXAsn1Variant& operator=(short value);

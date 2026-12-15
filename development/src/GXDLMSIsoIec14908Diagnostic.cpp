@@ -273,7 +273,7 @@ int CGXDLMSIsoIec14908Diagnostic::GetValue(CGXDLMSSettings& settings, CGXDLMSVal
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSIsoIec14908Diagnostic::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIsoIec14908Diagnostic::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -347,7 +347,7 @@ std::vector<uint32_t>& CGXDLMSIsoIec14908Diagnostic::GetResetDefaults()
     return m_ResetDefaults;
 }
 
-int CGXDLMSIsoIec14908Diagnostic::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIsoIec14908Diagnostic::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() != 1 || GetMethodCount() == 0)
     {

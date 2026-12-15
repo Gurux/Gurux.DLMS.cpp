@@ -164,7 +164,7 @@ int CGXDLMSIec61334432LlcSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValue
 return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSIec61334432LlcSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIec61334432LlcSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -215,7 +215,7 @@ void CGXDLMSIec61334432LlcSetup::GetValues(std::vector<std::string>& values)
     }
 }
 
-int CGXDLMSIec61334432LlcSetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIec61334432LlcSetup::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
     return 0;

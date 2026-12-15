@@ -988,7 +988,7 @@ const char* CGXDLMSConverter::ToString(DLMS_GSM_STATUS value)
         str = NULL;
     }
     return str;
-};
+}
 
 const char* CGXDLMSConverter::ToString(DLMS_GSM_CIRCUIT_SWITCH_STATUS value)
 {
@@ -1008,7 +1008,7 @@ const char* CGXDLMSConverter::ToString(DLMS_GSM_CIRCUIT_SWITCH_STATUS value)
         str = NULL;
     }
     return str;
-};
+}
 
 
 const char* CGXDLMSConverter::ToString(DLMS_GSM_PACKET_SWITCH_STATUS value)
@@ -1035,7 +1035,7 @@ const char* CGXDLMSConverter::ToString(DLMS_GSM_PACKET_SWITCH_STATUS value)
         str = NULL;
     }
     return str;
-};
+}
 
 const char* CGXDLMSConverter::ToString(DLMS_AUTHENTICATION value)
 {

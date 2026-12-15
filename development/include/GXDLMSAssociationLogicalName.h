@@ -48,6 +48,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSAssociationLogicalName
 */
 class CGXDLMSAssociationLogicalName : public CGXDLMSObject
 {
+    void InitAttributes();
+
 private:
 
     DLMS_ASSOCIATION_STATUS m_AssociationStatus;

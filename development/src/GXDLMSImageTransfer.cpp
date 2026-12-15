@@ -36,18 +36,25 @@
 #include "../include/GXDLMSClient.h"
 #include <sstream>
 #include <fstream>
-#include <cstdint>
+#include <stdint.h>
 #include <algorithm>
 
 #ifndef DLMS_IGNORE_IMAGE_TRANSFER
 //Constructor.
-CGXDLMSImageTransfer::CGXDLMSImageTransfer() : CGXDLMSImageTransfer("0.0.44.0.0.255", 0)
+CGXDLMSImageTransfer::CGXDLMSImageTransfer() :
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IMAGE_TRANSFER, "0.0.44.0.0.255", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSImageTransfer::CGXDLMSImageTransfer(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_IMAGE_TRANSFER, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSImageTransfer::InitAttributes()
 {
     m_ImageBlockSize = 200;
     m_MaximumImageSize = m_DeclaredImageSize = 0;
@@ -58,8 +65,10 @@ CGXDLMSImageTransfer::CGXDLMSImageTransfer(std::string ln, unsigned short sn) :
 }
 
 //LN Constructor.
-CGXDLMSImageTransfer::CGXDLMSImageTransfer(std::string ln) : CGXDLMSImageTransfer(ln, 0)
+CGXDLMSImageTransfer::CGXDLMSImageTransfer(std::string ln) :
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IMAGE_TRANSFER, ln, 0)
 {
+    InitAttributes();
 }
 
 CGXDLMSImageTransfer::~CGXDLMSImageTransfer()
@@ -352,7 +361,7 @@ int CGXDLMSImageTransfer::ConfigureStorage(std::string path, unsigned long maxim
     return 0;
 }
 
-int CGXDLMSImageTransfer::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSImageTransfer::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (!m_ImageTransferEnabled || m_ImageFile.empty()) { e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED); return 0; }
     CGXDLMSVariant& args = e.GetParameters();
@@ -528,7 +537,7 @@ int CGXDLMSImageTransfer::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
 }
 
 // Set value of given attribute.
-int CGXDLMSImageTransfer::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSImageTransfer::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

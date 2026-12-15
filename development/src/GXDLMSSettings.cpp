@@ -33,6 +33,9 @@ CGXDLMSSettings::CGXDLMSSettings(bool isServer) :
     m_Server(isServer),
     m_PlcSettings(this)
 {
+#ifdef USE_COMPRESSION
+    m_Compression = NULL;
+#endif
     m_UseCustomChallenge = false;
     m_BlockIndex = 1;
     m_Connected = DLMS_CONNECTION_STATE_NONE;
@@ -42,6 +45,7 @@ CGXDLMSSettings::CGXDLMSSettings(bool isServer) :
     m_LongInvokeID = 1;
     m_Priority = DLMS_PRIORITY_HIGH;
     m_ServiceClass = DLMS_SERVICE_CLASS_CONFIRMED;
+    m_UseLogicalNameReferencing = true;
     m_ClientAddress = 0;
     m_ServerAddress = 0;
     m_PushClientAddress = 0;

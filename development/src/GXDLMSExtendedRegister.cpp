@@ -47,7 +47,7 @@ bool CGXDLMSExtendedRegister::IsRead(int index)
 }
 //Constructor.
 CGXDLMSExtendedRegister::CGXDLMSExtendedRegister() :
-    CGXDLMSExtendedRegister("", 0)
+    CGXDLMSRegister(DLMS_OBJECT_TYPE_EXTENDED_REGISTER, "", 0)
 {
 }
 
@@ -59,7 +59,7 @@ CGXDLMSExtendedRegister::CGXDLMSExtendedRegister(std::string ln, unsigned short 
 
 //LN Constructor.
 CGXDLMSExtendedRegister::CGXDLMSExtendedRegister(std::string ln) :
-    CGXDLMSExtendedRegister(ln, 0)
+    CGXDLMSRegister(DLMS_OBJECT_TYPE_EXTENDED_REGISTER, ln, 0)
 {
 }
 
@@ -166,7 +166,7 @@ int CGXDLMSExtendedRegister::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 
-int CGXDLMSExtendedRegister::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSExtendedRegister::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

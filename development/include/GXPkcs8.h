@@ -55,6 +55,7 @@
 class CGXPkcs8
 {
 private:
+    void InitDefaults();
     /**
     * Loaded PKCS #8 certificate request as a raw data.
     */

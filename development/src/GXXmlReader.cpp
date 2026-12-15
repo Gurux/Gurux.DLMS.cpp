@@ -32,6 +32,8 @@
 // Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
 //---------------------------------------------------------------------------
 
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "../include/GXXmlReader.h"
 

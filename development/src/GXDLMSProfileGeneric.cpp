@@ -33,6 +33,7 @@
 //---------------------------------------------------------------------------
 
 #include <algorithm>
+#include <limits.h>
 #include <functional>
 #include <cctype>
 #include <locale>
@@ -166,8 +167,12 @@ int CGXDLMSProfileGeneric::GetData(
     std::vector<std::pair<CGXDLMSObject*, CGXDLMSCaptureObject*> >& columns,
     CGXByteBuffer& data)
 {
+    if (table.size() > static_cast<size_t>(USHRT_MAX - settings.GetIndex()))
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
     if (settings.GetIndex() == 0) {
-        settings.SetCount((unsigned long)table.size());
+        settings.SetCount(static_cast<unsigned short>(table.size()));
         data.SetUInt8(DLMS_DATA_TYPE_ARRAY);
         if (e.GetRowEndIndex() != 0) {
             GXHelpers::SetObjectCount(e.GetRowEndIndex() - e.GetRowBeginIndex(), data);
@@ -374,13 +379,19 @@ int CGXDLMSProfileGeneric::GetProfileGenericData(
  Constructor.
 */
 CGXDLMSProfileGeneric::CGXDLMSProfileGeneric() :
-    CGXDLMSProfileGeneric("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PROFILE_GENERIC, "", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSProfileGeneric::CGXDLMSProfileGeneric(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_PROFILE_GENERIC, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSProfileGeneric::InitAttributes()
 {
     m_SortObjectAttributeIndex = 0;
     m_SortObjectDataIndex = 0;
@@ -396,8 +407,9 @@ CGXDLMSProfileGeneric::CGXDLMSProfileGeneric(std::string ln, unsigned short sn) 
  @param ln Logical Name of the object.
 */
 CGXDLMSProfileGeneric::CGXDLMSProfileGeneric(std::string ln) :
-    CGXDLMSProfileGeneric(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PROFILE_GENERIC, ln, 0)
 {
+    InitAttributes();
 }
 
 /**
@@ -705,7 +717,7 @@ int CGXDLMSProfileGeneric::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 
-int CGXDLMSProfileGeneric::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSProfileGeneric::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1) {
         // Reset.

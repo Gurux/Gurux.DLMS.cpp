@@ -25,6 +25,7 @@
 // SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
 // --------------------------------------------------------------------------
 
+#include "../include/GXHelpers.h"
 #include <string>
 #include "../include/GXIgnore.h"
 #include "../include/GXDLMSCosemCodec.h"
@@ -364,6 +365,7 @@
 
 CGXXmlWriter::CGXXmlWriter(FILE* f, bool skipDefaults)
 {
+    NEW_LINE = "\n";
     m_f = f;
     m_SkipDefaults = skipDefaults;
 }
@@ -465,12 +467,12 @@ int CGXXmlWriter::WriteElementString(const char* name, unsigned int value)
     return 0;
 }
 
-int CGXXmlWriter::WriteElementString(const char* name, double value, double defaultValue)
+int CGXXmlWriter::WriteElementString(const char* name, double value, double /*defaultValue*/)
 {
     if (!m_SkipDefaults || value != 0)
     {
         char buff[30];
-        int ret = snprintf(buff, 30, "%lf", value);
+        int ret = snprintf(buff, 30, "%f", value);
         //Remove trailing zeroes.
         while (ret > 0 && buff[ret - 1] == '0')
         {
@@ -562,13 +564,13 @@ int CGXXmlWriter::WriteEndDocument()
     return 0;
 }
 
-int CGXXmlWriter::WriteAttributeString(const char* name, const char* value)
+int CGXXmlWriter::WriteAttributeString(const char* /*name*/, const char* /*value*/)
 {
     return 0;
     //writer->WriteAttributeString(name, value);
 }
 
-int CGXXmlWriter::WriteAttributeString(const char* name, const int value)
+int CGXXmlWriter::WriteAttributeString(const char* /*name*/, const int /*value*/)
 {
     return 0;
     //writer->WriteAttributeString(name, value);
@@ -1754,7 +1756,7 @@ int SaveMBusClient(CGXXmlWriter* writer, CGXDLMSMBusClient* obj)
 #endif //DLMS_IGNORE_MBUS_CLIENT
 
 #ifndef DLMS_IGNORE_COMPACT_DATA
-int SaveCompactData(CGXXmlWriter* writer, CGXDLMSCompactData* obj)
+int SaveCompactData(CGXXmlWriter* /*writer*/, CGXDLMSCompactData* /*obj*/)
 {
     return 0;
 }
@@ -2377,7 +2379,7 @@ int SaveNtpSetup(CGXXmlWriter* writer, CGXDLMSNtpSetup* obj)
             it != obj->GetKeys().end(); ++it)
         {
             if ((ret = writer->WriteStartElement("Item")) != 0 ||
-                (ret = writer->WriteElementString("ID", std::to_string(it->first))) != 0 ||
+                (ret = writer->WriteElementString("ID", GXHelpers::NumberToString(it->first))) != 0 ||
                 (ret = writer->WriteElementString("Key", it->second.ToHexString())) != 0 ||
                 (ret = writer->WriteEndElement()) != 0)
             {
@@ -2545,7 +2547,7 @@ int SaveCredit(CGXXmlWriter* writer, CGXDLMSCredit* obj)
 #endif //DLMS_IGNORE_CREDIT
 
 #ifndef DLMS_IGNORE_CHARGE
-int SaveUnitChargeActive(CGXXmlWriter* writer, const char* name, CGXUnitCharge& charge)
+int SaveUnitChargeActive(CGXXmlWriter* /*writer*/, const char* /*name*/, CGXUnitCharge& /*charge*/)
 {
     return 0;
 }

@@ -220,7 +220,7 @@ int CGXDLMSWiSunDiagnostic::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEven
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSWiSunDiagnostic::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSWiSunDiagnostic::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -284,7 +284,7 @@ void CGXDLMSWiSunDiagnostic::GetValues(std::vector<std::string>& values)
     }
 }
 
-int CGXDLMSWiSunDiagnostic::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSWiSunDiagnostic::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() != 1 || GetMethodCount() == 0)
     {

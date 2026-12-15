@@ -262,8 +262,9 @@ int CGXAsn1Converter::GetValue(
     case BER_TYPE_BOOLEAN:
     {
         unsigned char value;
-        bb.GetUInt8(&value);
-        CGXAsn1Variant* var = new CGXAsn1Variant(value);
+        if (len != 1 || bb.GetUInt8(&value) != 0 || (value != 0 && value != 0xFF))
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        CGXAsn1Variant* var = new CGXAsn1Variant(value != 0);
         objects->push_back(var);
     }
     break;
@@ -440,7 +441,7 @@ int CGXAsn1Converter::GetBytes(
         case DLMS_DATA_TYPE_BOOLEAN:
             if ((ret = bb.SetUInt8(BER_TYPE_BOOLEAN)) == 0 &&
                 (ret = bb.SetUInt8(1)) == 0 &&
-                (ret = bb.SetUInt8(a->GetValue().bVal ? 255 : 0)) == 0)
+                (ret = bb.SetUInt8(a->GetValue().boolVal ? 255 : 0)) == 0)
             {
 
             }

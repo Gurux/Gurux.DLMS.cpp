@@ -32,6 +32,7 @@
 // Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
 //---------------------------------------------------------------------------
 
+#include <errno.h>
 #include <stdio.h>
 #include "../include/GXDLMSObjectCollection.h"
 #include "../include/GXDLMSConverter.h"

@@ -39,7 +39,7 @@
 #include "errorcodes.h"
 #include "enums.h"
 #if defined(_WIN32) || defined(_WIN64) || defined(__linux__)
-#include <cstdint>
+#include <stdint.h>
 #endif//defined(_WIN32) || defined(_WIN64) || defined(__linux__)
 
 const unsigned char VECTOR_CAPACITY = 50;
@@ -103,7 +103,7 @@ public:
 
     int SetUInt32ByIndex(unsigned long index, unsigned long item);
 
-    int SetUInt64(unsigned long long item);
+    int SetUInt64(GXUInt64 item);
 
     int SetInt8(char item);
 
@@ -111,7 +111,7 @@ public:
 
     int SetInt32(long item);
 
-    int SetInt64(long long item);
+    int SetInt64(GXInt64 item);
 
     int SetFloat(float value);
 
@@ -150,9 +150,9 @@ public:
 
     int GetInt32(long* value);
 
-    int GetInt64(long long* value);
+    int GetInt64(GXInt64* value);
 
-    int GetUInt64(unsigned long long* value);
+    int GetUInt64(GXUInt64* value);
 
     int GetFloat(
         float* value);
@@ -185,7 +185,7 @@ public:
 
     int GetUInt16(unsigned long index, unsigned short* value);
     int GetUInt32(unsigned long index, unsigned long* value);
-    int GetUInt64(unsigned long index, unsigned long long* value);
+    int GetUInt64(unsigned long index, GXUInt64* value);
     int GetUInt128(unsigned long index, unsigned char* value);
 
     //Get byte array as a std::string.

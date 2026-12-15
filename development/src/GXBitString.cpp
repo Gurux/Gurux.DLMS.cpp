@@ -50,7 +50,7 @@ std::string& CGXBitString::ToString()
     return m_Value;
 }
 
-int CGXBitString::ToInteger(int& value, unsigned char maxSize)
+int CGXBitString::ToInteger(int& value, unsigned char /*maxSize*/)
 {
     value = 0;
     int pos = 0;

@@ -259,7 +259,7 @@ int CGXDLMSG3PlcHybridRfMacLayerCounters::GetValue(CGXDLMSSettings& settings, CG
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSG3PlcHybridRfMacLayerCounters::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSG3PlcHybridRfMacLayerCounters::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -328,7 +328,7 @@ void CGXDLMSG3PlcHybridRfMacLayerCounters::GetValues(std::vector<std::string>& v
     }
 }
 
-int CGXDLMSG3PlcHybridRfMacLayerCounters::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSG3PlcHybridRfMacLayerCounters::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() != 1 || GetMethodCount() == 0)
     {

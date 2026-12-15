@@ -32,6 +32,7 @@
 // Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
 //---------------------------------------------------------------------------
 
+#include <stdlib.h>
 #include <string.h>
 #include "../include/GXBigInteger.h"
 #include "../include/GXHelpers.h"
@@ -39,67 +40,82 @@
 // Constructor.
 CGXBigInteger::CGXBigInteger()
 {
+    InitDefaults();
+}
+
+void CGXBigInteger::InitDefaults()
+{
     m_Data = NULL;
     m_Capacity = 0;
     m_Count = 0;
     m_IsNegative = false;
 }
 
-CGXBigInteger::CGXBigInteger(std::string& value) : CGXBigInteger()
+CGXBigInteger::CGXBigInteger(std::string& value)
 {
+    InitDefaults();
     m_IsNegative = value.rfind("-", 0) == 0;
     CGXByteBuffer bb;
     bb.SetHexString(value);
     FromByteBuffer(bb);
 }
 
-CGXBigInteger::CGXBigInteger(uint64_t value) : CGXBigInteger()
+CGXBigInteger::CGXBigInteger(uint64_t value)
 {
+    InitDefaults();
     Add((uint32_t)value);
     value >>= 32;
     Add((uint32_t)value);
 }
 
-CGXBigInteger::CGXBigInteger(uint32_t value) : CGXBigInteger()
+CGXBigInteger::CGXBigInteger(uint32_t value)
 {
+    InitDefaults();
     Add(value);
 }
 
-CGXBigInteger::CGXBigInteger(int value) : CGXBigInteger()
+CGXBigInteger::CGXBigInteger(int value)
 {
+    InitDefaults();
     Add(value);
 }
 
-CGXBigInteger::CGXBigInteger(const uint32_t* values, uint16_t count) : CGXBigInteger()
+CGXBigInteger::CGXBigInteger(const uint32_t* values, uint16_t count)
 {
+    InitDefaults();
     AddRange(values, count);
 }
 
-CGXBigInteger::CGXBigInteger(const unsigned char* values, uint16_t count) : CGXBigInteger()
+CGXBigInteger::CGXBigInteger(const unsigned char* values, uint16_t count)
 {
+    InitDefaults();
     CGXByteBuffer bb;
     bb.Set(values, count);
     FromByteBuffer(bb);
 }
 
-CGXBigInteger::CGXBigInteger(CGXByteBuffer& value) : CGXBigInteger()
+CGXBigInteger::CGXBigInteger(CGXByteBuffer& value)
 {
+    InitDefaults();
     FromByteBuffer(value);
 }
 
-CGXBigInteger::CGXBigInteger(CGXByteArray& value) : CGXBigInteger()
+CGXBigInteger::CGXBigInteger(CGXByteArray& value)
 {
+    InitDefaults();
     FromByteBuffer(value);
 }
 
-CGXBigInteger::CGXBigInteger(CGXBigInteger* value) : CGXBigInteger()
+CGXBigInteger::CGXBigInteger(CGXBigInteger* value)
 {
+    InitDefaults();
     AddRange(value->m_Data, value->m_Count);
     m_IsNegative = value->m_IsNegative;
 }
 
-CGXBigInteger::CGXBigInteger(const CGXBigInteger& value) : CGXBigInteger()
+CGXBigInteger::CGXBigInteger(const CGXBigInteger& value)
 {
+    InitDefaults();
     AddRange(value.m_Data, value.m_Count);
     m_IsNegative = value.m_IsNegative;
 }

@@ -38,20 +38,26 @@
 #ifndef DLMS_IGNORE_PRIME_NB_OFDM_PLC_PHYSICAL_LAYER_COUNTERS
 //Constructor.
 CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters::CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters() :
-    CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters("0.0.28.1.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_PHYSICAL_LAYER_COUNTERS, "0.0.28.1.0.255", 0)
 {
+    InitAttributes();
 }
 
 CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters::CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_PHYSICAL_LAYER_COUNTERS, ln, sn)
 {
+    InitAttributes();
+}
+
+void CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters::InitAttributes()
+{
     m_CrcIncorrectCount = m_CrcFailedCount = m_TxDropCount = m_RxDropCount = 0;
 }
 
 CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters::CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters(std::string ln) :
-    CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_PHYSICAL_LAYER_COUNTERS, ln, 0)
 {
-
+    InitAttributes();
 }
 
 unsigned short CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters::GetCrcIncorrectCount()
@@ -112,7 +118,7 @@ int CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters::Reset(CGXDLMSClient* client, std
     return client->Method(this, 1, data, reply);
 }
 
-int CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -187,7 +193,7 @@ int CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters::GetDataType(int index, DLMS_DATA
 }
 
 // Returns value of given attribute.
-int CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_ERROR_CODE ret = DLMS_ERROR_CODE_OK;
     if (e.GetIndex() == 1)
@@ -224,7 +230,7 @@ int CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters::GetValue(CGXDLMSSettings& settin
 }
 
 // Set value of given attribute.
-int CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_ERROR_CODE ret = DLMS_ERROR_CODE_OK;
     if (e.GetIndex() == 1)

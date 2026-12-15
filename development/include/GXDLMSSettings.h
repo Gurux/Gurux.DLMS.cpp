@@ -41,6 +41,7 @@
 #include "GXPlcSettings.h"
 #include "GXDLMSObjectCollection.h"
 #include "GXCipher.h"
+#include "GXCompression.h"
 
 // Server sender frame sequence starting number.
 const unsigned char SERVER_START_SENDER_FRAME_SEQUENCE = 0x1E;
@@ -162,6 +163,10 @@ class CGXDLMSSettings
      * Cipher interface that is used to cipher PDU.
      */
     CGXCipher* m_Cipher;
+#ifdef USE_COMPRESSION
+    IGXCompression* m_Compression;
+    CGXCompressionOptions m_CompressionOptions;
+#endif
 
     /*
    * Block number acknowledged in GBT.
@@ -230,6 +235,11 @@ class CGXDLMSSettings
     // Optional ECDSA public key certificate that is send in part of AARE.
     CGXx509Certificate m_ServerPublicKeyCertificate;
 public:
+#ifdef USE_COMPRESSION
+    void SetCompression(IGXCompression* value) { m_Compression = value; }
+    IGXCompression* GetCompression() const { return m_Compression; }
+    CGXCompressionOptions& GetCompressionOptions() { return m_CompressionOptions; }
+#endif
     // Constructor.
     CGXDLMSSettings(bool isServer);
 

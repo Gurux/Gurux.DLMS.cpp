@@ -40,17 +40,24 @@
 
 #ifndef DLMS_IGNORE_MODEM_CONFIGURATION
 CGXDLMSModemConfiguration::CGXDLMSModemConfiguration() :
-    CGXDLMSModemConfiguration("0.0.2.0.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_MODEM_CONFIGURATION, "0.0.2.0.0.255", 0)
 {
+    InitAttributes();
 }
 
 CGXDLMSModemConfiguration::CGXDLMSModemConfiguration(std::string ln) :
-    CGXDLMSModemConfiguration(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_MODEM_CONFIGURATION, ln, 0)
 {
+    InitAttributes();
 }
 
 CGXDLMSModemConfiguration::CGXDLMSModemConfiguration(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_MODEM_CONFIGURATION, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSModemConfiguration::InitAttributes()
 {
     m_CommunicationSpeed = DLMS_BAUD_RATE_9600;
     m_ModemProfile.push_back("OK");
@@ -267,7 +274,7 @@ int CGXDLMSModemConfiguration::GetValue(CGXDLMSSettings& settings, CGXDLMSValueE
 }
 
 // Set value of given attribute.
-int CGXDLMSModemConfiguration::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSModemConfiguration::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

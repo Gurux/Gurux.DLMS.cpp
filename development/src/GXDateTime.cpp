@@ -33,6 +33,7 @@
 //---------------------------------------------------------------------------
 
 #include <string.h>
+#include <limits.h>
 #include <string>
 #include <locale>
 #include <vector>
@@ -182,7 +183,7 @@ CGXDateTime::CGXDateTime(const unsigned long unixTime)
     m_UseUtc2NormalTime = false;
 }
 
-CGXDateTime::CGXDateTime(const unsigned long long unixTime)
+CGXDateTime::CGXDateTime(const GXUInt64 unixTime)
 {
     m_Deviation = 0;
     time_t t = unixTime;
@@ -253,7 +254,7 @@ CGXDateTime::CGXDateTime(int year, int month, int day, int hour, int minute, int
 void CGXDateTime::GetSystemDateTimeFormat(std::string& value)
 {
     char buff[50];
-    struct tm order = { 0 };
+    struct tm order = {};
     order.tm_year = 0;
     order.tm_mday = 1;
     order.tm_mon = 0;//Month is zero based.
@@ -266,7 +267,7 @@ int CGXDateTime::GetDateFormat2(GXDLMS_DATE_FORMAT& format, char& separator)
 {
     int ret = 0, value, lastPos = 0, pos;
     char buff[11];
-    struct tm order = { 0 };
+    struct tm order = {};
     order.tm_year = 0;
     order.tm_mday = 1;
     order.tm_mon = 1;//Month is zero based.
@@ -318,7 +319,7 @@ int CGXDateTime::GetTimeFormat2(char& separator, char& use24HourClock)
     int ret = 0, pos;
     char buff[15];
     char pm[15];
-    struct tm order = { 0 };
+    struct tm order = {};
     order.tm_hour = 13;
     order.tm_min = 0;
     order.tm_sec = 0;
@@ -421,27 +422,16 @@ static void Remove(std::string& value, const char* tag, const char sep)
     size_t pos;
     if (sep != 0)
     {
-        char tmp[6];
-#if _MSC_VER > 1000
-        strcpy_s(tmp, tag);
-#else
-        strcpy(tmp, tag);
-#endif
-        size_t len = strlen(tag);
-        tmp[len] = sep;
-        tmp[len + 1] = '\0';
-        if ((pos = value.find(tmp)) != std::string::npos)
+        std::string pattern = std::string(tag) + sep;
+        pos = value.find(pattern);
+        if (pos == std::string::npos)
         {
-            value.replace(pos, strlen(tmp), "");
+            pattern = std::string(1, sep) + tag;
+            pos = value.find(pattern);
         }
-        else
+        if (pos != std::string::npos)
         {
-            strcpy(&tmp[1], tag);
-            tmp[0] = sep;
-            if ((pos = value.find(tmp)) != std::string::npos)
-            {
-                value.replace(pos, strlen(tmp), "");
-            }
+            value.erase(pos, pattern.size());
         }
     }
     if ((pos = value.find(tag)) != std::string::npos)
@@ -612,7 +602,7 @@ int CGXDateTime::FromString(const char* datetime)
         Replace(format, "%I", "%d");
         Replace(format, "%M", "%d");
         Replace(format, "%S", "%d");
-        Replace(format, "%p", "%s");
+        Replace(format, "%p", "%14s");
         int a = 0, b = 0, c = 0, d = 0, e = 0, f = 0;
         char g[15] = {};
         g[0] = 0;
@@ -634,7 +624,11 @@ int CGXDateTime::FromString(const char* datetime)
         }
         else if (dynamic_cast<CGXTime*>(this) != NULL)
         {
-            ret = sscanf(v.c_str(), format.c_str(), &d, &e, &f, &g);
+#if _MSC_VER > 1000
+            ret = sscanf_s(v.c_str(), format.c_str(), &d, &e, &f, g, (unsigned)sizeof(g));
+#else
+            ret = sscanf(v.c_str(), format.c_str(), &d, &e, &f, g);
+#endif
             if (ret != 4)
             {
                 if (ret == 3)
@@ -658,7 +652,11 @@ int CGXDateTime::FromString(const char* datetime)
         }
         else
         {
-            ret = sscanf(v.c_str(), format.c_str(), &a, &b, &c, &d, &e, &f, &g);
+#if _MSC_VER > 1000
+            ret = sscanf_s(v.c_str(), format.c_str(), &a, &b, &c, &d, &e, &f, g, (unsigned)sizeof(g));
+#else
+            ret = sscanf(v.c_str(), format.c_str(), &a, &b, &c, &d, &e, &f, g);
+#endif
             if (ret != 7)
             {
                 if (ret == 6)
@@ -1434,7 +1432,12 @@ long CGXDateTime::GetDifference(struct tm& start, CGXDateTime& to)
 
 unsigned long CGXDateTime::ToUnixTime()
 {
-    return mktime(&m_Value);
+    const time_t seconds = mktime(&m_Value);
+    if (seconds < 0 || static_cast<GXUInt64>(seconds) > ULONG_MAX)
+    {
+        return ULONG_MAX;
+    }
+    return static_cast<unsigned long>(seconds);
 }
 
 bool CGXDateTime::GetUseUtc2NormalTime()const

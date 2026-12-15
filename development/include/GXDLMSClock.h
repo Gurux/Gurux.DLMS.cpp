@@ -45,6 +45,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSClock
 */
 class CGXDLMSClock : public CGXDLMSObject
 {
+    void InitAttributes();
+
     DLMS_CLOCK_BASE m_ClockBase;
     char m_Deviation;
     bool m_Enabled;

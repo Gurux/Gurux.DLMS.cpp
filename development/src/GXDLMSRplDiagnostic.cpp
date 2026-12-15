@@ -266,7 +266,7 @@ int CGXDLMSRplDiagnostic::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSRplDiagnostic::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSRplDiagnostic::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -339,7 +339,7 @@ void CGXDLMSRplDiagnostic::GetValues(std::vector<std::string>& values)
     }
 }
 
-int CGXDLMSRplDiagnostic::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSRplDiagnostic::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() != 1 || GetMethodCount() == 0)
     {

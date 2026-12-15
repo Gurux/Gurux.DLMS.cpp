@@ -165,7 +165,7 @@ int CGXDLMSSha1::Final(CGXByteBuffer& data, unsigned int *digest, unsigned int *
     reply.Capacity(*transforms * 64);
     reply.Set(data.GetData(), data.GetSize());
     /* Total number of hashed bits */
-    unsigned long long total_bits = (*transforms * 64 + data.GetSize()) * 8;
+    GXUInt64 total_bits = (*transforms * 64 + data.GetSize()) * 8;
 
     /* Padding */
     reply.SetUInt8(0x80);

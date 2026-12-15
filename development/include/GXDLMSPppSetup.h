@@ -66,6 +66,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSPppSetup
 */
 class CGXDLMSPppSetup : public CGXDLMSObject
 {
+    void InitAttributes();
+
     std::vector<CGXDLMSPppSetupIPCPOption> m_IPCPOptions;
     std::string m_PHYReference;
     std::vector<CGXDLMSPppSetupLcpOption> m_LCPOptions;

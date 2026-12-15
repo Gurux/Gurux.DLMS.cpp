@@ -134,7 +134,7 @@ int CGXDLMSIsoIec14908ProtocolSetup::GetValue(CGXDLMSSettings& settings, CGXDLMS
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSIsoIec14908ProtocolSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIsoIec14908ProtocolSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -182,7 +182,7 @@ void CGXDLMSIsoIec14908ProtocolSetup::GetValues(std::vector<std::string>& values
     }
 }
 
-int CGXDLMSIsoIec14908ProtocolSetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIsoIec14908ProtocolSetup::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
     return 0;

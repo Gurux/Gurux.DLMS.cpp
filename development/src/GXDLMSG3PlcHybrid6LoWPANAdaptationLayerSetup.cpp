@@ -468,7 +468,7 @@ int CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::GetValue(CGXDLMSSettings& set
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -564,7 +564,7 @@ void CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::GetValues(std::vector<std::s
     }
 }
 
-int CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
     return 0;

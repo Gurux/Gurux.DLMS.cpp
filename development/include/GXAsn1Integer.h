@@ -29,6 +29,7 @@
 #define GXASN1INTEGER_H
 
 #include <sstream>
+#include <stdlib.h>
 #include "GXBytebuffer.h"
 #include "GXBigInteger.h"
 #include "GXHelpers.h"
@@ -136,9 +137,9 @@ public:
 
     /** Returns: Integer value as long.
     */
-    long long ToLong()
+    GXInt64 ToLong()
     {
-        long long value;
+        GXInt64 value;
         m_Value.GetInt64(&value);
         return value;
     }

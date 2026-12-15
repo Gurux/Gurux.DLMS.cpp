@@ -40,7 +40,7 @@ CGXCurrency::CGXCurrency()
 {
     m_Scale = 0;
     m_Unit = DLMS_CURRENCY_TIME;
-};
+}
 
 /**
  * @return Currency name.

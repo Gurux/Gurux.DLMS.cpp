@@ -37,7 +37,7 @@
 #ifndef DLMS_IGNORE_IEC_8802_LLC_TYPE1_SETUP
 //Constructor.
 CGXDLMSIec8802LlcType1Setup::CGXDLMSIec8802LlcType1Setup() :
-    CGXDLMSIec8802LlcType1Setup("0.0.27.0.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IEC_8802_LLC_TYPE1_SETUP, "0.0.27.0.0.255", 0)
 {
 }
 
@@ -45,14 +45,12 @@ CGXDLMSIec8802LlcType1Setup::CGXDLMSIec8802LlcType1Setup() :
 CGXDLMSIec8802LlcType1Setup::CGXDLMSIec8802LlcType1Setup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_IEC_8802_LLC_TYPE1_SETUP, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSIec8802LlcType1Setup::CGXDLMSIec8802LlcType1Setup(std::string ln) :
-    CGXDLMSIec8802LlcType1Setup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IEC_8802_LLC_TYPE1_SETUP, ln, 0)
 {
-
 }
 
 uint16_t CGXDLMSIec8802LlcType1Setup::GetMaximumOctetsUiPdu()
@@ -60,7 +58,7 @@ uint16_t CGXDLMSIec8802LlcType1Setup::GetMaximumOctetsUiPdu()
     return m_MaximumOctetsUiPdu;
 }
 
-void CGXDLMSIec8802LlcType1Setup::SetMaximumOctetsUiPdu(uint16_t value)
+void CGXDLMSIec8802LlcType1Setup::SetMaximumOctetsUiPdu(uint16_t /*value*/)
 {
     m_MaximumOctetsUiPdu = 128;
 }
@@ -118,7 +116,7 @@ int CGXDLMSIec8802LlcType1Setup::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSIec8802LlcType1Setup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIec8802LlcType1Setup::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = 0;
     if (e.GetIndex() == 1)
@@ -141,7 +139,7 @@ int CGXDLMSIec8802LlcType1Setup::GetValue(CGXDLMSSettings& settings, CGXDLMSValu
 }
 
 // Set value of given attribute.
-int CGXDLMSIec8802LlcType1Setup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIec8802LlcType1Setup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

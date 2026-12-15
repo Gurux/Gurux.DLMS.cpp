@@ -84,7 +84,7 @@ const uint32_t sha256_k[64] =
 
 void CGXDLMSSha256::Transform(uint32_t* h,
     const unsigned char* message,
-    uint32_t messageLength)
+    uint32_t /*messageLength*/)
 {
     uint32_t w[64];
     uint32_t wv[8];

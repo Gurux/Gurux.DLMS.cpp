@@ -37,13 +37,13 @@
 
 #ifndef DLMS_IGNORE_REGISTER_MONITOR
 CGXDLMSRegisterMonitor::CGXDLMSRegisterMonitor() :
-    CGXDLMSRegisterMonitor("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_REGISTER_MONITOR, "", 0)
 {
 }
 
 
 CGXDLMSRegisterMonitor::CGXDLMSRegisterMonitor(std::string ln) :
-    CGXDLMSRegisterMonitor(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_REGISTER_MONITOR, ln, 0)
 {
 }
 
@@ -282,7 +282,7 @@ int CGXDLMSRegisterMonitor::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEven
 /*
  * Set value of given attribute.
  */
-int CGXDLMSRegisterMonitor::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSRegisterMonitor::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

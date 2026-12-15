@@ -41,7 +41,7 @@
 
 //Constructor.
 CGXDLMSRegisterActivation::CGXDLMSRegisterActivation() :
-    CGXDLMSRegisterActivation("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_REGISTER_ACTIVATION, "", 0)
 {
 }
 
@@ -49,14 +49,12 @@ CGXDLMSRegisterActivation::CGXDLMSRegisterActivation() :
 CGXDLMSRegisterActivation::CGXDLMSRegisterActivation(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_REGISTER_ACTIVATION, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSRegisterActivation::CGXDLMSRegisterActivation(std::string ln) :
-    CGXDLMSRegisterActivation(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_REGISTER_ACTIVATION, ln, 0)
 {
-
 }
 
 std::vector<CGXDLMSObjectDefinition>& CGXDLMSRegisterActivation::GetRegisterAssignment()
@@ -257,7 +255,7 @@ int CGXDLMSRegisterActivation::GetValue(CGXDLMSSettings& settings, CGXDLMSValueE
 }
 
 // Set value of given attribute.
-int CGXDLMSRegisterActivation::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSRegisterActivation::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

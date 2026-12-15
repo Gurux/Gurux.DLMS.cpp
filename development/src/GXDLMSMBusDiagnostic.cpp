@@ -273,7 +273,7 @@ int CGXDLMSMBusDiagnostic::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEvent
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSMBusDiagnostic::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSMBusDiagnostic::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -346,7 +346,7 @@ void CGXDLMSMBusDiagnostic::GetValues(std::vector<std::string>& values)
     }
 }
 
-int CGXDLMSMBusDiagnostic::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSMBusDiagnostic::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() != 1 || GetMethodCount() == 0)
     {

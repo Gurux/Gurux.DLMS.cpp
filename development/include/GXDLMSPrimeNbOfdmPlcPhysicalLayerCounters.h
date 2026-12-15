@@ -45,6 +45,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSPrimeNbOfdmPlcPhysicalLayerCounters
 */
 class CGXDLMSPrimeNbOfdmPlcPhysicalLayerCounters : public CGXDLMSObject
 {
+    void InitAttributes();
+
     /*
      * Number of bursts received on the physical layer for which the CRC was
      * incorrect.

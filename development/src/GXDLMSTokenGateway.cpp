@@ -37,7 +37,7 @@
 #ifndef DLMS_IGNORE_TOKEN_GATEWAY
 //Constructor.
 CGXDLMSTokenGateway::CGXDLMSTokenGateway() :
-    CGXDLMSTokenGateway("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_TOKEN_GATEWAY, "", 0)
 {
 }
 
@@ -45,14 +45,12 @@ CGXDLMSTokenGateway::CGXDLMSTokenGateway() :
 CGXDLMSTokenGateway::CGXDLMSTokenGateway(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_TOKEN_GATEWAY, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSTokenGateway::CGXDLMSTokenGateway(std::string ln) :
-    CGXDLMSTokenGateway(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_TOKEN_GATEWAY, ln, 0)
 {
-
 }
 
 // Returns amount of attributes.

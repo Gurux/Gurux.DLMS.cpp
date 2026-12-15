@@ -42,6 +42,12 @@ CGXDLMSObject::CGXDLMSObject(DLMS_OBJECT_TYPE type, std::string& ln, unsigned sh
     GXHelpers::SetLogicalName(ln.c_str(), m_LN);
 }
 
+CGXDLMSObject::CGXDLMSObject(DLMS_OBJECT_TYPE type, const char* ln, unsigned short sn)
+{
+    Initialize(sn, type, 0, NULL);
+    GXHelpers::SetLogicalName(ln, m_LN);
+}
+
 //LN Constructor.
 CGXDLMSObject::CGXDLMSObject(DLMS_OBJECT_TYPE type, std::string& ln)
 {

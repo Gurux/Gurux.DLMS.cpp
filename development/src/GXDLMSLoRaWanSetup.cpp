@@ -339,7 +339,7 @@ int CGXDLMSLoRaWanSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventAr
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSLoRaWanSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSLoRaWanSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -422,7 +422,7 @@ void CGXDLMSLoRaWanSetup::GetValues(std::vector<std::string>& values)
     }
 }
 
-int CGXDLMSLoRaWanSetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSLoRaWanSetup::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
     return 0;

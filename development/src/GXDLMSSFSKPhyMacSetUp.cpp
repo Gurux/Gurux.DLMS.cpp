@@ -37,7 +37,7 @@
 #ifndef DLMS_IGNORE_SFSK_PHY_MAC_SETUP
 //Constructor.
 CGXDLMSSFSKPhyMacSetUp::CGXDLMSSFSKPhyMacSetUp() :
-    CGXDLMSSFSKPhyMacSetUp("0.0.26.0.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SFSK_PHY_MAC_SETUP, "0.0.26.0.0.255", 0)
 {
 }
 
@@ -45,14 +45,12 @@ CGXDLMSSFSKPhyMacSetUp::CGXDLMSSFSKPhyMacSetUp() :
 CGXDLMSSFSKPhyMacSetUp::CGXDLMSSFSKPhyMacSetUp(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_SFSK_PHY_MAC_SETUP, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSSFSKPhyMacSetUp::CGXDLMSSFSKPhyMacSetUp(std::string ln) :
-    CGXDLMSSFSKPhyMacSetUp(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SFSK_PHY_MAC_SETUP, ln, 0)
 {
-
 }
 
 // Returns amount of attributes.
@@ -463,7 +461,7 @@ int CGXDLMSSFSKPhyMacSetUp::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEven
 }
 
 // Set value of given attribute.
-int CGXDLMSSFSKPhyMacSetUp::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSFSKPhyMacSetUp::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = DLMS_ERROR_CODE_OK;
     switch (e.GetIndex())

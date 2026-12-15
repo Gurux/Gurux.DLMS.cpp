@@ -39,13 +39,19 @@
 #ifndef DLMS_IGNORE_IEC_LOCAL_PORT_SETUP
 //Constructor.
 CGXDLMSIECLocalPortSetup::CGXDLMSIECLocalPortSetup() :
-    CGXDLMSIECLocalPortSetup("0.0.20.0.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IEC_LOCAL_PORT_SETUP, "0.0.20.0.0.255", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSIECLocalPortSetup::CGXDLMSIECLocalPortSetup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_IEC_LOCAL_PORT_SETUP, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSIECLocalPortSetup::InitAttributes()
 {
     m_DefaultMode = DLMS_OPTICAL_PROTOCOL_MODE_DEFAULT;
     m_DefaultBaudrate = DLMS_BAUD_RATE_300;
@@ -55,8 +61,9 @@ CGXDLMSIECLocalPortSetup::CGXDLMSIECLocalPortSetup(std::string ln, unsigned shor
 
 //LN Constructor.
 CGXDLMSIECLocalPortSetup::CGXDLMSIECLocalPortSetup(std::string ln) :
-    CGXDLMSIECLocalPortSetup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IEC_LOCAL_PORT_SETUP, ln, 0)
 {
+    InitAttributes();
 }
 
 DLMS_OPTICAL_PROTOCOL_MODE CGXDLMSIECLocalPortSetup::GetDefaultMode()
@@ -254,7 +261,7 @@ int CGXDLMSIECLocalPortSetup::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSIECLocalPortSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIECLocalPortSetup::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -311,7 +318,7 @@ int CGXDLMSIECLocalPortSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEv
 }
 
 // Set value of given attribute.
-int CGXDLMSIECLocalPortSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIECLocalPortSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

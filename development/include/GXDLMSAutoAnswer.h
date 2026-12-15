@@ -65,6 +65,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSAutoAnswer
 */
 class CGXDLMSAutoAnswer : public CGXDLMSObject
 {
+    void InitAttributes();
+
     int m_NumberOfRingsInListeningWindow, m_NumberOfRingsOutListeningWindow;
     DLMS_AUTO_ANSWER_MODE m_Mode;
     std::vector<std::pair< CGXDateTime, CGXDateTime> > m_ListeningWindow;

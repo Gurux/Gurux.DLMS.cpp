@@ -37,6 +37,11 @@
 
 CGXPkcs8::CGXPkcs8()
 {
+    InitDefaults();
+}
+
+void CGXPkcs8::InitDefaults()
+{
     m_Version = DLMS_CERTIFICATE_VERSION_1;
     m_Algorithm = DLMS_X9_OBJECT_IDENTIFIER_ID_EC_PUBLIC_KEY;
 }
@@ -173,14 +178,16 @@ int CGXPkcs8::GetEncoded(CGXByteBuffer& encoded)
 
 }
 
-CGXPkcs8::CGXPkcs8(CGXPrivateKey& key) : CGXPkcs8()
+CGXPkcs8::CGXPkcs8(CGXPrivateKey& key)
 {
+    InitDefaults();
     m_PrivateKey = key;
     key.GetPublicKey(m_PublicKey);
 }
 
-CGXPkcs8::CGXPkcs8(std::pair<CGXPublicKey, CGXPrivateKey>& pair) : CGXPkcs8()
+CGXPkcs8::CGXPkcs8(std::pair<CGXPublicKey, CGXPrivateKey>& pair)
 {
+    InitDefaults();
     m_PublicKey = pair.first;
     m_PrivateKey = pair.second;
 }

@@ -32,6 +32,7 @@
 // Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
 //---------------------------------------------------------------------------
 
+#include "../include/GXHelpers.h"
 #include "../include/GXDLMSPushSetup.h"
 #include "../include/GXDLMSClient.h"
 #include "../include/GXDLMSObjectFactory.h"
@@ -39,13 +40,19 @@
 #ifndef DLMS_IGNORE_PUSH_SETUP
 //Constructor.
 CGXDLMSPushSetup::CGXDLMSPushSetup() :
-    CGXDLMSPushSetup("0.7.25.9.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PUSH_SETUP, "0.7.25.9.0.255", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSPushSetup::CGXDLMSPushSetup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_PUSH_SETUP, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSPushSetup::InitAttributes()
 {
     m_RandomisationStartInterval = m_NumberOfRetries = m_RepetitionDelay = 0;
     GXHelpers::SetLogicalName("0.7.25.9.0.255", m_LN);
@@ -56,8 +63,9 @@ CGXDLMSPushSetup::CGXDLMSPushSetup(std::string ln, unsigned short sn) :
 
 //LN Constructor.
 CGXDLMSPushSetup::CGXDLMSPushSetup(std::string ln) :
-    CGXDLMSPushSetup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PUSH_SETUP, ln, 0)
 {
+    InitAttributes();
 }
 
 DLMS_SERVICE_TYPE CGXDLMSPushSetup::GetService()
@@ -170,12 +178,15 @@ void CGXDLMSPushSetup::GetValues(std::vector<std::string>& values)
     }
     else
     {
-        str = std::to_string(m_RepetitionDelay2.GetMax());
+        str = GXHelpers::NumberToString(m_RepetitionDelay2.GetMin());
         str += ", ";
-        str += std::to_string(m_RepetitionDelay2.GetExponent());
+        str += GXHelpers::NumberToString(m_RepetitionDelay2.GetExponent());
         str += ", ";
-        str += std::to_string(m_RepetitionDelay2.GetMax());
-        values.push_back(sb.str());
+        str += GXHelpers::NumberToString(m_RepetitionDelay2.GetMax());
+        values.push_back(str);
+    }
+    if (m_Version >= 1)
+    {
         str.clear();
         if (m_PortReference != NULL)
         {
@@ -183,7 +194,7 @@ void CGXDLMSPushSetup::GetValues(std::vector<std::string>& values)
         }
         values.push_back(str);
 
-        str = std::to_string(m_PushClientSAP);
+        str = GXHelpers::NumberToString(m_PushClientSAP);
         values.push_back(str);
 
         sb.str(std::string());
@@ -199,7 +210,7 @@ void CGXDLMSPushSetup::GetValues(std::vector<std::string>& values)
             }
             empty = false;
             sb << "{";
-            sb << std::to_string(it->GetProtectionType());
+            sb << GXHelpers::NumberToString(it->GetProtectionType());
             sb << ", ";
             sb << it->GetTransactionId().ToString();
             sb << ", ";
@@ -215,7 +226,10 @@ void CGXDLMSPushSetup::GetValues(std::vector<std::string>& values)
         sb << ']';
         values.push_back(sb.str());
 
-        str = std::to_string(m_PushOperationMethod);
+    }
+    if (m_Version >= 2)
+    {
+        str = GXHelpers::NumberToString(m_PushOperationMethod);
         values.push_back(str);
         str = m_ConfirmationParameters.ToString();
         values.push_back(str);

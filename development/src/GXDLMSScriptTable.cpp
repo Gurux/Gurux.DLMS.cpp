@@ -37,20 +37,21 @@
 #include <sstream>
 #ifndef DLMS_IGNORE_SCRIPT_TABLE
 //Constructor.
-CGXDLMSScriptTable::CGXDLMSScriptTable() : CGXDLMSScriptTable("0.0.10.0.100.255", 0)
+CGXDLMSScriptTable::CGXDLMSScriptTable() :
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SCRIPT_TABLE, "0.0.10.0.100.255", 0)
 {
 }
 
 //SN Constructor.
-CGXDLMSScriptTable::CGXDLMSScriptTable(std::string ln, unsigned short sn) : CGXDLMSObject(DLMS_OBJECT_TYPE_SCRIPT_TABLE, ln, sn)
+CGXDLMSScriptTable::CGXDLMSScriptTable(std::string ln, unsigned short sn) :
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SCRIPT_TABLE, ln, sn)
 {
-
 }
 
 //LN Constructor.
-CGXDLMSScriptTable::CGXDLMSScriptTable(std::string ln) : CGXDLMSScriptTable(ln, 0)
+CGXDLMSScriptTable::CGXDLMSScriptTable(std::string ln) :
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SCRIPT_TABLE, ln, 0)
 {
-
 }
 
 //Destructor.
@@ -218,7 +219,7 @@ int CGXDLMSScriptTable::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg
 }
 
 // Set value of given attribute.
-int CGXDLMSScriptTable::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSScriptTable::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

@@ -46,6 +46,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSActionSchedule
 */
 class CGXDLMSActionSchedule : public CGXDLMSObject
 {
+    void InitAttributes();
+
     std::string m_ExecutedScriptLogicalName;
     int m_ExecutedScriptSelector;
     DLMS_SINGLE_ACTION_SCHEDULE_TYPE m_Type;

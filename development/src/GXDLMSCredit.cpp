@@ -39,7 +39,7 @@
 #ifndef DLMS_IGNORE_CREDIT
 //Constructor.
 CGXDLMSCredit::CGXDLMSCredit() :
-    CGXDLMSCredit("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_CREDIT, "", 0)
 {
 }
 
@@ -47,14 +47,12 @@ CGXDLMSCredit::CGXDLMSCredit() :
 CGXDLMSCredit::CGXDLMSCredit(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_CREDIT, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSCredit::CGXDLMSCredit(std::string ln) :
-    CGXDLMSCredit(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_CREDIT, ln, 0)
 {
-
 }
 
 // Returns amount of attributes.
@@ -105,7 +103,7 @@ int CGXDLMSCredit::InvokeCredit(CGXDLMSClient* client, DLMS_CREDIT_STATUS value,
     return client->Method(this, 3, data, reply);
 }
 
-int CGXDLMSCredit::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSCredit::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -232,7 +230,7 @@ int CGXDLMSCredit::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSCredit::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSCredit::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret;
     CGXDLMSVariant tmp;

@@ -68,6 +68,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSPushSetup
 */
 class CGXDLMSPushSetup : public CGXDLMSObject
 {
+    void InitAttributes();
+
 private:
     DLMS_SERVICE_TYPE m_Service;
     std::string m_Destination;

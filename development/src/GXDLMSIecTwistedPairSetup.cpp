@@ -38,7 +38,7 @@
 
 //Constructor.
 CGXDLMSIecTwistedPairSetup::CGXDLMSIecTwistedPairSetup() :
-    CGXDLMSIecTwistedPairSetup("0.0.23.0.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IEC_TWISTED_PAIR_SETUP, "0.0.23.0.0.255", 0)
 {
 }
 
@@ -46,14 +46,12 @@ CGXDLMSIecTwistedPairSetup::CGXDLMSIecTwistedPairSetup() :
 CGXDLMSIecTwistedPairSetup::CGXDLMSIecTwistedPairSetup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_IEC_TWISTED_PAIR_SETUP, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSIecTwistedPairSetup::CGXDLMSIecTwistedPairSetup(std::string ln) :
-    CGXDLMSIecTwistedPairSetup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IEC_TWISTED_PAIR_SETUP, ln, 0)
 {
-
 }
 
 DLMS_IEC_TWISTED_PAIR_SETUP_MODE CGXDLMSIecTwistedPairSetup::GetMode()
@@ -193,7 +191,7 @@ int CGXDLMSIecTwistedPairSetup::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSIecTwistedPairSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIecTwistedPairSetup::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = 0;
     switch (e.GetIndex())
@@ -254,7 +252,7 @@ int CGXDLMSIecTwistedPairSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValue
 }
 
 // Set value of given attribute.
-int CGXDLMSIecTwistedPairSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIecTwistedPairSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = DLMS_ERROR_CODE_OK;
     switch (e.GetIndex())

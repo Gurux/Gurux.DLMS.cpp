@@ -25,6 +25,7 @@
 // SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
 // --------------------------------------------------------------------------
 
+#include <stdlib.h>
 #include <assert.h>
 #include <string.h>
 #include "../include/GXDLMSVariant.h"
@@ -146,32 +147,13 @@ int CGXDLMSVariant::Convert(CGXDLMSVariant* item, DLMS_DATA_TYPE type)
         }
         if (tmp.vt == DLMS_DATA_TYPE_INT64)
         {
-#if defined(_WIN32) || defined(_WIN64)//Windows
-#if _MSC_VER > 1000
-            sprintf_s(buff, 250, "%lld", tmp.llVal);
-#else
-            sprintf(buff, "%I64d", tmp.llVal);
-#endif
-
-#else
-            sprintf(buff, "%lld", tmp.llVal);
-#endif
-            item->strVal = buff;
+            item->strVal = GXHelpers::NumberToString(tmp.llVal);
             item->vt = type;
             return DLMS_ERROR_CODE_OK;
         }
         if (tmp.vt == DLMS_DATA_TYPE_UINT64)
         {
-#if defined(_WIN32) || defined(_WIN64)//Windows
-#if _MSC_VER > 1000
-            sprintf_s(buff, 250, "%llu", tmp.ullVal);
-#else
-            sprintf(buff, "%I64u", tmp.llVal);
-#endif
-#else
-            sprintf(buff, "%llu", tmp.ullVal);
-#endif
-            item->strVal = buff;
+            item->strVal = GXHelpers::NumberToString(tmp.ullVal);
             item->vt = type;
             return DLMS_ERROR_CODE_OK;
         }
@@ -189,7 +171,7 @@ int CGXDLMSVariant::Convert(CGXDLMSVariant* item, DLMS_DATA_TYPE type)
         if (tmp.vt == DLMS_DATA_TYPE_FLOAT32 ||
             tmp.vt == DLMS_DATA_TYPE_FLOAT64)
         {
-            int ret = snprintf(buff, 250, tmp.vt == DLMS_DATA_TYPE_FLOAT32 ? "%f" : "%lf", tmp.vt == DLMS_DATA_TYPE_FLOAT32 ? tmp.fltVal : tmp.dblVal);
+            int ret = snprintf(buff, 250, "%f", tmp.vt == DLMS_DATA_TYPE_FLOAT32 ? tmp.fltVal : tmp.dblVal);
             //Remove trailing zeroes.
             while (ret > 0 && buff[ret - 1] == '0')
             {
@@ -302,33 +284,23 @@ int CGXDLMSVariant::Convert(CGXDLMSVariant* item, DLMS_DATA_TYPE type)
         }
         if (type == DLMS_DATA_TYPE_INT64)
         {
-#if defined(_WIN32) || defined(_WIN64)//Windows
-#if _MSC_VER > 1000
-            sscanf_s(tmp.strVal.c_str(), "%lld", &item->llVal);
-#else
-            sscanf(tmp.strVal.c_str(), "%I64d", &item->llVal);
-#endif
-#else
-            sscanf(tmp.strVal.c_str(), "%lld", &item->llVal);
-#endif
+            std::istringstream input(tmp.strVal);
+            input.imbue(std::locale::classic());
+            if (!(input >> item->llVal))
+            {
+                return DLMS_ERROR_CODE_INVALID_PARAMETER;
+            }
             item->vt = type;
             return DLMS_ERROR_CODE_OK;
         }
         if (type == DLMS_DATA_TYPE_UINT64)
         {
-#if defined(_WIN32) || defined(_WIN64)//Windows
-#if _MSC_VER > 1000
-            sscanf_s(tmp.strVal.c_str(), "%llu", &item->ullVal);
-#else
-            sscanf(tmp.strVal.c_str(), "%I64u", &item->ullVal);
-#endif
-#else
-            sscanf(tmp.strVal.c_str(), "%llu", &item->ullVal);
-#endif
-
-#if _MSC_VER > 1000
-#else
-#endif
+            std::istringstream input(tmp.strVal);
+            input.imbue(std::locale::classic());
+            if (!(input >> item->ullVal))
+            {
+                return DLMS_ERROR_CODE_INVALID_PARAMETER;
+            }
             item->vt = type;
             return DLMS_ERROR_CODE_OK;
         }
@@ -392,12 +364,12 @@ int CGXDLMSVariant::Convert(CGXDLMSVariant* item, DLMS_DATA_TYPE type)
     item->Clear();
     if (tmp.vt == DLMS_DATA_TYPE_FLOAT32)
     {
-        long long value = (long long)tmp.fltVal;
+        GXInt64 value = (GXInt64)tmp.fltVal;
         memcpy(&item->bVal, &value, toSize);
     }
     else if (tmp.vt == DLMS_DATA_TYPE_FLOAT64)
     {
-        long long value = (long long)tmp.dblVal;
+        GXInt64 value = (GXInt64)tmp.dblVal;
         memcpy(&item->bVal, &value, toSize);
     }
     else
@@ -509,13 +481,13 @@ CGXDLMSVariant::CGXDLMSVariant(double value)
 }
 
 
-CGXDLMSVariant::CGXDLMSVariant(unsigned long long value)
+CGXDLMSVariant::CGXDLMSVariant(GXUInt64 value)
 {
     vt = DLMS_DATA_TYPE_UINT64;
     ullVal = value;
 }
 
-CGXDLMSVariant::CGXDLMSVariant(long long value)
+CGXDLMSVariant::CGXDLMSVariant(GXInt64 value)
 {
     vt = DLMS_DATA_TYPE_INT64;
     llVal = value;
@@ -623,7 +595,7 @@ CGXDLMSVariant::CGXDLMSVariant(std::string value)
 }
 
 CGXDLMSVariant::CGXDLMSVariant(
-    std::wstring value)
+    std::wstring /*value*/)
 {
     vt = DLMS_DATA_TYPE_STRING_UTF8;
     //TODO: strVal = value;
@@ -764,7 +736,7 @@ CGXDLMSVariant& CGXDLMSVariant::operator=(double value)
     return *this;
 }
 
-CGXDLMSVariant& CGXDLMSVariant::operator=(unsigned long long value)
+CGXDLMSVariant& CGXDLMSVariant::operator=(GXUInt64 value)
 {
     Clear();
     vt = DLMS_DATA_TYPE_UINT64;
@@ -772,7 +744,7 @@ CGXDLMSVariant& CGXDLMSVariant::operator=(unsigned long long value)
     return *this;
 }
 
-CGXDLMSVariant& CGXDLMSVariant::operator=(long long value)
+CGXDLMSVariant& CGXDLMSVariant::operator=(GXInt64 value)
 {
     Clear();
     vt = DLMS_DATA_TYPE_INT64;

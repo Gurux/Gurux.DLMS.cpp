@@ -45,6 +45,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSPrimeNbOfdmPlcMacSetup
 */
 class CGXDLMSPrimeNbOfdmPlcMacSetup : public CGXDLMSObject
 {
+    void InitAttributes();
+
     /**
     * PIB attribute 0x0010.
     */

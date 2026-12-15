@@ -38,6 +38,7 @@
 #include "GXIgnore.h"
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
 #include <map>
+#include <stdlib.h>
 #include "enums.h"
 #include "errorcodes.h"
 #include "TranslatorTags.h"
@@ -47,7 +48,7 @@ class CTranslatorSimpleTags
 {
 public:
     // Get general tags.
-    static void GetGeneralTags(DLMS_TRANSLATOR_OUTPUT_TYPE type, std::map<unsigned long, std::string>& list)
+    static void GetGeneralTags(DLMS_TRANSLATOR_OUTPUT_TYPE /*type*/, std::map<unsigned long, std::string>& list)
     {
         list[DLMS_COMMAND_SNRM] = "Snrm";
         list[DLMS_COMMAND_UNACCEPTABLE_FRAME] = "UnacceptableFrame";
@@ -97,7 +98,7 @@ public:
     }
 
     // Get SN tags.
-    static void GetSnTags(DLMS_TRANSLATOR_OUTPUT_TYPE type, std::map<unsigned long, std::string>& list)
+    static void GetSnTags(DLMS_TRANSLATOR_OUTPUT_TYPE /*type*/, std::map<unsigned long, std::string>& list)
     {
         list[DLMS_COMMAND_READ_REQUEST] = "ReadRequest";
         list[DLMS_COMMAND_WRITE_REQUEST] = "WriteRequest";
@@ -113,7 +114,7 @@ public:
     }
 
     // Get LN tags.
-    static void GetLnTags(DLMS_TRANSLATOR_OUTPUT_TYPE type, std::map<unsigned long, std::string>& list)
+    static void GetLnTags(DLMS_TRANSLATOR_OUTPUT_TYPE /*type*/, std::map<unsigned long, std::string>& list)
     {
         list[DLMS_COMMAND_GET_REQUEST] = "GetRequest";
         list[(DLMS_COMMAND_GET_REQUEST) << 8 | DLMS_GET_COMMAND_TYPE_NORMAL] = "GetRequestNormal";
@@ -169,7 +170,7 @@ public:
     }
 
     // Get glo tags.
-    static void GetGloTags(DLMS_TRANSLATOR_OUTPUT_TYPE type, std::map<unsigned long, std::string>& list)
+    static void GetGloTags(DLMS_TRANSLATOR_OUTPUT_TYPE /*type*/, std::map<unsigned long, std::string>& list)
     {
         list[DLMS_COMMAND_GLO_INITIATE_REQUEST] = "glo_InitiateRequest";
         list[DLMS_COMMAND_GLO_INITIATE_RESPONSE] = "glo_InitiateResponse";
@@ -191,7 +192,7 @@ public:
     /// </summary>
     /// <param name="type"></param>
     /// <param name="list"></param>
-    static void GetDedTags(DLMS_TRANSLATOR_OUTPUT_TYPE type, std::map<unsigned long, std::string>& list)
+    static void GetDedTags(DLMS_TRANSLATOR_OUTPUT_TYPE /*type*/, std::map<unsigned long, std::string>& list)
     {
         list[DLMS_COMMAND_DED_INITIATE_REQUEST] = "ded_InitiateRequest";
         list[DLMS_COMMAND_DED_INITIATE_RESPONSE] = "ded_InitiateResponse";
@@ -209,7 +210,7 @@ public:
     /// </summary>
     /// <param name="type"></param>
     /// <param name="list"></param>
-    static void GetTranslatorTags(DLMS_TRANSLATOR_OUTPUT_TYPE type, std::map<unsigned long, std::string>& list)
+    static void GetTranslatorTags(DLMS_TRANSLATOR_OUTPUT_TYPE /*type*/, std::map<unsigned long, std::string>& list)
     {
         list[DLMS_TRANSLATOR_TAGS_WRAPPER] = "Wrapper";
         list[DLMS_TRANSLATOR_TAGS_HDLC] = "Hdlc";

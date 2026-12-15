@@ -35,7 +35,7 @@
 TARGET   = libgurux_dlms_cpp.a
 CC       = g++
 # compiling flags here
-CFLAGS   = -O3 -Wall -fPIC 
+CFLAGS   = -std=c++98 -Wall -Wextra -Wpedantic
 
 LINKER   = ar rvs
 
@@ -47,6 +47,13 @@ LFLAGS   =
 SRCDIR   = src
 OBJDIR   = obj
 LIBDIR   = lib
+
+# Keep objects with different class layouts separate.
+ifeq ($(USE_COMPRESSION),1)
+CPPFLAGS += -DUSE_COMPRESSION
+OBJDIR   = obj/compression
+LIBDIR   = lib/compression
+endif
 
 SOURCES  := $(wildcard $(SRCDIR)/*.cpp)
 INCLUDES := $(wildcard $(SRCDIR)/*.h)
@@ -61,7 +68,7 @@ $(LIBDIR)/$(TARGET): $(OBJECTS)
 
 $(OBJECTS): $(OBJDIR)/%.o : $(SRCDIR)/%.cpp
 	@$(mkdir) $(OBJDIR)
-	@$(CC) $(CFLAGS) -c $< -o $@
+	@$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
 	@echo "Compiled "$<" successfully!"
 
 .PHONEY: clean

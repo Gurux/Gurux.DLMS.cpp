@@ -61,6 +61,8 @@ class CGXDLMSServer
     friend class CGXDLMSLNCommandHandler;
     friend class CGXDLMSSNCommandHandler;
 private:
+    void InitServer(bool logicalNameReferencing, DLMS_INTERFACE_TYPE type);
+
     unsigned long m_DataReceived;
     unsigned long m_FrameReceived;
 #ifndef DLMS_IGNORE_IEC_HDLC_SETUP
@@ -369,6 +371,11 @@ protected:
 
     int HandleRequest(CGXServerReply& sr);
 public:
+#ifdef USE_COMPRESSION
+    void SetCompression(IGXCompression* value) { m_Settings.SetCompression(value); }
+    IGXCompression* GetCompression() const { return m_Settings.GetCompression(); }
+    CGXCompressionOptions& GetCompressionOptions() { return m_Settings.GetCompressionOptions(); }
+#endif
 #ifndef DLMS_IGNORE_IEC_HDLC_SETUP
     /**
     * @return HDLC settings.

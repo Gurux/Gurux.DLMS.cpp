@@ -46,6 +46,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSPrimeNbOfdmPlcApplicationsIdentific
 */
 class CGXDLMSPrimeNbOfdmPlcApplicationsIdentification : public CGXDLMSObject
 {
+    void InitAttributes();
+
     /*
      * Textual description of the firmware version running on the device.
      */

@@ -36,24 +36,42 @@
 #include "../include/GXDLMSSha256.h"
 #include "../include/GXDLMSSha384.h"
 #include "../include/GXShamirs.h"
+#include "../include/GXHelpers.h"
 
-int CGXEcdsa::GetRandomNumber(CGXBigInteger& N,
-    CGXByteBuffer& value)
+#ifdef _WIN32
+#include <windows.h>
+#include <bcrypt.h>
+#pragma comment(lib, "bcrypt.lib")
+#else
+#include <cstdio>
+#endif
+
+int CGXEcdsa::GetRandomNumber(CGXBigInteger& N, CGXByteBuffer& value)
 {
-    value.SetSize(0);
-    value.Capacity(4 * N.GetCount());
-    unsigned char val;
-    srand((unsigned int)time(NULL));
-    for (uint16_t pos = 0; pos != (uint16_t)value.Capacity(); ++pos)
+    // Private scalars and ECDSA nonces must be independent and in [1, N-1].
+    unsigned long size = 4 * N.GetCount();
+    if (size != 32 && size != 48) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    value.Clear();
+    if (value.Capacity(size) != 0) return DLMS_ERROR_CODE_OUTOFMEMORY;
+    for (;;)
     {
-        val = rand();
-        if (val == 0 && pos == 0)
-        {
-            val = (1 + rand()) % 100;
-        }
-        value.SetUInt8(val);
+#ifdef _WIN32
+        if (BCryptGenRandom(NULL, value.GetData(), size, BCRYPT_USE_SYSTEM_PREFERRED_RNG) != 0)
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+#else
+        FILE* source = std::fopen("/dev/urandom", "rb");
+        if (!source) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        size_t count = std::fread(value.GetData(), 1, size, source);
+        std::fclose(source);
+        if (count != size) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+#endif
+        value.SetSize(size);
+        CGXBigInteger scalar(value);
+        unsigned char nonzero = 0;
+        for (unsigned long i = 0; i < size; ++i)
+            nonzero |= value.GetData()[i];
+        if (nonzero != 0 && scalar.Compare(N) < 0) return 0;
     }
-    return 0;
 }
 
 CGXEcdsa::CGXEcdsa(ECC scheme)
@@ -66,15 +84,15 @@ int CGXEcdsa::GetSchemeSize(ECC scheme)
     return scheme == ECC_P256 ? 32 : 48;
 }
 
-CGXEcdsa::CGXEcdsa(CGXPublicKey& key) :
-    CGXEcdsa(key.GetScheme())
+CGXEcdsa::CGXEcdsa(CGXPublicKey& key)
 {
+    m_Curve.Init(key.GetScheme());
     m_PublicKey = key;
 }
 
-CGXEcdsa::CGXEcdsa(CGXPrivateKey& key) :
-    CGXEcdsa(key.GetScheme())
+CGXEcdsa::CGXEcdsa(CGXPrivateKey& key)
 {
+    m_Curve.Init(key.GetScheme());
     m_PrivateKey = key;
 }
 
@@ -195,6 +213,54 @@ int CGXEcdsa::GenerateKeyPair(
     return ret;
 }
 
+int CGXEcdsa::VerifyDer(CGXByteBuffer& encoded, CGXByteBuffer& signature, bool& valid)
+{
+    valid = false;
+    const unsigned int width = GetSchemeSize(m_PublicKey.GetScheme());
+    unsigned long length = signature.GetSize();
+    const unsigned char* der = signature.GetData();
+    // P-256 and P-384 signatures fit in DER short-form lengths.
+    if ((width != 32 && width != 48) || length < 8 || der[0] != 0x30 || der[1] != length - 2)
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    CGXByteBuffer raw;
+    unsigned long offset = 2;
+    for (int i = 0; i != 2; ++i)
+    {
+        if (length - offset < 3 || der[offset++] != 2)
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        unsigned int count = der[offset++];
+        if (count == 0 || count > length - offset || (der[offset] & 0x80))
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        if (der[offset] == 0)
+        {
+            if (count == 1 || !(der[offset + 1] & 0x80))
+                return DLMS_ERROR_CODE_INVALID_PARAMETER;
+            ++offset;
+            --count;
+        }
+        if (count > width)
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        for (unsigned int n = count; n < width; ++n)
+            if (raw.SetUInt8(0) != 0) return DLMS_ERROR_CODE_OUTOFMEMORY;
+        if (raw.Set(signature.GetData() + offset, count) != 0)
+            return DLMS_ERROR_CODE_OUTOFMEMORY;
+        offset += count;
+    }
+    if (offset != length) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    CGXByteBuffer body;
+    body = encoded;
+    body.SetPosition(0);
+    unsigned char tag;
+    if (body.GetUInt8(&tag) || tag != 0x30 || GXHelpers::GetObjectCount(body, length) ||
+        length != body.Available()) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    offset = body.GetPosition();
+    if (body.GetUInt8(&tag) || tag != 0x30 || GXHelpers::GetObjectCount(body, length) ||
+        length > body.Available()) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    CGXByteBuffer data;
+    int ret = body.SubArray(offset, body.GetPosition() - offset + length, data);
+    return ret == 0 ? Verify(raw, data, valid) : ret;
+}
+
 int CGXEcdsa::Verify(CGXByteBuffer& signature,
     CGXByteBuffer& data,
     bool& value)
@@ -234,6 +300,8 @@ int CGXEcdsa::Verify(CGXByteBuffer& signature,
         CGXBigInteger sigR(bb);
         signature.SubArray(size, size, bb);
         CGXBigInteger sigS(bb);
+        if (sigR.IsZero() || sigS.IsZero() || sigR.Compare(m_Curve.m_N) >= 0 ||
+            sigS.Compare(m_Curve.m_N) >= 0) return DLMS_ERROR_CODE_INVALID_PARAMETER;
         CGXBigInteger w = sigS;
         w.Inv(m_Curve.m_N);
         u1.Multiply(w);

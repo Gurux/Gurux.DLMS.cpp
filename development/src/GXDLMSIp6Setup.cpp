@@ -36,7 +36,7 @@
 #ifndef DLMS_IGNORE_IP6_SETUP
 //Constructor.
 CGXDLMSIp6Setup::CGXDLMSIp6Setup() :
-    CGXDLMSIp6Setup("0.0.25.7.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IP6_SETUP, "0.0.25.7.0.255", 0)
 {
 }
 
@@ -44,14 +44,12 @@ CGXDLMSIp6Setup::CGXDLMSIp6Setup() :
 CGXDLMSIp6Setup::CGXDLMSIp6Setup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_IP6_SETUP, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSIp6Setup::CGXDLMSIp6Setup(std::string ln) :
-    CGXDLMSIp6Setup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IP6_SETUP, ln, 0)
 {
-
 }
 
 CGXDLMSIp6Setup::~CGXDLMSIp6Setup()
@@ -366,7 +364,7 @@ int CGXDLMSIp6Setup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e
 }
 
 // Set value of given attribute.
-int CGXDLMSIp6Setup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIp6Setup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -435,7 +433,13 @@ int CGXDLMSIp6Setup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e
     }
     else if (e.GetIndex() == 7)
     {
-        if (e.GetValue().GetSize() != 16)
+        if (e.GetValue().vt == DLMS_DATA_TYPE_NONE ||
+            (e.GetValue().vt == DLMS_DATA_TYPE_OCTET_STRING && e.GetValue().GetSize() == 0))
+        {
+            memset(&m_PrimaryDNSAddress, 0, sizeof(m_PrimaryDNSAddress));
+            return 0;
+        }
+        if (e.GetValue().vt != DLMS_DATA_TYPE_OCTET_STRING || e.GetValue().GetSize() != 16)
         {
             return DLMS_ERROR_CODE_INCONSISTENT_CLASS_OR_OBJECT;
         }
@@ -443,7 +447,13 @@ int CGXDLMSIp6Setup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e
     }
     else if (e.GetIndex() == 8)
     {
-        if (e.GetValue().GetSize() != 16)
+        if (e.GetValue().vt == DLMS_DATA_TYPE_NONE ||
+            (e.GetValue().vt == DLMS_DATA_TYPE_OCTET_STRING && e.GetValue().GetSize() == 0))
+        {
+            memset(&m_SecondaryDNSAddress, 0, sizeof(m_SecondaryDNSAddress));
+            return 0;
+        }
+        if (e.GetValue().vt != DLMS_DATA_TYPE_OCTET_STRING || e.GetValue().GetSize() != 16)
         {
             return DLMS_ERROR_CODE_INCONSISTENT_CLASS_OR_OBJECT;
         }

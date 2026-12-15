@@ -329,10 +329,17 @@ int CGXDLMSMeasurementDataMonitoring::GetValue(CGXDLMSSettings& settings, CGXDLM
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSMeasurementDataMonitoring::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSMeasurementDataMonitoring::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 2)
     {
+        // A compact array with no samples is returned as an empty variant.
+        if (e.GetValue().vt == DLMS_DATA_TYPE_NONE)
+        {
+            m_WaveformData.Clear();
+            m_WaveformData.vt = DLMS_DATA_TYPE_ARRAY;
+            return 0;
+        }
         if (e.GetValue().vt != DLMS_DATA_TYPE_ARRAY)
         {
             return DLMS_ERROR_CODE_UNMATCH_TYPE;
@@ -464,7 +471,7 @@ bool CGXDLMSMeasurementDataMonitoring::TriggerCapture()
     return false;
 }
 
-int CGXDLMSMeasurementDataMonitoring::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSMeasurementDataMonitoring::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if ((e.GetIndex() == 1 && ResetCapture()) ||
         (e.GetIndex() == 2 && m_NumberOfSamplesBeforeTrigger != 0 &&

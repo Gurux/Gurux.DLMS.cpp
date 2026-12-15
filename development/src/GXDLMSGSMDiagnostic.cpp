@@ -38,19 +38,26 @@
 
 //Constructor.
 CGXDLMSGSMDiagnostic::CGXDLMSGSMDiagnostic() :
-    CGXDLMSGSMDiagnostic("0.0.25.6.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_GSM_DIAGNOSTIC, "0.0.25.6.0.255", 0)
 {
+    InitAttributes();
 }
 
 //LN Constructor.
 CGXDLMSGSMDiagnostic::CGXDLMSGSMDiagnostic(std::string ln) :
-    CGXDLMSGSMDiagnostic(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_GSM_DIAGNOSTIC, ln, 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSGSMDiagnostic::CGXDLMSGSMDiagnostic(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_GSM_DIAGNOSTIC, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSGSMDiagnostic::InitAttributes()
 {
     m_Status = DLMS_GSM_STATUS_NONE;
     m_CircuitSwitchStatus = DLMS_GSM_CIRCUIT_SWITCH_STATUS_INACTIVE;
@@ -328,7 +335,7 @@ int CGXDLMSGSMDiagnostic::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
 }
 
 // Set value of given attribute.
-int CGXDLMSGSMDiagnostic::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSGSMDiagnostic::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret;
     switch (e.GetIndex())

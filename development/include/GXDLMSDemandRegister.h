@@ -44,6 +44,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSDemandRegister
 */
 class CGXDLMSDemandRegister : public CGXDLMSObject
 {
+    void InitAttributes();
+
     CGXDLMSVariant m_CurrentAverageValue;
     CGXDLMSVariant m_LastAverageValue;
     signed char m_Scaler;

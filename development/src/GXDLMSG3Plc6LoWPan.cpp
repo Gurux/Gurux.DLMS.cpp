@@ -527,7 +527,7 @@ int CGXDLMSG3Plc6LoWPan::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventAr
 return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSG3Plc6LoWPan::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSG3Plc6LoWPan::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -638,7 +638,7 @@ void CGXDLMSG3Plc6LoWPan::GetValues(std::vector<std::string>& values)
     }
 }
 
-int CGXDLMSG3Plc6LoWPan::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSG3Plc6LoWPan::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
     return 0;

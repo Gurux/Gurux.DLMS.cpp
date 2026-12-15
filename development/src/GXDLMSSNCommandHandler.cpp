@@ -241,6 +241,7 @@ int CGXDLMSSNCommandHandler::HandleWriteRequest(
             {
                 return ret;
             }
+            break;
         default:
             // Device reports a HW error.
             results.SetUInt8(DLMS_ERROR_CODE_HARDWARE_FAULT);
@@ -610,7 +611,7 @@ int CGXDLMSSNCommandHandler::HandleReadBlockNumberAccess(
     CGXDLMSServer* server,
     CGXByteBuffer& data,
     CGXByteBuffer* replyData,
-    CGXDLMSTranslatorStructure* xml)
+    CGXDLMSTranslatorStructure* /*xml*/)
 {
     unsigned short blockNumber;
     int ret;
@@ -820,7 +821,7 @@ int CGXDLMSSNCommandHandler::HandleReadDataBlockAccess(
 
 int CGXDLMSSNCommandHandler::ReturnSNError(
     CGXDLMSSettings& settings,
-    CGXDLMSServer* server,
+    CGXDLMSServer* /*server*/,
     DLMS_COMMAND cmd, DLMS_ERROR_CODE error,
     CGXByteBuffer* replyData)
 {

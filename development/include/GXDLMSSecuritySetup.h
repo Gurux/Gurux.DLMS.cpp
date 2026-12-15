@@ -71,12 +71,20 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSSecuritySetup
 */
 class CGXDLMSSecuritySetup : public CGXDLMSObject
 {
+    void InitAttributes();
+
     DLMS_SECURITY_POLICY m_SecurityPolicy;
     DLMS_SECURITY_SUITE m_SecuritySuite;
     CGXByteBuffer m_ServerSystemTitle;
     CGXByteBuffer m_ClientSystemTitle;
     std::vector<CGXDLMSCertificateInfo*> m_Certificates;
 public:
+#if __cplusplus >= 201103L || defined(_MSC_VER)
+    typedef std::pair<DLMS_GLOBAL_KEY_TYPE, CGXByteBuffer&> GlobalKey;
+#else
+    typedef std::pair<DLMS_GLOBAL_KEY_TYPE, CGXByteBuffer> GlobalKey;
+#endif
+
     //Constructor.
     CGXDLMSSecuritySetup();
 
@@ -227,7 +235,7 @@ public:
     int GlobalKeyTransfer(
         CGXDLMSClient* client,
         CGXByteBuffer& kek,
-        std::vector<std::pair<DLMS_GLOBAL_KEY_TYPE, CGXByteBuffer&> >& list,
+        std::vector<GlobalKey>& list,
         std::vector<CGXByteBuffer>& reply);
 
 

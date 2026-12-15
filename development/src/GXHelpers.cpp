@@ -294,7 +294,7 @@ static int GetDateTime(CGXDLMSSettings* settings,
     CGXDLMSVariant& value)
 {
     DATETIME_SKIPS skip = DATETIME_SKIPS_NONE;
-    struct tm tm = { 0 };
+    struct tm tm = {};
     unsigned short year;
     short deviation;
     int ret, ms, status;
@@ -604,7 +604,7 @@ static int GetEnum(CGXByteBuffer& buff, CGXDataInfo& info, CGXDLMSVariant& value
 static int GetUInt64(CGXByteBuffer& buff, CGXDataInfo& info, CGXDLMSVariant& value)
 {
     int ret;
-    unsigned long long val;
+    GXUInt64 val;
     // If there is not enough data available.
     if (buff.GetSize() - buff.GetPosition() < 8)
     {
@@ -639,7 +639,7 @@ static int GetUInt64(CGXByteBuffer& buff, CGXDataInfo& info, CGXDLMSVariant& val
 static int GetInt64(CGXByteBuffer& buff, CGXDataInfo& info, CGXDLMSVariant& value)
 {
     int ret;
-    long long val;
+    GXInt64 val;
     // If there is not enough data available.
     if (buff.GetSize() - buff.GetPosition() < 8)
     {
@@ -811,7 +811,7 @@ static int GetInt8(CGXByteBuffer& buff, CGXDataInfo& info, CGXDLMSVariant& value
 *            Data info.
 * Returns  parsed BCD value.
 */
-static int GetBcd(CGXByteBuffer& buff, CGXDataInfo& info, bool knownType, CGXDLMSVariant& value)
+static int GetBcd(CGXByteBuffer& buff, CGXDataInfo& info, bool /*knownType*/, CGXDLMSVariant& value)
 {
     unsigned char ch;
     // If there is not enough data available.
@@ -993,20 +993,21 @@ bool GXHelpers::EndsWith(const std::string& value, const std::string& ending)
     return std::equal(ending.rbegin(), ending.rend(), value.rbegin());
 }
 
+static bool IsNotSpace(unsigned char ch)
+{
+    return !std::isspace(ch);
+}
+
 std::string& GXHelpers::ltrim(std::string& s)
 {
     s.erase(s.begin(),
-        std::find_if(s.begin(), s.end(), [](int c)
-            {return !std::isspace(c);
-            }));
+        std::find_if(s.begin(), s.end(), IsNotSpace));
     return s;
 }
 
 std::string& GXHelpers::rtrim(std::string& s)
 {
-    s.erase(std::find_if(s.rbegin(), s.rend(), [](unsigned char ch) {
-        return !std::isspace(ch);
-        }).base(), s.end());
+    s.erase(std::find_if(s.rbegin(), s.rend(), IsNotSpace).base(), s.end());
     return s;
 }
 
@@ -1444,7 +1445,7 @@ int GXHelpers::GetCompactArrayItem(
     CGXByteBuffer& buff,
     std::vector< CGXDLMSVariant>& dt,
     std::vector< CGXDLMSVariant>& list,
-    int len)
+    int /*len*/)
 {
     int ret;
     CGXDLMSVariant tmp;
@@ -2386,7 +2387,7 @@ int GXHelpers::SetLogicalName(const char* name, CGXDLMSVariant& value)
 int GXHelpers::SetLogicalName(const char* name, unsigned char ln[6])
 {
     int ret;
-    int v1, v2, v3, v4, v5, v6;
+    unsigned int v1, v2, v3, v4, v5, v6;
 #if _MSC_VER > 1000
     ret = sscanf_s(name, "%u.%u.%u.%u.%u.%u", &v1, &v2, &v3, &v4, &v5, &v6);
 #else
@@ -2829,7 +2830,7 @@ int GXHelpers::Load(std::string& path,
 int GXHelpers::Save(std::string& path,
     std::string& value)
 {
-    std::ofstream out(path);
+    std::ofstream out(path.c_str());
     out << value;
     out.close();
     return 0;

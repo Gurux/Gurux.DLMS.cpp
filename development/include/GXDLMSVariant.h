@@ -43,37 +43,26 @@
 #include "GXByteArray.h"
 
 
-#define __tagVARIANT
-#define __VARIANT_NAME_1
-#define __VARIANT_NAME_2
-#define __VARIANT_NAME_3
-
 class CGXDLMSVariant;
 
 struct dlmsVARIANT
 {
+    DLMS_DATA_TYPE vt;
     union
     {
-        struct __tagVARIANT
-        {
-            DLMS_DATA_TYPE vt;
-            union
-            {
-                unsigned char bVal;
-                char cVal;
-                short iVal;
-                long lVal;
-                long long llVal;
-                float fltVal;
-                double dblVal;
-                bool boolVal;
-                unsigned short uiVal;
-                unsigned long ulVal;
-                unsigned long long ullVal;
-                unsigned char *byteArr;
-            } 	__VARIANT_NAME_3;
-        } 	__VARIANT_NAME_2;
-    } 	__VARIANT_NAME_1;
+        unsigned char bVal;
+        char cVal;
+        short iVal;
+        long lVal;
+        GXInt64 llVal;
+        float fltVal;
+        double dblVal;
+        bool boolVal;
+        unsigned short uiVal;
+        unsigned long ulVal;
+        GXUInt64 ullVal;
+        unsigned char *byteArr;
+    };
     CGXDateTime dateTime;
     //Size of byte array.
     unsigned short size;
@@ -94,8 +83,8 @@ public:
     CGXDLMSVariant(float value);
     CGXDLMSVariant(double value);
 
-    CGXDLMSVariant(unsigned long long value);
-    CGXDLMSVariant(long long value);
+    CGXDLMSVariant(GXUInt64 value);
+    CGXDLMSVariant(GXInt64 value);
     CGXDLMSVariant(bool value);
     CGXDLMSVariant(char value);
     CGXDLMSVariant(short value);
@@ -128,8 +117,8 @@ public:
     CGXDLMSVariant& operator=(CGXByteArray& value);
     CGXDLMSVariant& operator=(float value);
     CGXDLMSVariant& operator=(double value);
-    CGXDLMSVariant& operator=(unsigned long long value);
-    CGXDLMSVariant& operator=(long long value);
+    CGXDLMSVariant& operator=(GXUInt64 value);
+    CGXDLMSVariant& operator=(GXInt64 value);
     CGXDLMSVariant& operator=(const bool value);
     CGXDLMSVariant& operator=(char value);
     CGXDLMSVariant& operator=(short value);

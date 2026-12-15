@@ -555,7 +555,11 @@ int CGXCipher::Encrypt(
     CGXByteBuffer& systemTitle,
     CGXByteBuffer& key,
     CGXByteBuffer& input,
-    bool encrypt)
+    bool encrypt
+#ifdef USE_COMPRESSION
+    , bool compressed
+#endif
+    )
 {
 #ifdef _DEBUG
 #if defined(_WIN32) || defined(_WIN64) || defined(__linux__)//If Windows or Linux
@@ -574,6 +578,25 @@ int CGXCipher::Encrypt(
     CGXByteBuffer aad;
 #endif //DLMS_USE_AES_HARDWARE_SECURITY_MODULE
     CGXByteBuffer nonse;
+    unsigned char control = (unsigned char)(security | suite);
+#ifdef USE_COMPRESSION
+    if (compressed)
+    {
+#ifdef DLMS_USE_AES_HARDWARE_SECURITY_MODULE
+        // The hardware callback has no security-control flag for compression.
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+#else
+        if (security == DLMS_SECURITY_NONE || (encrypt && (type != DLMS_COUNT_TYPE_PACKET ||
+            input.Available() == 0 || tag == DLMS_COMMAND_GLO_INITIATE_REQUEST ||
+            tag == DLMS_COMMAND_GLO_INITIATE_RESPONSE || tag == DLMS_COMMAND_DED_INITIATE_REQUEST ||
+            tag == DLMS_COMMAND_DED_INITIATE_RESPONSE)))
+        {
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        }
+        control |= 0x80;
+#endif
+    }
+#endif
     if (systemTitle.GetSize() != 8)
     {
         return DLMS_ERROR_CODE_INVALID_PARAMETER;
@@ -654,7 +677,7 @@ int CGXCipher::Encrypt(
     {
         input.Move(input.m_Position, offset, input.Available());
         input.m_Position = 0;
-        input.SetUInt8(0, security | suite);
+        input.SetUInt8(0, control);
         memcpy(input.m_Data + 1, m_AuthenticationKey.m_Data, m_AuthenticationKey.GetSize());
         AesGcmGhash(H, input.m_Data, input.m_Size, input.m_Data, 0, S);
         if (type == DLMS_COUNT_TYPE_TAG)
@@ -693,7 +716,7 @@ int CGXCipher::Encrypt(
         //Count authentication.
         input.Move(input.m_Position, offset, input.Available());
         input.m_Position = 0;
-        input.SetUInt8(0, security | suite);
+        input.SetUInt8(0, control);
         memcpy(input.m_Data + 1, m_AuthenticationKey.m_Data, m_AuthenticationKey.GetSize());
         AesGcmGhash(H, input.m_Data, offset, input.m_Data + offset, input.m_Size - offset, S);
         input.Move(offset, 0, input.m_Size - offset);
@@ -733,7 +756,7 @@ int CGXCipher::Encrypt(
                 nonse.Set(systemTitle.GetData(), 8);
             }
             GXHelpers::SetObjectCount(5 + input.GetSize(), nonse);
-            if ((ret = nonse.SetUInt8(security | suite)) == 0 &&
+            if ((ret = nonse.SetUInt8(control)) == 0 &&
                 (ret = nonse.SetUInt32(frameCounter)) == 0)
             {
                 input.Move(0, nonse.GetSize(), input.GetSize());
@@ -750,7 +773,11 @@ int CGXCipher::Decrypt(
     CGXByteBuffer& data,
     DLMS_SECURITY& security,
     DLMS_SECURITY_SUITE& suite,
-    uint64_t& InvocationCounter)
+    uint64_t& InvocationCounter
+#ifdef USE_COMPRESSION
+    , bool* compressed
+#endif
+    )
 {
     unsigned long length;
     int ret;
@@ -821,7 +848,19 @@ int CGXCipher::Decrypt(
     security = (DLMS_SECURITY)(ch & 0x30);
     suite = (DLMS_SECURITY_SUITE)(ch & 0x3);
     unsigned long keySize = suite == DLMS_SECURITY_SUITE_V2 ? 32u : 16u;
-    if (suite > DLMS_SECURITY_SUITE_V2 || (ch & 0xCC) != 0 || security == DLMS_SECURITY_NONE ||
+#ifdef USE_COMPRESSION
+    const bool encoded = (ch & 0x80) != 0;
+    if (encoded && (compressed == NULL || length <= (security == DLMS_SECURITY_ENCRYPTION ? 5UL : 17UL) ||
+        cmd == DLMS_COMMAND_GLO_INITIATE_REQUEST ||
+        cmd == DLMS_COMMAND_GLO_INITIATE_RESPONSE))
+    {
+        return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+    }
+    const unsigned char reserved = 0x4C;
+#else
+    const unsigned char reserved = 0xCC;
+#endif
+    if (suite > DLMS_SECURITY_SUITE_V2 || (ch & reserved) != 0 || security == DLMS_SECURITY_NONE ||
         key.GetSize() != keySize || (security != DLMS_SECURITY_ENCRYPTION && (m_AuthenticationKey.GetSize() != keySize || length < 17)))
         return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
     if ((ret = data.GetUInt32(&frameCounter)) != 0)
@@ -838,10 +877,20 @@ int CGXCipher::Decrypt(
         *pTitle,
         key,
         data,
-        false)) != 0)
+        false
+#ifdef USE_COMPRESSION
+        , encoded
+#endif
+        )) != 0)
     {
         return ret;
     }
+#ifdef USE_COMPRESSION
+    if (compressed != NULL)
+    {
+        *compressed = encoded;
+    }
+#endif
     return 0;
 }
 

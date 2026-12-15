@@ -45,6 +45,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSIec8802LlcType3Setup
 */
 class CGXDLMSIec8802LlcType3Setup : public CGXDLMSObject
 {
+    void InitAttributes();
+
     /**
     * Maximum number of octets in an ACn command PDU, N3.
     */

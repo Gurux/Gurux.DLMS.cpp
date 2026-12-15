@@ -82,7 +82,7 @@ enum DATE_TIME_EXTRA_INFO
     // Last day of month.
     DATE_TIME_EXTRA_INFO_LAST_DAY = 0x4,
     // 2nd last day of month
-    DATE_TIME_EXTRA_INFO_LAST_DAY2 = 0x8,
+    DATE_TIME_EXTRA_INFO_LAST_DAY2 = 0x8
 };
 
 
@@ -136,7 +136,7 @@ public:
     // Constructor for Unix time.
     CGXDateTime(const unsigned long value);
     // Constructor for Unix time.
-    CGXDateTime(const unsigned long long unixTime);
+    CGXDateTime(const GXUInt64 unixTime);
 
     // Constructor.
     CGXDateTime(struct tm& value);

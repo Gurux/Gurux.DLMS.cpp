@@ -38,22 +38,28 @@
 #ifndef DLMS_IGNORE_LLC_SSCS_SETUP
 //Constructor.
 CGXDLMSLlcSscsSetup::CGXDLMSLlcSscsSetup() :
-    CGXDLMSLlcSscsSetup("0.0.28.0.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_LLC_SSCS_SETUP, "0.0.28.0.0.255", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSLlcSscsSetup::CGXDLMSLlcSscsSetup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_LLC_SSCS_SETUP, ln, sn)
 {
+    InitAttributes();
+}
+
+void CGXDLMSLlcSscsSetup::InitAttributes()
+{
     m_BaseNodeAddress = m_ServiceNodeAddress = 0;
 }
 
 //LN Constructor.
 CGXDLMSLlcSscsSetup::CGXDLMSLlcSscsSetup(std::string ln) :
-    CGXDLMSLlcSscsSetup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_LLC_SSCS_SETUP, ln, 0)
 {
-
+    InitAttributes();
 }
 
 unsigned short CGXDLMSLlcSscsSetup::GetServiceNodeAddress()
@@ -84,7 +90,7 @@ int CGXDLMSLlcSscsSetup::Reset(CGXDLMSClient* client, std::vector<CGXByteBuffer>
     return client->Method(this, 1, data, reply);
 }
 
-int CGXDLMSLlcSscsSetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSLlcSscsSetup::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -157,7 +163,7 @@ int CGXDLMSLlcSscsSetup::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSLlcSscsSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSLlcSscsSetup::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_ERROR_CODE ret = DLMS_ERROR_CODE_OK;
     if (e.GetIndex() == 1)
@@ -186,7 +192,7 @@ int CGXDLMSLlcSscsSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventAr
 }
 
 // Set value of given attribute.
-int CGXDLMSLlcSscsSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSLlcSscsSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_ERROR_CODE ret = DLMS_ERROR_CODE_OK;
     if (e.GetIndex() == 1)

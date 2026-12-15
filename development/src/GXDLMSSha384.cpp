@@ -91,7 +91,7 @@ const uint64_t sha384_k[] = {
 
 void CGXDLMSSha384::Transform(uint64_t* h,
     const unsigned char* message,
-    unsigned int messageLength)
+    unsigned int /*messageLength*/)
 {
     uint64_t w[80];
     uint64_t wv[8];

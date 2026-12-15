@@ -49,13 +49,19 @@
 
 //Constructor.
 CGXDLMSIp4Setup::CGXDLMSIp4Setup() :
-    CGXDLMSIp4Setup("0.0.25.1.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IP4_SETUP, "0.0.25.1.0.255", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSIp4Setup::CGXDLMSIp4Setup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_IP4_SETUP, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSIp4Setup::InitAttributes()
 {
     m_IPAddress = 0;
     m_SubnetMask = 0;
@@ -67,8 +73,9 @@ CGXDLMSIp4Setup::CGXDLMSIp4Setup(std::string ln, unsigned short sn) :
 
 //LN Constructor.
 CGXDLMSIp4Setup::CGXDLMSIp4Setup(std::string ln) :
-    CGXDLMSIp4Setup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IP4_SETUP, ln, 0)
 {
+    InitAttributes();
 }
 
 std::string& CGXDLMSIp4Setup::GetDataLinkLayerReference()
@@ -509,7 +516,7 @@ int CGXDLMSIp4Setup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e
 }
 
 // Set value of given attribute.
-int CGXDLMSIp4Setup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSIp4Setup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

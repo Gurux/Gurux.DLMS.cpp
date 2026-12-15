@@ -395,7 +395,7 @@ int CGXDLMSWiSunSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg&
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSWiSunSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSWiSunSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 13)
     {
@@ -519,7 +519,7 @@ void CGXDLMSWiSunSetup::GetValues(std::vector<std::string>& values)
     }
 }
 
-int CGXDLMSWiSunSetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSWiSunSetup::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() != 1 || GetMethodCount() == 0)
     {

@@ -261,7 +261,7 @@ int CGXDLMSZigBeeNetworkControl::GetValue(CGXDLMSSettings& settings, CGXDLMSValu
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSZigBeeNetworkControl::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSZigBeeNetworkControl::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -315,7 +315,7 @@ void CGXDLMSZigBeeNetworkControl::GetValues(std::vector<std::string>& values)
     }
 }
 
-int CGXDLMSZigBeeNetworkControl::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSZigBeeNetworkControl::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
     return 0;

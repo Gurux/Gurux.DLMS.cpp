@@ -46,6 +46,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSCharge
 */
 class CGXDLMSCharge : public CGXDLMSObject
 {
+    void InitAttributes();
+
     long m_TotalAmountPaid;
     DLMS_CHARGE_TYPE m_ChargeType;
     unsigned char m_Priority;

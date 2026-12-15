@@ -37,19 +37,18 @@
 
 #ifndef DLMS_IGNORE_MAC_ADDRESS_SETUP
 CGXDLMSMacAddressSetup::CGXDLMSMacAddressSetup() :
-    CGXDLMSMacAddressSetup("0.0.25.2.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_MAC_ADDRESS_SETUP, "0.0.25.2.0.255", 0)
 {
 }
 
 CGXDLMSMacAddressSetup::CGXDLMSMacAddressSetup(std::string ln) :
-    CGXDLMSMacAddressSetup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_MAC_ADDRESS_SETUP, ln, 0)
 {
 }
 
 CGXDLMSMacAddressSetup::CGXDLMSMacAddressSetup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_MAC_ADDRESS_SETUP, ln, sn)
 {
-
 }
 
 /**
@@ -118,7 +117,7 @@ int CGXDLMSMacAddressSetup::GetDataType(int index, DLMS_DATA_TYPE& type)
 
 
 // Returns value of given attribute.
-int CGXDLMSMacAddressSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSMacAddressSetup::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -144,7 +143,7 @@ int CGXDLMSMacAddressSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEven
 }
 
 // Set value of given attribute.
-int CGXDLMSMacAddressSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSMacAddressSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

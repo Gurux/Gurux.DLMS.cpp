@@ -42,17 +42,24 @@
  Constructor.
 */
 CGXDLMSActionSchedule::CGXDLMSActionSchedule() :
-    CGXDLMSActionSchedule("0.0.15.0.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_ACTION_SCHEDULE, "0.0.15.0.0.255", 0)
 {
+    InitAttributes();
 }
 
 CGXDLMSActionSchedule::CGXDLMSActionSchedule(std::string ln) :
-    CGXDLMSActionSchedule(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_ACTION_SCHEDULE, ln, 0)
 {
+    InitAttributes();
 }
 
 CGXDLMSActionSchedule::CGXDLMSActionSchedule(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_ACTION_SCHEDULE, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSActionSchedule::InitAttributes()
 {
     m_ExecutedScriptSelector = 0;
     m_Type = DLMS_SINGLE_ACTION_SCHEDULE_TYPE1;
@@ -247,7 +254,7 @@ int CGXDLMSActionSchedule::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEvent
 }
 
 // Set value of given attribute.
-int CGXDLMSActionSchedule::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSActionSchedule::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

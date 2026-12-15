@@ -39,21 +39,28 @@
 #ifndef DLMS_IGNORE_GPRS_SETUP
 //Constructor.
 CGXDLMSGPRSSetup::CGXDLMSGPRSSetup() :
-    CGXDLMSGPRSSetup("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_GPRS_SETUP, "", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSGPRSSetup::CGXDLMSGPRSSetup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_GPRS_SETUP, ln, sn)
 {
+    InitAttributes();
+}
+
+void CGXDLMSGPRSSetup::InitAttributes()
+{
     m_PINCode = 0;
 }
 
 //LN Constructor.
 CGXDLMSGPRSSetup::CGXDLMSGPRSSetup(std::string ln) :
-    CGXDLMSGPRSSetup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_GPRS_SETUP, ln, 0)
 {
+    InitAttributes();
 }
 
 std::string& CGXDLMSGPRSSetup::GetAPN()
@@ -227,7 +234,7 @@ int CGXDLMSGPRSSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& 
 }
 
 // Set value of given attribute.
-int CGXDLMSGPRSSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSGPRSSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

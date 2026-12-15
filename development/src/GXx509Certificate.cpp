@@ -225,7 +225,12 @@ int CGXx509Certificate::UpdateSerialNumber(CGXAsn1Sequence* reqInfo)
 {
     if (CGXAsn1Integer* value = dynamic_cast<CGXAsn1Integer*>(reqInfo->GetValues()->at(1)))
     {
-        m_SerialNumber = CGXBigInteger(value->GetValue());
+        // Preserve the most significant partial word of a DER serial number.
+        CGXByteBuffer integer;
+        unsigned long size = value->GetValue().GetSize();
+        for (unsigned long n = size; n % 4 != 0; ++n) integer.SetUInt8(0);
+        integer.Set(value->GetValue().GetData(), size);
+        m_SerialNumber = CGXBigInteger(integer);
     }
     else
     {
@@ -380,26 +385,17 @@ int CGXx509Certificate::UpdateKeyUsage(CGXAsn1Sequence* s,
 
 int CGXx509Certificate::UpdateBasicConstraints(CGXAsn1Base* value)
 {
-    int ret = 0;
-    if (CGXAsn1Sequence* tmp = dynamic_cast<CGXAsn1Sequence*>(value))
+    CGXAsn1Sequence* seq = dynamic_cast<CGXAsn1Sequence*>(value);
+    if (!seq) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    m_BasicConstraints = false;
+    if (!seq->GetValues()->empty())
     {
-        if (tmp->GetValues()->size() != 0)
-        {
-            if (CGXAsn1Variant* tmp2 = dynamic_cast<CGXAsn1Variant*>(tmp->GetValues()->at(0)))
-            {
-                m_BasicConstraints = tmp2->GetValue().bVal != 0;
-            }
-        }
+        CGXAsn1Variant* ca = dynamic_cast<CGXAsn1Variant*>(seq->GetValues()->front());
+        if (!ca || ca->GetValue().vt != DLMS_DATA_TYPE_BOOLEAN)
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        m_BasicConstraints = ca->GetValue().boolVal;
     }
-    else if (CGXAsn1Variant* tmp2 = dynamic_cast<CGXAsn1Variant*>(value))
-    {
-        m_BasicConstraints = tmp2->GetValue().bVal != 0;
-    }
-    else
-    {
-        ret = DLMS_ERROR_CODE_INVALID_PARAMETER;
-    }
-    return ret;
+    return 0;
 }
 
 int CGXx509Certificate::UpdateExtendedKeyUsage(CGXAsn1Base* value)
@@ -523,7 +519,16 @@ int CGXx509Certificate::UpdateStandardExtensions(
                             if (CGXAsn1ObjectIdentifier* id = dynamic_cast<CGXAsn1ObjectIdentifier*>(s->GetValues()->at(0)))
                             {
                                 t = CGXDLMSConverter::ValueOfSourceDiagnosticX509CertificateType(id->GetObjectIdentifier().c_str());
-                                value = s->GetValues()->at(1);
+                                // critical is optional. The encoded extension value follows it.
+                                if (s->GetValues()->size() != 2 && s->GetValues()->size() != 3)
+                                    return DLMS_ERROR_CODE_INVALID_PARAMETER;
+                                if (s->GetValues()->size() == 3)
+                                {
+                                    CGXAsn1Variant* critical = dynamic_cast<CGXAsn1Variant*>(s->GetValues()->at(1));
+                                    if (!critical || critical->GetValue().vt != DLMS_DATA_TYPE_BOOLEAN)
+                                        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+                                }
+                                value = s->GetValues()->back();
                                 switch (t)
                                 {
                                 case DLMS_X509_CERTIFICATE_TYPE_SUBJECT_KEY_IDENTIFIER:
@@ -586,6 +591,7 @@ int CGXx509Certificate::UpdateStandardExtensions(
 int CGXx509Certificate::Init(CGXByteBuffer& data)
 {
     m_RawData = data;
+    m_BasicConstraints = false;
     CGXAsn1Base* value = NULL;
     bool basicConstraintsExists = false;
     int ret = CGXAsn1Converter::FromByteArray(data, value);
@@ -701,11 +707,15 @@ int CGXx509Certificate::Init(CGXByteBuffer& data)
                     //Get signature.
                     if (CGXAsn1BitString* tmp3 = dynamic_cast<CGXAsn1BitString*>(seq->GetValues()->at(2)))
                     {
+                        if (tmp3->GetPadBits() != 0)
+                        {
+                            delete value;
+                            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+                        }
                         m_Signature = tmp3->GetValue();
                     }
                     else
                     {
-                        delete value;
                         ret = DLMS_ERROR_CODE_INVALID_PARAMETER;
                     }
                 }
@@ -826,6 +836,17 @@ void CGXx509Certificate::SetSignature(CGXByteBuffer& value)
 /**
  * Returns Encoded x509 certificate.
  */
+int CGXx509Certificate::IsCertified(CGXPublicKey& issuer, bool& valid)
+{
+    valid = false;
+    const DLMS_HASH_ALGORITHM expected = issuer.GetScheme() == ECC_P256 ?
+        DLMS_HASH_ALGORITHM_SHA_256_WITH_ECDSA : DLMS_HASH_ALGORITHM_SHA_384_WITH_ECDSA;
+    if (m_SignatureAlgorithm != expected || m_PublicKeyAlgorithm != expected)
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    CGXEcdsa verifier(issuer);
+    return verifier.VerifyDer(m_RawData, m_Signature, valid);
+}
+
 int CGXx509Certificate::GetEncoded(
     CGXByteBuffer& value)
 {

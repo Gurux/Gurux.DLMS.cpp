@@ -37,7 +37,7 @@
 #ifndef DLMS_IGNORE_SFSK_MAC_SYNCHRONIZATION_TIMEOUTS
 //Constructor.
 CGXDLMSSFSKMacSynchronizationTimeouts::CGXDLMSSFSKMacSynchronizationTimeouts() :
-    CGXDLMSSFSKMacSynchronizationTimeouts("0.0.26.2.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SFSK_MAC_SYNCHRONIZATION_TIMEOUTS, "0.0.26.2.0.255", 0)
 {
 }
 
@@ -45,12 +45,11 @@ CGXDLMSSFSKMacSynchronizationTimeouts::CGXDLMSSFSKMacSynchronizationTimeouts() :
 CGXDLMSSFSKMacSynchronizationTimeouts::CGXDLMSSFSKMacSynchronizationTimeouts(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_SFSK_MAC_SYNCHRONIZATION_TIMEOUTS, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSSFSKMacSynchronizationTimeouts::CGXDLMSSFSKMacSynchronizationTimeouts(std::string ln) :
-    CGXDLMSSFSKMacSynchronizationTimeouts(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SFSK_MAC_SYNCHRONIZATION_TIMEOUTS, ln, 0)
 {
     m_SearchInitiatorTimeout = 0;
     m_SynchronizationConfirmationTimeout = 0;
@@ -171,7 +170,7 @@ int CGXDLMSSFSKMacSynchronizationTimeouts::GetDataType(int index, DLMS_DATA_TYPE
 }
 
 // Returns value of given attribute.
-int CGXDLMSSFSKMacSynchronizationTimeouts::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSFSKMacSynchronizationTimeouts::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = 0;
     switch (e.GetIndex())
@@ -204,7 +203,7 @@ int CGXDLMSSFSKMacSynchronizationTimeouts::GetValue(CGXDLMSSettings& settings, C
 }
 
 // Set value of given attribute.
-int CGXDLMSSFSKMacSynchronizationTimeouts::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSFSKMacSynchronizationTimeouts::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = 0;
     switch (e.GetIndex())

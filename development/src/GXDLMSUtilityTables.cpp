@@ -37,7 +37,7 @@
 #ifndef DLMS_IGNORE_UTILITY_TABLES
 //Constructor.
 CGXDLMSUtilityTables::CGXDLMSUtilityTables() :
-    CGXDLMSUtilityTables("0.0.65.0.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_UTILITY_TABLES, "0.0.65.0.0.255", 0)
 {
 }
 
@@ -45,12 +45,11 @@ CGXDLMSUtilityTables::CGXDLMSUtilityTables() :
 CGXDLMSUtilityTables::CGXDLMSUtilityTables(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_UTILITY_TABLES, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSUtilityTables::CGXDLMSUtilityTables(std::string ln) :
-    CGXDLMSUtilityTables(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_UTILITY_TABLES, ln, 0)
 {
     m_TableId = 0;
 }
@@ -145,7 +144,7 @@ int CGXDLMSUtilityTables::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSUtilityTables::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSUtilityTables::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     switch (e.GetIndex())
     {
@@ -176,7 +175,7 @@ int CGXDLMSUtilityTables::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
 }
 
 // Set value of given attribute.
-int CGXDLMSUtilityTables::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSUtilityTables::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = DLMS_ERROR_CODE_OK;
     switch (e.GetIndex()) {

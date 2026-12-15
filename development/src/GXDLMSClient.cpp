@@ -409,7 +409,7 @@ int CGXDLMSClient::ParseSNObjectItem(
 // SN referencing
 int CGXDLMSClient::ParseSNObjects(
     CGXByteBuffer& buff,
-    bool onlyKnownObjects,
+    bool /*onlyKnownObjects*/,
     bool ignoreInactiveObjects)
 {
     int ret;
@@ -567,7 +567,7 @@ int CGXDLMSClient::ParseLNObjectItem(
     return 0;
 }
 
-int CGXDLMSClient::ParseLNObjects(CGXByteBuffer& buff, bool onlyKnownObjects, bool ignoreInactiveObjects)
+int CGXDLMSClient::ParseLNObjects(CGXByteBuffer& buff, bool /*onlyKnownObjects*/, bool ignoreInactiveObjects)
 {
     int ret;
     unsigned long cnt;
@@ -640,7 +640,7 @@ int CGXDLMSClient::ParseObjects(std::vector<CGXDLMSVariant>& objects, bool onlyK
     return ParseObjects(objects, onlyKnownObjects, true);
 }
 
-int CGXDLMSClient::ParseObjects(std::vector<CGXDLMSVariant>& objects, bool onlyKnownObjects, bool ignoreInactiveObjects)
+int CGXDLMSClient::ParseObjects(std::vector<CGXDLMSVariant>& objects, bool /*onlyKnownObjects*/, bool ignoreInactiveObjects)
 {
     int ret;
     m_Settings.GetObjects().Free();
@@ -1239,6 +1239,12 @@ int CGXDLMSClient::GetKeepAlive(std::vector<CGXByteBuffer>& reply)
 int CGXDLMSClient::Read(CGXDLMSObject* pObject, int attributeOrdinal, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant name = pObject->GetName();
+    if (GetUseLogicalNameReferencing() && pObject->GetShortName() != 0)
+    {
+        std::string ln;
+        pObject->GetLogicalName(ln);
+        name = ln;
+    }
     return Read(name, pObject->GetObjectType(), attributeOrdinal, NULL, reply);
 }
 
@@ -1997,7 +2003,7 @@ int CGXDLMSClient::ReadRowsByEntry(
     CGXDLMSProfileGeneric* pg,
     int index,
     int count,
-    std::vector<std::pair<CGXDLMSObject*, CGXDLMSCaptureObject*> >& columns,
+    std::vector<std::pair<CGXDLMSObject*, CGXDLMSCaptureObject*> >& /*columns*/,
     std::vector<CGXByteBuffer>& reply)
 {
     CGXByteBuffer buff(19);
@@ -2148,7 +2154,7 @@ int CGXDLMSClient::ReadRowsByRange(
     CGXDLMSProfileGeneric* pg,
     struct tm* start,
     struct tm* end,
-    std::vector<std::pair<CGXDLMSObject*, CGXDLMSCaptureObject*> >& columns,
+    std::vector<std::pair<CGXDLMSObject*, CGXDLMSCaptureObject*> >& /*columns*/,
     std::vector<CGXByteBuffer>& reply)
 {
     return ReadRowsByRange(pg, start, end, reply);

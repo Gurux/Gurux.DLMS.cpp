@@ -37,7 +37,7 @@
 #ifndef DLMS_IGNORE_SFSK_REPORTING_SYSTEM_LIST
 //Constructor.
 CGXDLMSSFSKReportingSystemList::CGXDLMSSFSKReportingSystemList() :
-    CGXDLMSSFSKReportingSystemList("0.0.26.6.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SFSK_REPORTING_SYSTEM_LIST, "0.0.26.6.0.255", 0)
 {
 }
 
@@ -45,14 +45,12 @@ CGXDLMSSFSKReportingSystemList::CGXDLMSSFSKReportingSystemList() :
 CGXDLMSSFSKReportingSystemList::CGXDLMSSFSKReportingSystemList(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_SFSK_REPORTING_SYSTEM_LIST, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSSFSKReportingSystemList::CGXDLMSSFSKReportingSystemList(std::string ln) :
-    CGXDLMSSFSKReportingSystemList(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_SFSK_REPORTING_SYSTEM_LIST, ln, 0)
 {
-
 }
 
 // Returns amount of attributes.
@@ -159,7 +157,7 @@ int CGXDLMSSFSKReportingSystemList::GetValue(CGXDLMSSettings& settings, CGXDLMSV
 }
 
 // Set value of given attribute.
-int CGXDLMSSFSKReportingSystemList::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSFSKReportingSystemList::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = 0;
     if (e.GetIndex() == 1)

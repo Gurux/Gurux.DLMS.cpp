@@ -41,6 +41,7 @@
 class CGXBigInteger
 {
 private:
+    void InitDefaults();
     friend class CGXPrivateKey;
     /**
      List of values. Least Significated is in the first item.

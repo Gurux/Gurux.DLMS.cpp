@@ -39,13 +39,19 @@
 #ifndef DLMS_IGNORE_AUTO_CONNECT
 //Constructor.
 CGXDLMSAutoConnect::CGXDLMSAutoConnect() :
-    CGXDLMSAutoConnect("0.0.2.1.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_AUTO_CONNECT, "0.0.2.1.0.255", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSAutoConnect::CGXDLMSAutoConnect(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_AUTO_CONNECT, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSAutoConnect::InitAttributes()
 {
     m_Mode = DLMS_AUTO_CONNECT_MODE_NO_AUTO_CONNECT;
     m_RepetitionDelay = m_Repetitions = 0;
@@ -54,8 +60,9 @@ CGXDLMSAutoConnect::CGXDLMSAutoConnect(std::string ln, unsigned short sn) :
 
 //LN Constructor.
 CGXDLMSAutoConnect::CGXDLMSAutoConnect(std::string ln) :
-    CGXDLMSAutoConnect(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_AUTO_CONNECT, ln, 0)
 {
+    InitAttributes();
 }
 
 DLMS_AUTO_CONNECT_MODE CGXDLMSAutoConnect::GetMode()
@@ -318,7 +325,7 @@ int CGXDLMSAutoConnect::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg
 }
 
 // Set value of given attribute.
-int CGXDLMSAutoConnect::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSAutoConnect::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

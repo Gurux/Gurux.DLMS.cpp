@@ -46,6 +46,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSDisconnectControl
 */
 class CGXDLMSDisconnectControl : public CGXDLMSObject
 {
+    void InitAttributes();
+
     bool m_OutputState;
     DLMS_CONTROL_STATE m_ControlState;
     DLMS_CONTROL_MODE m_ControlMode;

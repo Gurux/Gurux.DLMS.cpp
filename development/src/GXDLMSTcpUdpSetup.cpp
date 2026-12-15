@@ -41,8 +41,9 @@
  Constructor.
 */
 CGXDLMSTcpUdpSetup::CGXDLMSTcpUdpSetup() :
-    CGXDLMSTcpUdpSetup("0.0.25.0.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_TCP_UDP_SETUP, "0.0.25.0.0.255", 0)
 {
+    InitAttributes();
 }
 
 /**
@@ -51,8 +52,9 @@ CGXDLMSTcpUdpSetup::CGXDLMSTcpUdpSetup() :
  @param ln Logical Name of the object.
 */
 CGXDLMSTcpUdpSetup::CGXDLMSTcpUdpSetup(std::string ln) :
-    CGXDLMSTcpUdpSetup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_TCP_UDP_SETUP, ln, 0)
 {
+    InitAttributes();
 }
 
 /**
@@ -61,7 +63,13 @@ CGXDLMSTcpUdpSetup::CGXDLMSTcpUdpSetup(std::string ln) :
  @param ln Logical Name of the object.
  @param sn Short Name of the object.
 */
-CGXDLMSTcpUdpSetup::CGXDLMSTcpUdpSetup(std::string ln, short sn) : CGXDLMSObject(DLMS_OBJECT_TYPE_TCP_UDP_SETUP, ln, sn)
+CGXDLMSTcpUdpSetup::CGXDLMSTcpUdpSetup(std::string ln, short sn) :
+    CGXDLMSObject(DLMS_OBJECT_TYPE_TCP_UDP_SETUP, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSTcpUdpSetup::InitAttributes()
 {
     m_Port = 4059;
     m_IPReference = "127.0.0.1";
@@ -209,7 +217,7 @@ int CGXDLMSTcpUdpSetup::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSTcpUdpSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSTcpUdpSetup::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -257,7 +265,7 @@ int CGXDLMSTcpUdpSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg
 }
 
 // Set value of given attribute.
-int CGXDLMSTcpUdpSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSTcpUdpSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

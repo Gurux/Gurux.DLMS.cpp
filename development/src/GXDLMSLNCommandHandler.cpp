@@ -834,12 +834,12 @@ int CGXDLMSLNCommandHandler::HanleSetRequestWithDataBlock(
 
 int CGXDLMSLNCommandHandler::HanleSetRequestWithList(
     CGXDLMSSettings& settings,
-    unsigned char invoke,
+    unsigned char /*invoke*/,
     CGXDLMSServer* server,
     CGXByteBuffer& data,
     CGXDLMSLNParameters& p,
     CGXDLMSTranslatorStructure* xml,
-    unsigned char cipheredCommand)
+    unsigned char /*cipheredCommand*/)
 {
     std::string str;
     int ret;
@@ -1247,7 +1247,7 @@ int CGXDLMSLNCommandHandler::MethodRequestNextBlock(
     uint8_t invokeId,
     CGXDLMSServer* server,
     CGXByteBuffer& data,
-    CGXDLMSConnectionEventArgs* connectionInfo,
+    CGXDLMSConnectionEventArgs* /*connectionInfo*/,
     CGXByteBuffer* replyData,
     CGXDLMSTranslatorStructure* xml,
     bool streaming,

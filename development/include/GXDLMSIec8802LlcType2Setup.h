@@ -45,6 +45,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSIec8802LlcType2Setup
 */
 class CGXDLMSIec8802LlcType2Setup : public CGXDLMSObject
 {
+    void InitAttributes();
+
     /**
      * Transmit Window Size K.
      */

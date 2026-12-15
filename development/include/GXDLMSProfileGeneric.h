@@ -80,6 +80,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSProfileGeneric
 */
 class CGXDLMSProfileGeneric : public CGXDLMSObject
 {
+    void InitAttributes();
+
 private:
     std::vector< std::vector<CGXDLMSVariant> > m_Buffer;
     std::vector<std::pair<CGXDLMSObject*, CGXDLMSCaptureObject*> > m_CaptureObjects;

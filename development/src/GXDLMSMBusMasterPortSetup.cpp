@@ -38,21 +38,28 @@
 #ifndef DLMS_IGNORE_MBUS_MASTER_PORT_SETUP
 //Constructor.
 CGXDLMSMBusMasterPortSetup::CGXDLMSMBusMasterPortSetup() :
-    CGXDLMSMBusMasterPortSetup("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_MBUS_MASTER_PORT_SETUP, "", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSMBusMasterPortSetup::CGXDLMSMBusMasterPortSetup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_MBUS_MASTER_PORT_SETUP, ln, sn)
 {
+    InitAttributes();
+}
+
+void CGXDLMSMBusMasterPortSetup::InitAttributes()
+{
     m_CommSpeed = DLMS_BAUD_RATE_2400;
 }
 
 //LN Constructor.
 CGXDLMSMBusMasterPortSetup::CGXDLMSMBusMasterPortSetup(std::string ln) :
-    CGXDLMSMBusMasterPortSetup(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_MBUS_MASTER_PORT_SETUP, ln, 0)
 {
+    InitAttributes();
 }
 
 /**
@@ -119,7 +126,7 @@ int CGXDLMSMBusMasterPortSetup::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSMBusMasterPortSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSMBusMasterPortSetup::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -141,7 +148,7 @@ int CGXDLMSMBusMasterPortSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValue
 }
 
 // Set value of given attribute.
-int CGXDLMSMBusMasterPortSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSMBusMasterPortSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

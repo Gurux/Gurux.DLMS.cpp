@@ -45,6 +45,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSCommunicationPortProtection
 */
 class CGXDLMSCommunicationPortProtection : public CGXDLMSObject
 {
+    void InitAttributes();
+
     /**
      * Controls the protection mode.
      */

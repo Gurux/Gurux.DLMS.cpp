@@ -48,6 +48,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSAccount
 */
 class CGXDLMSAccount : public CGXDLMSObject
 {
+    void InitAttributes();
+
     /**
     * Payment mode.<br>
     * Online help:<br>

@@ -40,7 +40,7 @@
 
 //Constructor.
 CGXDLMSParameterMonitor::CGXDLMSParameterMonitor() :
-    CGXDLMSParameterMonitor("0.0.16.2.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PARAMETER_MONITOR, "0.0.16.2.0.255", 0)
 {
 }
 
@@ -48,14 +48,12 @@ CGXDLMSParameterMonitor::CGXDLMSParameterMonitor() :
 CGXDLMSParameterMonitor::CGXDLMSParameterMonitor(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_PARAMETER_MONITOR, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSParameterMonitor::CGXDLMSParameterMonitor(std::string ln) :
-    CGXDLMSParameterMonitor(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PARAMETER_MONITOR, ln, 0)
 {
-
 }
 
 CGXDLMSParameterMonitor::~CGXDLMSParameterMonitor()
@@ -290,10 +288,14 @@ int CGXDLMSParameterMonitor::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEve
         m_ChangedParameter.Clear();
         DLMS_OBJECT_TYPE type = (DLMS_OBJECT_TYPE)e.GetValue().Arr[0].ToInteger();
         unsigned char* ln = e.GetValue().Arr[1].byteArr;
+        // An empty changed_parameter is encoded with class id zero.
+        if (type == DLMS_OBJECT_TYPE_NONE) break;
+        if (ln == NULL || e.GetValue().Arr[1].size != 6) return DLMS_ERROR_CODE_INVALID_PARAMETER;
         m_ChangedParameter.SetTarget(settings.GetObjects().FindByLN(type, ln));
         if (m_ChangedParameter.GetTarget() == NULL)
         {
             CGXDLMSObject* tmp = CGXDLMSObjectFactory::CreateObject(type);
+            if (tmp == NULL) return DLMS_ERROR_CODE_INVALID_PARAMETER;
             settings.AddAllocateObject(tmp);
             m_ChangedParameter.SetTarget(tmp);
             CGXDLMSObject::SetLogicalName(m_ChangedParameter.GetTarget(), e.GetValue().Arr[1]);

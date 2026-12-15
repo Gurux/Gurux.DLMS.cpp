@@ -380,7 +380,7 @@ int CGXDLMSCoAPSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& 
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSCoAPSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSCoAPSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 12)
     {
@@ -500,7 +500,7 @@ void CGXDLMSCoAPSetup::GetValues(std::vector<std::string>& values)
     }
 }
 
-int CGXDLMSCoAPSetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSCoAPSetup::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
     return 0;

@@ -575,6 +575,7 @@ namespace
         case DLMS_DATA_TYPE_BOOLEAN:
             if (value == "true") { value = "1"; }
             if (value == "false") { value = "0"; }
+            // Fall through.
         case DLMS_DATA_TYPE_INT8:
         case DLMS_DATA_TYPE_DELTA_INT8:
         case DLMS_DATA_TYPE_DELTA_UINT8:
@@ -2464,11 +2465,15 @@ int CGXDLMSTranslator::AssociationPduToXml(unsigned char command, CGXByteBuffer&
             else { text = GXHelpers::IntToString(name); }
             xml->AppendLine(TRANSLATOR_GENERAL_TAGS_APPLICATION_CONTEXT_NAME, "", text);
         }
-        else if (tag == 0xA2 && command == DLMS_COMMAND_AARE)
+        else if ((command == DLMS_COMMAND_AARE && (tag == 0xA2 || tag == 0xA7)) ||
+            (command == DLMS_COMMAND_AARQ && tag == 0xA9))
         {
             if (length != 3 || field.GetData()[0] != 2 || field.GetData()[1] != 1) { return DLMS_ERROR_CODE_INVALID_PARAMETER; }
             xml->IntegerToHex((long)field.GetData()[2], 2, text);
-            xml->AppendLine(TRANSLATOR_GENERAL_TAGS_ASSOCIATION_RESULT, "", text);
+            unsigned long identifier = tag == 0xA2 ? TRANSLATOR_GENERAL_TAGS_ASSOCIATION_RESULT :
+                tag == 0xA7 ? TRANSLATOR_GENERAL_TAGS_RESPONDING_AE_INVOCATION_ID :
+                TRANSLATOR_GENERAL_TAGS_CALLING_AE_INVOCATION_ID;
+            xml->AppendLine(identifier, "", text);
         }
         else if (tag == 0xA3 && command == DLMS_COMMAND_AARE)
         {

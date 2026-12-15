@@ -46,6 +46,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSGPRSSetup
 */
 class CGXDLMSGPRSSetup : public CGXDLMSObject
 {
+    void InitAttributes();
+
 private:
     std::string m_APN;
     long m_PINCode;

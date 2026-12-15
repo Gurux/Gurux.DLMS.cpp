@@ -49,17 +49,24 @@ bool CGXDLMSDemandRegister::IsRead(int index)
 }
 
 CGXDLMSDemandRegister::CGXDLMSDemandRegister() :
-    CGXDLMSDemandRegister("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_DEMAND_REGISTER, "", 0)
 {
+    InitAttributes();
 }
 
 CGXDLMSDemandRegister::CGXDLMSDemandRegister(std::string ln) :
-    CGXDLMSDemandRegister(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_DEMAND_REGISTER, ln, 0)
 {
+    InitAttributes();
 }
 
 CGXDLMSDemandRegister::CGXDLMSDemandRegister(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_DEMAND_REGISTER, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSDemandRegister::InitAttributes()
 {
     m_Period = m_NumberOfPeriods = m_Unit = m_Scaler = 0;
 }
@@ -265,7 +272,7 @@ int CGXDLMSDemandRegister::GetMethodCount()
     return 2;
 }
 
-int CGXDLMSDemandRegister::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSDemandRegister::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -336,7 +343,7 @@ int CGXDLMSDemandRegister::GetDataType(int index, DLMS_DATA_TYPE& type)
     return DLMS_ERROR_CODE_INVALID_PARAMETER;
 }
 
-int CGXDLMSDemandRegister::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSDemandRegister::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret;
     CGXDLMSVariant tmp;
@@ -445,7 +452,7 @@ int CGXDLMSDemandRegister::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEvent
     return DLMS_ERROR_CODE_INVALID_PARAMETER;
 }
 
-int CGXDLMSDemandRegister::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSDemandRegister::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

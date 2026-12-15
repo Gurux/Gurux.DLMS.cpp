@@ -39,7 +39,7 @@
 #ifndef DLMS_IGNORE_MESSAGE_HANDLER
 //Constructor.
 CGXDLMSMessageHandler::CGXDLMSMessageHandler() :
-    CGXDLMSMessageHandler("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_MESSAGE_HANDLER, "", 0)
 {
 }
 
@@ -47,14 +47,12 @@ CGXDLMSMessageHandler::CGXDLMSMessageHandler() :
 CGXDLMSMessageHandler::CGXDLMSMessageHandler(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_MESSAGE_HANDLER, ln, sn)
 {
-
 }
 
 //LN Constructor.
 CGXDLMSMessageHandler::CGXDLMSMessageHandler(std::string ln) :
-    CGXDLMSMessageHandler(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_MESSAGE_HANDLER, ln, 0)
 {
-
 }
 
 std::vector<std::pair<CGXDateTime, CGXDateTime> >& CGXDLMSMessageHandler::GetListeningWindow()
@@ -194,7 +192,7 @@ int CGXDLMSMessageHandler::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
-int CGXDLMSMessageHandler::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSMessageHandler::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -226,7 +224,7 @@ int CGXDLMSMessageHandler::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEvent
 }
 
 // Set value of given attribute.
-int CGXDLMSMessageHandler::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSMessageHandler::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

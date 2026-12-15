@@ -38,22 +38,28 @@
 #ifndef DLMS_IGNORE_PRIME_NB_OFDM_PLC_MAC_COUNTERS
 //Constructor.
 CGXDLMSPrimeNbOfdmPlcMacCounters::CGXDLMSPrimeNbOfdmPlcMacCounters() :
-    CGXDLMSPrimeNbOfdmPlcMacCounters("0.0.28.4.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_MAC_COUNTERS, "0.0.28.4.0.255", 0)
 {
+    InitAttributes();
 }
 
 //SN Constructor.
 CGXDLMSPrimeNbOfdmPlcMacCounters::CGXDLMSPrimeNbOfdmPlcMacCounters(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_MAC_COUNTERS, ln, sn)
 {
+    InitAttributes();
+}
+
+void CGXDLMSPrimeNbOfdmPlcMacCounters::InitAttributes()
+{
     m_TxDataPktCount = m_RxDataPktCount = m_TxCtrlPktCount = m_RxCtrlPktCount = m_CsmaFailCount = m_CsmaChBusyCount = 0;
 }
 
 //LN Constructor.
 CGXDLMSPrimeNbOfdmPlcMacCounters::CGXDLMSPrimeNbOfdmPlcMacCounters(std::string ln) :
-    CGXDLMSPrimeNbOfdmPlcMacCounters(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_PRIME_NB_OFDM_PLC_MAC_COUNTERS, ln, 0)
 {
-
+    InitAttributes();
 }
 
 unsigned int CGXDLMSPrimeNbOfdmPlcMacCounters::GetTxDataPktCount()
@@ -123,7 +129,7 @@ int CGXDLMSPrimeNbOfdmPlcMacCounters::Reset(CGXDLMSClient* client, std::vector<C
     return client->Method(this, 1, data, reply);
 }
 
-int CGXDLMSPrimeNbOfdmPlcMacCounters::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcMacCounters::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -225,7 +231,7 @@ int CGXDLMSPrimeNbOfdmPlcMacCounters::GetDataType(int index, DLMS_DATA_TYPE& typ
 }
 
 // Returns value of given attribute.
-int CGXDLMSPrimeNbOfdmPlcMacCounters::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcMacCounters::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = DLMS_ERROR_CODE_OK;
     switch (e.GetIndex())
@@ -266,7 +272,7 @@ int CGXDLMSPrimeNbOfdmPlcMacCounters::GetValue(CGXDLMSSettings& settings, CGXDLM
 }
 
 // Set value of given attribute.
-int CGXDLMSPrimeNbOfdmPlcMacCounters::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSPrimeNbOfdmPlcMacCounters::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret = DLMS_ERROR_CODE_OK;
     switch (e.GetIndex())

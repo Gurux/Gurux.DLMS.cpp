@@ -36,12 +36,12 @@
 
 CGXDLMSTarget::CGXDLMSTarget() : m_Target(NULL), m_AttributeIndex(0), m_DataIndex(0)
 {
-};
+}
 
 CGXDLMSTarget::~CGXDLMSTarget()
 {
     Clear();
-};
+}
 
 void CGXDLMSTarget::Clear()
 {

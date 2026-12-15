@@ -83,6 +83,11 @@ static int FrameServerReply(CGXDLMSSettings& settings, DLMS_COMMAND command,
 CGXDLMSServer::CGXDLMSServer(bool logicalNameReferencing,
     DLMS_INTERFACE_TYPE type) : m_Transaction(NULL), m_Settings(true)
 {
+    InitServer(logicalNameReferencing, type);
+}
+
+void CGXDLMSServer::InitServer(bool logicalNameReferencing, DLMS_INTERFACE_TYPE type)
+{
 #ifndef DLMS_IGNORE_IEC_HDLC_SETUP
     m_Hdlc = NULL;
 #endif //DLMS_IGNORE_IEC_HDLC_SETUP
@@ -120,8 +125,9 @@ CGXDLMSServer::CGXDLMSServer(bool logicalNameReferencing,
 CGXDLMSServer::CGXDLMSServer(
     CGXDLMSAssociationLogicalName* ln,
     CGXDLMSIecHdlcSetup* hdlc) :
-    CGXDLMSServer(true, DLMS_INTERFACE_TYPE_HDLC)
+    m_Transaction(NULL), m_Settings(true)
 {
+    InitServer(true, DLMS_INTERFACE_TYPE_HDLC);
     m_Settings.GetObjects().push_back(ln);
     m_Settings.GetObjects().push_back(hdlc);
     m_Hdlc = hdlc;
@@ -131,8 +137,9 @@ CGXDLMSServer::CGXDLMSServer(
 CGXDLMSServer::CGXDLMSServer(
     CGXDLMSAssociationLogicalName* ln,
     CGXDLMSTcpUdpSetup* wrapper) :
-    CGXDLMSServer(true, DLMS_INTERFACE_TYPE_WRAPPER)
+    m_Transaction(NULL), m_Settings(true)
 {
+    InitServer(true, DLMS_INTERFACE_TYPE_WRAPPER);
     m_Settings.GetObjects().push_back(ln);
     m_Settings.GetObjects().push_back(wrapper);
     m_Wrapper = wrapper;
@@ -144,8 +151,9 @@ CGXDLMSServer::CGXDLMSServer(
 CGXDLMSServer::CGXDLMSServer(
     CGXDLMSAssociationShortName* sn,
     CGXDLMSIecHdlcSetup* hdlc) :
-    CGXDLMSServer(false, DLMS_INTERFACE_TYPE_HDLC)
+    m_Transaction(NULL), m_Settings(true)
 {
+    InitServer(false, DLMS_INTERFACE_TYPE_HDLC);
     m_Settings.GetObjects().push_back(sn);
     m_Settings.GetObjects().push_back(hdlc);
     m_Hdlc = hdlc;
@@ -155,8 +163,9 @@ CGXDLMSServer::CGXDLMSServer(
 CGXDLMSServer::CGXDLMSServer(
     CGXDLMSAssociationShortName* sn,
     CGXDLMSTcpUdpSetup* wrapper) :
-    CGXDLMSServer(false, DLMS_INTERFACE_TYPE_WRAPPER)
+    m_Transaction(NULL), m_Settings(true)
 {
+    InitServer(false, DLMS_INTERFACE_TYPE_WRAPPER);
     m_Settings.GetObjects().push_back(sn);
     m_Settings.GetObjects().push_back(wrapper);
     m_Wrapper = wrapper;
@@ -650,7 +659,7 @@ int CGXDLMSServer::HandleAarqRequest(
  * @return Returns returned UA packet.
  */
 int CGXDLMSServer::HandleSnrmRequest(
-    CGXDLMSSettings& settings,
+    CGXDLMSSettings& /*settings*/,
     CGXByteBuffer& data,
     CGXByteBuffer& reply)
 {
@@ -863,7 +872,7 @@ unsigned short CGXDLMSServer::GetRowsToPdu(CGXDLMSProfileGeneric* pg)
 * @param connectionInfo
 *            Connection info.
 */
-int CGXDLMSServer::HandleReleaseRequest(CGXByteBuffer& data)
+int CGXDLMSServer::HandleReleaseRequest(CGXByteBuffer& /*data*/)
 {
     if (CGXDLMS::UseHdlc(m_Settings.GetInterfaceType()))
     {

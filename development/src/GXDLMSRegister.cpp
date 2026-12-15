@@ -49,12 +49,18 @@ bool CGXDLMSRegister::IsRead(int index)
 
 //Constructor.
 CGXDLMSRegister::CGXDLMSRegister() :
-    CGXDLMSRegister("", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_REGISTER, "", 0)
 {
+    InitAttributes();
 }
 
 CGXDLMSRegister::CGXDLMSRegister(DLMS_OBJECT_TYPE type, std::string ln, unsigned short sn) :
     CGXDLMSObject(type, ln, sn)
+{
+    InitAttributes();
+}
+
+void CGXDLMSRegister::InitAttributes()
 {
     m_Unit = 0;
     m_Scaler = 0;
@@ -62,14 +68,16 @@ CGXDLMSRegister::CGXDLMSRegister(DLMS_OBJECT_TYPE type, std::string ln, unsigned
 
 //SN Constructor.
 CGXDLMSRegister::CGXDLMSRegister(std::string ln, unsigned short sn) :
-    CGXDLMSRegister(DLMS_OBJECT_TYPE_REGISTER, ln, sn)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_REGISTER, ln, sn)
 {
+    InitAttributes();
 }
 
 //LN Constructor.
 CGXDLMSRegister::CGXDLMSRegister(std::string ln) :
-    CGXDLMSRegister(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_REGISTER, ln, 0)
 {
+    InitAttributes();
 }
 
 /// <summary>
@@ -138,7 +146,7 @@ int CGXDLMSRegister::Reset(
     return client->Method(this, 1, data, reply);
 }
 
-int CGXDLMSRegister::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSRegister::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
@@ -212,7 +220,7 @@ int CGXDLMSRegister::GetDataType(int index, DLMS_DATA_TYPE& type)
     return DLMS_ERROR_CODE_INVALID_PARAMETER;
 }
 
-int CGXDLMSRegister::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSRegister::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     int ret;
     CGXDLMSVariant tmp;
@@ -268,7 +276,7 @@ int CGXDLMSRegister::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e
     return DLMS_ERROR_CODE_INVALID_PARAMETER;
 }
 
-int CGXDLMSRegister::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSRegister::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {

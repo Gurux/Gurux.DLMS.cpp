@@ -35,6 +35,7 @@
 #ifndef GXHELPERS_H
 #define GXHELPERS_H
 
+#include <sstream>
 #include "errorcodes.h"
 #include "GXDLMSVariant.h"
 #include "GXDataInfo.h"
@@ -88,6 +89,15 @@ class GXHelpers
         CGXDataInfo& info,
         CGXDLMSVariant& value);
 public:
+    template<typename T>
+    static std::string NumberToString(T value)
+    {
+        std::ostringstream stream;
+        stream.imbue(std::locale::classic());
+        stream << +value;
+        return stream.str();
+    }
+
 
     /**
     * Convert object to DLMS bytes.

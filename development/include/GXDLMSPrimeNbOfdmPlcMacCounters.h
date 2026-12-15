@@ -45,6 +45,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSPrimeNbOfdmPlcMacCounters
 */
 class CGXDLMSPrimeNbOfdmPlcMacCounters : public CGXDLMSObject
 {
+    void InitAttributes();
+
     /*
     * Count of successfully transmitted MSDUs.
     */

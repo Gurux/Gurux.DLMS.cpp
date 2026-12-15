@@ -48,6 +48,8 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSLimiter
 */
 class CGXDLMSLimiter : public CGXDLMSObject
 {
+    void InitAttributes();
+
     CGXDLMSObject* m_MonitoredValue;
     int m_MonitoredAttributeIndex;
     CGXDLMSVariant m_ThresholdActive;

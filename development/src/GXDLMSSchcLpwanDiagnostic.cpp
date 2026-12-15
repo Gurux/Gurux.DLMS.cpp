@@ -225,7 +225,7 @@ int CGXDLMSSchcLpwanDiagnostic::GetValue(CGXDLMSSettings& settings, CGXDLMSValue
     return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
 }
 
-int CGXDLMSSchcLpwanDiagnostic::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSchcLpwanDiagnostic::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -288,7 +288,7 @@ void CGXDLMSSchcLpwanDiagnostic::GetValues(std::vector<std::string>& values)
     }
 }
 
-int CGXDLMSSchcLpwanDiagnostic::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSSchcLpwanDiagnostic::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() != 1 || GetMethodCount() == 0)
     {

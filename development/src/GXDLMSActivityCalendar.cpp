@@ -40,20 +40,18 @@
 #ifndef DLMS_IGNORE_ACTIVITY_CALENDAR
 
 CGXDLMSActivityCalendar::CGXDLMSActivityCalendar() :
-    CGXDLMSActivityCalendar("0.0.13.0.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_ACTIVITY_CALENDAR, "0.0.13.0.0.255", 0)
 {
 }
 
 CGXDLMSActivityCalendar::CGXDLMSActivityCalendar(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_ACTIVITY_CALENDAR, ln, sn)
 {
-
 }
 
 CGXDLMSActivityCalendar::CGXDLMSActivityCalendar(std::string ln) :
-    CGXDLMSActivityCalendar(ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_ACTIVITY_CALENDAR, ln, 0)
 {
-
 }
 
 CGXDLMSActivityCalendar::~CGXDLMSActivityCalendar()
@@ -647,7 +645,7 @@ void AddDayProfileTable(std::vector<CGXDLMSDayProfile*>& items, std::vector<CGXD
 }
 
 // Set value of given attribute.
-int CGXDLMSActivityCalendar::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
+int CGXDLMSActivityCalendar::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (e.GetIndex() == 1)
     {
