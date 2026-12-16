@@ -41,6 +41,9 @@
 #include <strings.h>
 #endif
 #include "../include/communication.h"
+#ifdef USE_COMPRESSION
+#include "../include/client_v44.h"
+#endif
 
 static void ShowHelp()
 {
@@ -60,6 +63,10 @@ static void ShowHelp()
     printf(" -g \"0.0.1.0.0.255:1; 0.0.1.0.0.255:2\" Get selected object(s) with given attribute index.\n");
     printf(" -C \t Security Level. (None, Authentication, Encrypted, AuthenticationEncryption)");
     printf(" -V \t Security Suite version. (Default: Suite0). (Suite0, Suite1 or Suite2)");
+#ifdef USE_COMPRESSION
+    printf(" -Z v44   Enable V.44 compression (Suite1 or Suite2).\n");
+#endif
+    printf(" -F       Initial invocation counter (default: 1).\n");
     printf(" -v \t Invocation counter data object Logical Name. Ex. 0.0.43.1.1.255");
     printf(" -I \t Auto increase invoke ID");
     printf(" -o \t Cache association view to make reading faster. Ex. -o C:\\device.xml");
@@ -88,6 +95,7 @@ int _tmain(int argc, _TCHAR* argv[])
 int main(int argc, char* argv[])
 #endif
 {
+    int ret = 0;
     {
 #if defined(_WIN32) || defined(_WIN64)//Windows
         //Use user locale settings. This is causing errors in some Linux distros. Example Fedora
@@ -99,7 +107,11 @@ int main(int argc, char* argv[])
             return 1;
         }
 #endif
-        int ret;
+        unsigned long initialCounter = 1;
+#ifdef USE_COMPRESSION
+        ClientV44 useV44Codec;
+        bool useV44 = false;
+#endif
         //Remove trace file if exists.
         remove("trace.txt");
         remove("LogFile.txt");
@@ -135,7 +147,7 @@ int main(int argc, char* argv[])
         unsigned char windowSize = 1;
         uint16_t maxInfo = 128;
         char* manufacturerId = NULL;
-        while ((opt = getopt(argc, argv, "h:p:c:s:r:i:d:t:a:P:g:S:n:C:v:o:T:A:B:D:m:l:W:w:f:L:V:N:E:")) != -1)
+        while ((opt = getopt(argc, argv, "F:Z:h:p:c:s:r:i:d:t:a:P:g:S:n:C:v:o:T:A:B:D:m:l:W:w:f:L:V:N:E:")) != -1)
         {
             switch (opt)
             {
@@ -189,7 +201,7 @@ int main(int argc, char* argv[])
                     interfaceType = DLMS_INTERFACE_TYPE_HDLC;
                 else  if (strcasecmp("WRAPPER", optarg) == 0)
                     interfaceType = DLMS_INTERFACE_TYPE_WRAPPER;
-                else  if (strcasecmp("HdlcModeE", optarg) == 0)
+                else  if (strcasecmp("HdlcWithModeE", optarg) == 0 || strcasecmp("HdlcModeE", optarg) == 0)
                     interfaceType = DLMS_INTERFACE_TYPE_HDLC_WITH_MODE_E;
                 else  if (strcasecmp("Plc", optarg) == 0)
                     interfaceType = DLMS_INTERFACE_TYPE_PLC;
@@ -199,7 +211,7 @@ int main(int argc, char* argv[])
                     interfaceType = DLMS_INTERFACE_TYPE_PLC_PRIME;
                 else
                 {
-                    printf("Invalid interface option '%s'. (HDLC, WRAPPER, HdlcModeE, Plc, PlcHdlc)", optarg);
+                    printf("Invalid interface option '%s'. (HDLC, WRAPPER, HdlcWithModeE, Plc, PlcHdlc)", optarg);
                     return 1;
                 }
                 break;
@@ -230,6 +242,23 @@ int main(int argc, char* argv[])
                     return 1;
                 }
                 break;
+            case 'Z':
+#ifdef USE_COMPRESSION
+                if (strcasecmp(optarg, "v44") != 0) return 1;
+                useV44 = 1;
+                break;
+#else
+                fprintf(stderr, "Rebuild with USE_COMPRESSION for -Z v44.\n");
+                return 1;
+#endif
+            case 'F':
+            {
+                char* end;
+                unsigned long long value = strtoull(optarg, &end, 10);
+                if (!*optarg || *end || value > 0xFFFFFFFFULL) return 1;
+                initialCounter = (unsigned long)value;
+                break;
+            }
             case 'V':
                 if (strcasecmp("Suite0", optarg) == 0)
                 {
@@ -437,7 +466,17 @@ int main(int argc, char* argv[])
     }
         CGXDLMSSecureClient cl(useLogicalNameReferencing, clientAddress, serverAddress, authentication, password, interfaceType);
         cl.GetCiphering()->SetSecurity(security);
+        cl.SetUseProtectedRelease(security != DLMS_SECURITY_NONE);
         cl.GetCiphering()->SetSecuritySuite(securitySuite);
+        cl.GetCiphering()->SetInvocationCounter(initialCounter);
+#ifdef USE_COMPRESSION
+        if (useV44)
+        {
+            if (securitySuite == DLMS_SECURITY_SUITE_V0) return 1;
+            cl.SetCompression(&useV44Codec);
+            cl.GetCompressionOptions().SetAlgorithm(DLMS_COMPRESSION_V44);
+        }
+#endif
         cl.SetAutoIncreaseInvokeID(autoIncreaseInvokeID);
         cl.SetGbtWindowSize(gbtWindowSize);
         cl.GetHdlcSettings().SetWindowSizeRX(windowSize);
@@ -517,12 +556,12 @@ int main(int argc, char* argv[])
         //Export client and server certificates from the meter.
         if (!exportSecuritySetupLN.empty())
         {
-            comm.ExportMeterCertificates(exportSecuritySetupLN);
+            ret = comm.ExportMeterCertificates(exportSecuritySetupLN);
         }
         //Generate new client and server certificates and import them to the server.
         else if (!generateSecuritySetupLN.empty())
         {
-            comm.GenerateCertificates(generateSecuritySetupLN);
+            ret = comm.GenerateCertificates(generateSecuritySetupLN);
         }
         else if (readObjects != NULL)
         {
@@ -619,6 +658,5 @@ int main(int argc, char* argv[])
     _CrtDumpMemoryLeaks();
 #endif
 #endif
-    return 0;
+    return ret;
 }
-

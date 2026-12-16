@@ -1535,6 +1535,7 @@ int CGXCommunication::Read(CGXDLMSObject* pObject, int attributeIndex, std::stri
     //Note! This is for example. It's faster if you handle read COSEM object directly.
     std::vector<std::string> values;
     pObject->GetValues(values);
+    if (attributeIndex < 1 || (size_t)attributeIndex > values.size()) return DLMS_ERROR_CODE_INVALID_PARAMETER;
     value = values[attributeIndex - 1];
     return DLMS_ERROR_CODE_OK;
 }
@@ -1710,7 +1711,9 @@ int CGXCommunication::ReadScalerAndUnits()
     int ret = 0;
     std::string str;
     std::string ln;
-    if ((m_Parser->GetNegotiatedConformance() & DLMS_CONFORMANCE_ACCESS) != 0)
+    // Protected ACCESS needs general protection. Prefer GET with list on ciphered links.
+    if (m_Parser->GetCiphering()->GetSecurity() == DLMS_SECURITY_NONE &&
+        (m_Parser->GetNegotiatedConformance() & DLMS_CONFORMANCE_ACCESS) != 0)
     {
         std::vector<CGXDLMSAccessItem> list;
         // Read scalers and units from the device.
@@ -2052,11 +2055,11 @@ int CGXCommunication::GenerateCertificates(std::string& logicalName)
         CGXDLMSSecuritySetup ss(logicalName);
         std::vector<CGXCertificateRequest> certifications;
         //Read used security suite.
-        ret = Read(&ss, 3, str);
+        if ((ret = Read(&ss, 3, str)) != 0) return ret;
         //Read client system title.
-        ret = Read(&ss, 4, str);
+        if ((ret = Read(&ss, 4, str)) != 0) return ret;
         //Read server system title.
-        ret = Read(&ss, 5, str);
+        if ((ret = Read(&ss, 5, str)) != 0) return ret;
         CGXByteBuffer& clientST = ss.GetClientSystemTitle();
         if (clientST.GetSize() != 8)
         {
@@ -2277,18 +2280,13 @@ int CGXCommunication::GenerateCertificates(std::string& logicalName)
             {
                 return ret;
             }
-            //Verify certificate.
-            CGXx509Certificate exported;
-            ret = CGXx509Certificate::FromByteArray(
-                reply.GetValue().byteArr,
-                reply.GetValue().size, exported);
-            if (ret != 0)
+            CGXByteBuffer expected;
+            if (it->GetEncoded(expected) != 0 ||
+                reply.GetValue().vt != DLMS_DATA_TYPE_OCTET_STRING ||
+                reply.GetValue().size != expected.GetSize() ||
+                memcmp(reply.GetValue().byteArr, expected.GetData(), expected.GetSize()) != 0)
             {
-                return ret;
-            }
-            if (exported.GetSerialNumber().Compare(it->GetSerialNumber()) != 0)
-            {
-                printf("Invalid server certificate.\n");
+                printf("Certificate exported by entity differs from the imported certificate.\n");
                 return DLMS_ERROR_CODE_INVALID_PARAMETER;
             }
             reply.Clear();
@@ -2308,18 +2306,13 @@ int CGXCommunication::GenerateCertificates(std::string& logicalName)
             {
                 return ret;
             }
-            //Verify certificate.
-            CGXx509Certificate exported;
-            ret = CGXx509Certificate::FromByteArray(
-                reply.GetValue().byteArr,
-                reply.GetValue().size, exported);
-            if (ret != 0)
+            CGXByteBuffer expected;
+            if (it->GetEncoded(expected) != 0 ||
+                reply.GetValue().vt != DLMS_DATA_TYPE_OCTET_STRING ||
+                reply.GetValue().size != expected.GetSize() ||
+                memcmp(reply.GetValue().byteArr, expected.GetData(), expected.GetSize()) != 0)
             {
-                return ret;
-            }
-            if (exported.GetSerialNumber().Compare(it->GetSerialNumber()) != 0)
-            {
-                printf("Invalid server certificate.");
+                printf("Certificate exported by serial number differs from the imported certificate.\n");
                 return DLMS_ERROR_CODE_INVALID_PARAMETER;
             }
             reply.Clear();

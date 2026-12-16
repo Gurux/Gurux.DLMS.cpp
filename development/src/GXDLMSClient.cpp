@@ -242,7 +242,7 @@ void CGXDLMSClient::SetServiceClass(DLMS_SERVICE_CLASS value)
     m_Settings.SetServiceClass(value);
 }
 
-bool CGXDLMSClient::GetUseProtectedRelease()
+bool CGXDLMSClient::GetUseProtectedRelease() const
 {
     return m_UseProtectedRelease;
 }
@@ -891,7 +891,7 @@ int CGXDLMSClient::ParseAAREResponse(CGXByteBuffer& reply)
     return 0;
 }
 
-bool CGXDLMSClient::IsAuthenticationRequired()
+bool CGXDLMSClient::IsAuthenticationRequired() const
 {
     return m_IsAuthenticationRequired;
 }
@@ -2391,6 +2391,11 @@ int CGXDLMSClient::ParseAccessResponse(std::vector<CGXDLMSAccessItem>& list, CGX
 
 char* CGXDLMSClient::GetManufacturerId()
 {
+    return const_cast<char*>(static_cast<const CGXDLMSClient&>(*this).GetManufacturerId());
+}
+
+const char* CGXDLMSClient::GetManufacturerId() const
+{
     if (m_ManufacturerId[0] == 0)
     {
         return NULL;
@@ -2400,13 +2405,9 @@ char* CGXDLMSClient::GetManufacturerId()
 
 void CGXDLMSClient::SetManufacturerId(char value[3])
 {
-    if (value == NULL)
+    for (size_t pos = 0; pos < sizeof(m_ManufacturerId); ++pos)
     {
-        memset(m_ManufacturerId, 0, sizeof(m_ManufacturerId));
-    }
-    else
-    {
-        memcpy(m_ManufacturerId, value, sizeof(m_ManufacturerId));
+        m_ManufacturerId[pos] = value == NULL ? 0 : value[pos];
     }
 }
 

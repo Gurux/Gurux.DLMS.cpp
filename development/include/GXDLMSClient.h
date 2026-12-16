@@ -210,7 +210,7 @@ public:
     unsigned short GetMaxPduSize();
 
     // If protected release is used release is including a ciphered xDLMS Initiate request.
-    bool GetUseProtectedRelease();
+    bool GetUseProtectedRelease() const;
 
     // If protected release is used release is including a ciphered xDLMS Initiate request.
     void SetUseProtectedRelease(bool value);
@@ -323,7 +323,7 @@ public:
     /**
     * @return Is authentication Required.
     */
-    bool IsAuthenticationRequired();
+    bool IsAuthenticationRequired() const;
 
     /**
      * @return Get challenge request if HLS authentication is used.
@@ -1051,6 +1051,7 @@ public:
     // 
     // Manufacturer ID(FLAG ID) is used for manucaturer depending functionality.
     char* GetManufacturerId();
+    const char* GetManufacturerId() const;
     void SetManufacturerId(char value[3]);
 
     // Encrypt Landis+Gyr High level password.

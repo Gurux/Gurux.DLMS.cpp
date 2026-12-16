@@ -6,6 +6,8 @@ Gurux.DLMS library is a high-performance ANSI C++ component that helps you to re
 
 For more info check out [Gurux.DLMS](https://www.gurux.fi/Gurux.DLMS "Gurux.DLMS").
 
+You can download the optional V.44 compression library from [Gurux.Compression.cpp](https://github.com/Gurux/Gurux.Compression.cpp).
+
 We are updating documentation on Gurux web page. 
 
 Read should read [DLMS/COSEM FAQ](https://www.gurux.fi/DLMSCOSEMFAQ) and [basics](https://www.gurux.fi/DLMSInNutshell) first to get started. 
