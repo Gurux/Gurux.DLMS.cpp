@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSMBusDiagnostic.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_MBUS_DIAGNOSTIC
@@ -60,12 +60,6 @@ void CGXDLMSMBusDiagnostic::Initialize()
     m_Transmissions = (uint32_t)0;
     m_ReceivedFrames = (uint32_t)0;
     m_FailedReceivedFrames = (uint32_t)0;
-    m_CaptureTime.Clear();
-    m_CaptureTime.vt = DLMS_DATA_TYPE_STRUCTURE;
-    m_CaptureTime.Arr.push_back(CGXDLMSVariant((unsigned char)0));
-    CGXDateTime timestamp;
-    timestamp.SetSkip((DATETIME_SKIPS)0x3FF);
-    m_CaptureTime.Arr.push_back(CGXDLMSVariant(timestamp));
 }
 
 unsigned char CGXDLMSMBusDiagnostic::GetReceivedSignalStrength()
@@ -139,26 +133,26 @@ void CGXDLMSMBusDiagnostic::SetFailedReceivedFrames(uint32_t value)
     m_FailedReceivedFrames = value;
 }
 
-CGXDLMSVariant& CGXDLMSMBusDiagnostic::GetCaptureTime()
+CGXDLMSCaptureTime& CGXDLMSMBusDiagnostic::GetCaptureTime()
 {
     return m_CaptureTime;
 }
 
+int CGXDLMSMBusDiagnostic::SetCaptureTime(const CGXDLMSCaptureTime& value)
+{
+    m_CaptureTime = value;
+    return 0;
+}
+
 int CGXDLMSMBusDiagnostic::SetCaptureTime(const CGXDLMSVariant& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_CaptureTime, normalized);
-    if (ret == 0)
-    {
-        m_CaptureTime = normalized;
-    }
-    return ret;
+    return AssignCaptureTime(m_CaptureTime, value);
 }
 
 int CGXDLMSMBusDiagnostic::Reset(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant parameters((char)0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 1, parameters, reply);
+    return MethodRequest(client, 1, parameters, reply);
 }
 
 int CGXDLMSMBusDiagnostic::GetAttributeCount()
@@ -263,14 +257,14 @@ int CGXDLMSMBusDiagnostic::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEvent
         value = m_FailedReceivedFrames;
         break;
     case 9:
-        value = m_CaptureTime;
+        ret = m_CaptureTime.ToVariant(value);
         break;
     }
     if (ret != 0)
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSMBusDiagnostic::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -286,7 +280,7 @@ int CGXDLMSMBusDiagnostic::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueE
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -315,12 +309,7 @@ int CGXDLMSMBusDiagnostic::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueE
         m_FailedReceivedFrames = (uint32_t)value.ulVal;
         break;
     case 9:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_CaptureTime, value)) != 0)
-        {
-            return ret;
-        }
-        m_CaptureTime = value;
-        break;
+        return SetCaptureTime(value);
     }
     return 0;
 }
@@ -335,7 +324,7 @@ void CGXDLMSMBusDiagnostic::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }
@@ -357,12 +346,7 @@ int CGXDLMSMBusDiagnostic::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEve
     m_Transmissions = 0;
     m_ReceivedFrames = 0;
     m_FailedReceivedFrames = 0;
-    m_CaptureTime.Clear();
-    m_CaptureTime.vt = DLMS_DATA_TYPE_STRUCTURE;
-    m_CaptureTime.Arr.push_back(CGXDLMSVariant((unsigned char)0));
-    CGXDateTime timestamp;
-    timestamp.SetSkip((DATETIME_SKIPS)0x3FF);
-    m_CaptureTime.Arr.push_back(CGXDLMSVariant(timestamp));
+    m_CaptureTime = CGXDLMSCaptureTime();
     return 0;
 }
 

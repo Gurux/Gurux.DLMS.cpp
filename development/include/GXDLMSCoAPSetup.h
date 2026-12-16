@@ -36,8 +36,7 @@
 
 /**
  * @brief COSEM interface class 152: CoAPSetup.
- * @note Composite attributes retain their decoded COSEM array/structure types.
- *       Instances own their values; callers synchronize concurrent access.
+ * @note Instances own their values. Callers synchronize concurrent access.
  */
 class CGXDLMSCoAPSetup : public CGXDLMSObject
 {

@@ -10,7 +10,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\src\GXDLMSTariffPlan.cpp" />
-    <ClCompile Include="..\src\GXDLMSCosemCodec.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="..\src\GXDLMSCaptureTime.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\src\GXDLMSZigBeeTunnelSetup.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\src\GXDLMSZigBeeSasStartup.cpp"><Filter>Source Files</Filter></ClCompile>
     <ClCompile Include="..\src\GXDLMSZigBeeSasJoin.cpp"><Filter>Source Files</Filter></ClCompile>
@@ -511,7 +511,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\GXDLMSTariffPlan.h" />
-    <ClInclude Include="..\include\GXDLMSCosemCodec.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="..\include\GXDLMSCaptureTime.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\include\GXDLMSZigBeeTunnelSetup.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\include\GXDLMSZigBeeSasStartup.h"><Filter>Header Files</Filter></ClInclude>
     <ClInclude Include="..\include\GXDLMSZigBeeSasJoin.h"><Filter>Header Files</Filter></ClInclude>

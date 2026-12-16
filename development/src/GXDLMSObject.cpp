@@ -33,6 +33,8 @@
 //---------------------------------------------------------------------------
 
 #include "../include/GXDLMSObject.h"
+#include "../include/GXDLMSCaptureTime.h"
+#include "../include/GXDLMSClient.h"
 #include "../include/GXHelpers.h"
 
 //SN Constructor.
@@ -83,6 +85,132 @@ int CGXDLMSObject::GetLogicalName(CGXDLMSObject* target, CGXDLMSVariant& value)
     }
     value.vt = DLMS_DATA_TYPE_OCTET_STRING;
     return DLMS_ERROR_CODE_OK;
+}
+
+int CGXDLMSObject::Normalize(const CGXDLMSVariant& input,
+    DLMS_DATA_TYPE type, CGXDLMSVariant& value)
+{
+    if (&input != &value)
+    {
+        value = input;
+    }
+    // Validate integer widths before the legacy variant conversion can narrow.
+    if (type == DLMS_DATA_TYPE_INT8 || type == DLMS_DATA_TYPE_INT16 ||
+        type == DLMS_DATA_TYPE_INT32 || type == DLMS_DATA_TYPE_UINT8 ||
+        type == DLMS_DATA_TYPE_UINT16 || type == DLMS_DATA_TYPE_UINT32 ||
+        type == DLMS_DATA_TYPE_ENUM)
+    {
+        if (value.IsNumber())
+        {
+            double number = value.ToDouble();
+            double minimum = 0;
+            double maximum = 0;
+            switch (type)
+            {
+            case DLMS_DATA_TYPE_INT8: minimum = -128; maximum = 127; break;
+            case DLMS_DATA_TYPE_INT16: minimum = -32768; maximum = 32767; break;
+            case DLMS_DATA_TYPE_INT32: minimum = -2147483648.0; maximum = 2147483647.0; break;
+            case DLMS_DATA_TYPE_UINT16: maximum = 65535; break;
+            case DLMS_DATA_TYPE_UINT32: maximum = 4294967295.0; break;
+            default: maximum = 255; break;
+            }
+            if (number != number || number < minimum || number > maximum)
+            {
+                return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            }
+        }
+    }
+    if (type == DLMS_DATA_TYPE_NONE || value.vt == type)
+    {
+        return 0;
+    }
+    if (value.vt == DLMS_DATA_TYPE_NONE && type == DLMS_DATA_TYPE_ARRAY)
+    {
+        value.vt = type;
+        return 0;
+    }
+    if (type == DLMS_DATA_TYPE_ARRAY || type == DLMS_DATA_TYPE_STRUCTURE ||
+        type == DLMS_DATA_TYPE_OCTET_STRING || type == DLMS_DATA_TYPE_BIT_STRING)
+    {
+        return DLMS_ERROR_CODE_UNMATCH_TYPE;
+    }
+    return value.ChangeType(type);
+}
+
+int CGXDLMSObject::GetFields(const CGXDLMSVariant& input, const DLMS_DATA_TYPE* types,
+    size_t count, std::vector<CGXDLMSVariant>& fields)
+{
+    if (types == NULL || input.vt != DLMS_DATA_TYPE_STRUCTURE || input.Arr.size() != count)
+    {
+        return DLMS_ERROR_CODE_UNMATCH_TYPE;
+    }
+    std::vector<CGXDLMSVariant> converted(count);
+    for (size_t pos = 0; pos != count; ++pos)
+    {
+        int ret = Normalize(input.Arr[pos], types[pos], converted[pos]);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    fields.swap(converted);
+    return 0;
+}
+
+int CGXDLMSObject::GetRows(const CGXDLMSVariant& input, const DLMS_DATA_TYPE* types,
+    size_t count, std::vector<CGXDLMSVariant>& rows)
+{
+    if (input.vt != DLMS_DATA_TYPE_ARRAY)
+    {
+        return DLMS_ERROR_CODE_UNMATCH_TYPE;
+    }
+    std::vector<CGXDLMSVariant> converted(input.Arr.size());
+    for (size_t pos = 0; pos != input.Arr.size(); ++pos)
+    {
+        converted[pos].vt = DLMS_DATA_TYPE_STRUCTURE;
+        int ret = GetFields(input.Arr[pos], types, count, converted[pos].Arr);
+        if (ret != 0)
+        {
+            return ret;
+        }
+    }
+    rows.swap(converted);
+    return 0;
+}
+
+int CGXDLMSObject::AssignCaptureTime(CGXDLMSCaptureTime& target, const CGXDLMSVariant& value)
+{
+    static const DLMS_DATA_TYPE types[] = {
+        DLMS_DATA_TYPE_UINT8, DLMS_DATA_TYPE_DATETIME
+    };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, sizeof(types) / sizeof(types[0]), fields);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    target.SetAttributeId(fields[0].bVal);
+    target.SetTimeStamp(fields[1].dateTime);
+    return 0;
+}
+
+bool CGXDLMSObject::IsResetParameter(const CGXDLMSVariant& value)
+{
+    switch (value.vt)
+    {
+    case DLMS_DATA_TYPE_INT8:
+        return value.cVal == 0;
+    case DLMS_DATA_TYPE_UINT8:
+        return value.bVal == 0;
+    case DLMS_DATA_TYPE_INT16:
+        return value.iVal == 0;
+    case DLMS_DATA_TYPE_UINT16:
+        return value.uiVal == 0;
+    case DLMS_DATA_TYPE_INT32:
+        return value.lVal == 0;
+    default:
+        return false;
+    }
 }
 
 int CGXDLMSObject::SetLogicalName(CGXDLMSObject * target, CGXDLMSVariant& value)
@@ -348,4 +476,51 @@ bool CGXDLMSObject::IsRead(int index)
 bool CGXDLMSObject::CanRead(int index)
 {
     return (GetAccess(index) & DLMS_ACCESS_MODE_READ) != 0;
+}
+
+int CGXDLMSObject::MethodRequest(CGXDLMSClient* client,
+    int index, CGXDLMSVariant& parameters, std::vector<CGXByteBuffer>& reply)
+{
+    if (client == NULL || index < 1 || index > GetMethodCount())
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    return client->Method(this, index, parameters, parameters.vt, reply);
+}
+
+int CGXDLMSObject::ReadAttribute(CGXDLMSSettings& settings,
+    CGXDLMSObject* target, int index, CGXDLMSVariant& value)
+{
+    if (target == NULL)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    CGXDLMSValueEventArg e(target, index);
+    int ret = target->GetValue(settings, e);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    if (e.GetError() != 0)
+    {
+        return e.GetError();
+    }
+    if (!e.IsByteArray())
+    {
+        value = e.GetValue();
+        return 0;
+    }
+    CGXByteBuffer data;
+    ret = data.Set(e.GetValue().byteArr, e.GetValue().GetSize());
+    if (ret != 0)
+    {
+        return ret;
+    }
+    CGXDataInfo info;
+    ret = GXHelpers::GetData(&settings, data, info, value);
+    if (ret == 0 && (!info.IsComplete() || data.Available() != 0))
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    return ret;
 }

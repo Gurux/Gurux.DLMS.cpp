@@ -26,10 +26,148 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSSchcLpwanSetup.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_SCHC_LPWAN_SETUP
+
+CGXSchcFragmentationParameters::CGXSchcFragmentationParameters() :
+    m_RuleIdScheme(0),
+    m_MaximumPacketSize(0),
+    m_PaddingLayer2WordSize(0),
+    m_PaddingBitsValue(0),
+    m_DelayAfterTransmission(0),
+    m_InterleavedPacketTransmission(false),
+    m_WindowSize(0)
+{
+}
+
+unsigned char CGXSchcFragmentationParameters::GetRuleIdScheme() const
+{
+    return m_RuleIdScheme;
+}
+
+void CGXSchcFragmentationParameters::SetRuleIdScheme(unsigned char value)
+{
+    m_RuleIdScheme = value;
+}
+
+unsigned short CGXSchcFragmentationParameters::GetMaximumPacketSize() const
+{
+    return m_MaximumPacketSize;
+}
+
+void CGXSchcFragmentationParameters::SetMaximumPacketSize(unsigned short value)
+{
+    m_MaximumPacketSize = value;
+}
+
+unsigned char CGXSchcFragmentationParameters::GetPaddingLayer2WordSize() const
+{
+    return m_PaddingLayer2WordSize;
+}
+
+void CGXSchcFragmentationParameters::SetPaddingLayer2WordSize(unsigned char value)
+{
+    m_PaddingLayer2WordSize = value;
+}
+
+unsigned char CGXSchcFragmentationParameters::GetPaddingBitsValue() const
+{
+    return m_PaddingBitsValue;
+}
+
+void CGXSchcFragmentationParameters::SetPaddingBitsValue(unsigned char value)
+{
+    m_PaddingBitsValue = value;
+}
+
+unsigned short CGXSchcFragmentationParameters::GetDelayAfterTransmission() const
+{
+    return m_DelayAfterTransmission;
+}
+
+void CGXSchcFragmentationParameters::SetDelayAfterTransmission(unsigned short value)
+{
+    m_DelayAfterTransmission = value;
+}
+
+bool CGXSchcFragmentationParameters::GetInterleavedPacketTransmission() const
+{
+    return m_InterleavedPacketTransmission;
+}
+
+void CGXSchcFragmentationParameters::SetInterleavedPacketTransmission(bool value)
+{
+    m_InterleavedPacketTransmission = value;
+}
+
+unsigned char CGXSchcFragmentationParameters::GetWindowSize() const
+{
+    return m_WindowSize;
+}
+
+void CGXSchcFragmentationParameters::SetWindowSize(unsigned char value)
+{
+    m_WindowSize = value;
+}
+
+const std::vector<CGXDLMSVariant>& CGXSchcFragmentationParameters::GetRuleParameters() const
+{
+    return m_RuleParameters;
+}
+
+std::vector<CGXDLMSVariant>& CGXSchcFragmentationParameters::GetRuleParameters()
+{
+    return m_RuleParameters;
+}
+
+void CGXSchcFragmentationParameters::SetRuleParameters(const std::vector<CGXDLMSVariant>& value)
+{
+    m_RuleParameters = value;
+}
+
+static int ToVariant(const CGXSchcFragmentationParameters& data, CGXDLMSVariant& value)
+{
+    value.Clear();
+    value.vt = DLMS_DATA_TYPE_STRUCTURE;
+    value.Arr.resize(8);
+    value.Arr[0].vt = DLMS_DATA_TYPE_ENUM;
+    value.Arr[0].bVal = data.GetRuleIdScheme();
+    value.Arr[1] = data.GetMaximumPacketSize();
+    value.Arr[2] = data.GetPaddingLayer2WordSize();
+    value.Arr[3] = data.GetPaddingBitsValue();
+    value.Arr[4] = data.GetDelayAfterTransmission();
+    value.Arr[5] = data.GetInterleavedPacketTransmission();
+    value.Arr[6] = data.GetWindowSize();
+    value.Arr[7].vt = DLMS_DATA_TYPE_ARRAY;
+    value.Arr[7].Arr = data.GetRuleParameters();
+    return 0;
+}
+
+int CGXDLMSSchcLpwanSetup::Assign(CGXSchcFragmentationParameters& data, const CGXDLMSVariant& value)
+{
+    static const DLMS_DATA_TYPE types[] = {
+        DLMS_DATA_TYPE_ENUM, DLMS_DATA_TYPE_UINT16, DLMS_DATA_TYPE_UINT8,
+        DLMS_DATA_TYPE_UINT8, DLMS_DATA_TYPE_UINT16, DLMS_DATA_TYPE_BOOLEAN,
+        DLMS_DATA_TYPE_UINT8, DLMS_DATA_TYPE_ARRAY
+    };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, sizeof(types) / sizeof(types[0]), fields);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    data.SetRuleIdScheme(fields[0].bVal);
+    data.SetMaximumPacketSize(fields[1].uiVal);
+    data.SetPaddingLayer2WordSize(fields[2].bVal);
+    data.SetPaddingBitsValue(fields[3].bVal);
+    data.SetDelayAfterTransmission(fields[4].uiVal);
+    data.SetInterleavedPacketTransmission(fields[5].boolVal);
+    data.SetWindowSize(fields[6].bVal);
+    data.GetRuleParameters().swap(fields[7].Arr);
+    return 0;
+}
 
 CGXDLMSSchcLpwanSetup::CGXDLMSSchcLpwanSetup() :
     CGXDLMSObject(DLMS_OBJECT_TYPE_SCHC_LPWAN_SETUP)
@@ -52,26 +190,9 @@ CGXDLMSSchcLpwanSetup::CGXDLMSSchcLpwanSetup(std::string ln, unsigned short sn) 
 
 void CGXDLMSSchcLpwanSetup::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
     m_Version = 0;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("0906000000000000", value);
-    if (ret == 0)
-    {
-        m_LpwanReference.clear();
-        if (value.GetSize() == 6)
-        {
-            GXHelpers::GetLogicalName(value.byteArr, m_LpwanReference);
-        }
-    }
+    m_LpwanReference = "0.0.0.0.0.0";
     m_CompressionDecompressionRules.clear();
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("0208160012000011001100120000030011000100", value);
-    if (ret == 0)
-    {
-        m_FragmentationReassemblyParameters = value;
-    }
 }
 
 std::string& CGXDLMSSchcLpwanSetup::GetLpwanReference()
@@ -101,20 +222,20 @@ int CGXDLMSSchcLpwanSetup::SetCompressionDecompressionRules(const std::vector<CG
     return 0;
 }
 
-CGXDLMSVariant& CGXDLMSSchcLpwanSetup::GetFragmentationReassemblyParameters()
+CGXSchcFragmentationParameters& CGXDLMSSchcLpwanSetup::GetFragmentationReassemblyParameters()
 {
     return m_FragmentationReassemblyParameters;
 }
 
+int CGXDLMSSchcLpwanSetup::SetFragmentationReassemblyParameters(const CGXSchcFragmentationParameters& value)
+{
+    m_FragmentationReassemblyParameters = value;
+    return 0;
+}
+
 int CGXDLMSSchcLpwanSetup::SetFragmentationReassemblyParameters(const CGXDLMSVariant& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_FragmentationReassemblyParameters, normalized);
-    if (ret == 0)
-    {
-        m_FragmentationReassemblyParameters = normalized;
-    }
-    return ret;
+    return Assign(m_FragmentationReassemblyParameters, value);
 }
 
 int CGXDLMSSchcLpwanSetup::GetAttributeCount()
@@ -195,14 +316,14 @@ int CGXDLMSSchcLpwanSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEvent
         value.Arr = m_CompressionDecompressionRules;
         break;
     case 4:
-        value = m_FragmentationReassemblyParameters;
+        ret = ToVariant(m_FragmentationReassemblyParameters, value);
         break;
     }
     if (ret != 0)
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSSchcLpwanSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -218,7 +339,7 @@ int CGXDLMSSchcLpwanSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueE
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -236,12 +357,7 @@ int CGXDLMSSchcLpwanSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueE
         m_CompressionDecompressionRules = value.Arr;
         break;
     case 4:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_FragmentationReassemblyParameters, value)) != 0)
-        {
-            return ret;
-        }
-        m_FragmentationReassemblyParameters = value;
-        break;
+        return SetFragmentationReassemblyParameters(value);
     }
     return 0;
 }
@@ -261,7 +377,7 @@ void CGXDLMSSchcLpwanSetup::GetValues(std::vector<std::string>& values)
             continue;
         }
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

@@ -26,10 +26,61 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSStatusMapping.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_STATUS_MAPPING
+
+CGXMappingTable::CGXMappingTable() :
+    m_ReferenceTableId(0)
+{
+}
+
+unsigned char CGXMappingTable::GetReferenceTableId() const
+{
+    return m_ReferenceTableId;
+}
+
+void CGXMappingTable::SetReferenceTableId(unsigned char value)
+{
+    m_ReferenceTableId = value;
+}
+
+const CGXDLMSVariant& CGXMappingTable::GetReferenceTableMapping() const
+{
+    return m_ReferenceTableMapping;
+}
+
+void CGXMappingTable::SetReferenceTableMapping(const CGXDLMSVariant& value)
+{
+    m_ReferenceTableMapping = value;
+}
+
+static int ToVariant(const CGXMappingTable& data, CGXDLMSVariant& value)
+{
+    value.Clear();
+    value.vt = DLMS_DATA_TYPE_STRUCTURE;
+    value.Arr.resize(2);
+    value.Arr[0] = data.GetReferenceTableId();
+    value.Arr[1] = data.GetReferenceTableMapping();
+    return 0;
+}
+
+int CGXDLMSStatusMapping::Assign(CGXMappingTable& data, const CGXDLMSVariant& value)
+{
+    static const DLMS_DATA_TYPE types[] = {
+        DLMS_DATA_TYPE_UINT8, DLMS_DATA_TYPE_NONE
+    };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, sizeof(types) / sizeof(types[0]), fields);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    data.SetReferenceTableId(fields[0].bVal);
+    data.SetReferenceTableMapping(fields[1]);
+    return 0;
+}
 
 CGXDLMSStatusMapping::CGXDLMSStatusMapping() :
     CGXDLMSObject(DLMS_OBJECT_TYPE_STATUS_MAPPING)
@@ -52,16 +103,8 @@ CGXDLMSStatusMapping::CGXDLMSStatusMapping(std::string ln, unsigned short sn) :
 
 void CGXDLMSStatusMapping::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
     m_Version = 0;
     m_StatusWord.Clear();
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("0202110000", value);
-    if (ret == 0)
-    {
-        m_MappingTable = value;
-    }
 }
 
 CGXDLMSVariant& CGXDLMSStatusMapping::GetStatusWord()
@@ -75,20 +118,20 @@ int CGXDLMSStatusMapping::SetStatusWord(const CGXDLMSVariant& value)
     return 0;
 }
 
-CGXDLMSVariant& CGXDLMSStatusMapping::GetMappingTable()
+CGXMappingTable& CGXDLMSStatusMapping::GetMappingTable()
 {
     return m_MappingTable;
 }
 
+int CGXDLMSStatusMapping::SetMappingTable(const CGXMappingTable& value)
+{
+    m_MappingTable = value;
+    return 0;
+}
+
 int CGXDLMSStatusMapping::SetMappingTable(const CGXDLMSVariant& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_MappingTable, normalized);
-    if (ret == 0)
-    {
-        m_MappingTable = normalized;
-    }
-    return ret;
+    return Assign(m_MappingTable, value);
 }
 
 int CGXDLMSStatusMapping::GetAttributeCount()
@@ -155,14 +198,14 @@ int CGXDLMSStatusMapping::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
         value = m_StatusWord;
         break;
     case 3:
-        value = m_MappingTable;
+        ret = ToVariant(m_MappingTable, value);
         break;
     }
     if (ret != 0)
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSStatusMapping::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -178,7 +221,7 @@ int CGXDLMSStatusMapping::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEv
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -189,12 +232,7 @@ int CGXDLMSStatusMapping::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEv
         m_StatusWord = value;
         break;
     case 3:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_MappingTable, value)) != 0)
-        {
-            return ret;
-        }
-        m_MappingTable = value;
-        break;
+        return SetMappingTable(value);
     }
     return 0;
 }
@@ -209,7 +247,7 @@ void CGXDLMSStatusMapping::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

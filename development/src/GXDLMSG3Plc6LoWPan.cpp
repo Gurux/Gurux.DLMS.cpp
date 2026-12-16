@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSG3Plc6LoWPan.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_G3_PLC_6LO_WPAN
@@ -521,10 +521,10 @@ int CGXDLMSG3Plc6LoWPan::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventAr
         break;
     }
     if (ret != 0)
-{
-    return ret;
-}
-return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    {
+        return ret;
+    }
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSG3Plc6LoWPan::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -540,7 +540,7 @@ int CGXDLMSG3Plc6LoWPan::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEve
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -627,7 +627,7 @@ void CGXDLMSG3Plc6LoWPan::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

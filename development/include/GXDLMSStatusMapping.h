@@ -34,18 +34,34 @@
 
 #ifndef DLMS_IGNORE_STATUS_MAPPING
 
+class CGXMappingTable
+{
+    unsigned char m_ReferenceTableId;
+    CGXDLMSVariant m_ReferenceTableMapping;
+
+public:
+    CGXMappingTable();
+
+    unsigned char GetReferenceTableId() const;
+    void SetReferenceTableId(unsigned char value);
+
+    const CGXDLMSVariant& GetReferenceTableMapping() const;
+    void SetReferenceTableMapping(const CGXDLMSVariant& value);
+};
+
 /**
  * @brief COSEM interface class 63: StatusMapping.
- * @note Composite attributes retain their decoded COSEM array/structure types.
- *       Instances own their values; callers synchronize concurrent access.
+ * @note Instances own their values. Callers synchronize concurrent access.
  */
 class CGXDLMSStatusMapping : public CGXDLMSObject
 {
+    static int Assign(CGXMappingTable& data, const CGXDLMSVariant& value);
+
     void Initialize();
     /** COSEM NONE value for StatusWord. */
     CGXDLMSVariant m_StatusWord;
     /** COSEM STRUCTURE value for MappingTable. */
-    CGXDLMSVariant m_MappingTable;
+    CGXMappingTable m_MappingTable;
 
 public:
     /** @brief Initializes the standard logical-name instance. */
@@ -65,11 +81,13 @@ public:
 
     /** @brief Returns MappingTable (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetMappingTable();
+    CGXMappingTable& GetMappingTable();
     /** @brief Updates MappingTable.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetMappingTable(const CGXDLMSVariant& value);
+    /** Copy the typed MappingTable without constructing a protocol value. */
+    int SetMappingTable(const CGXMappingTable& value);
 
     /** @brief Number of attributes in the selected version. */
     int GetAttributeCount();

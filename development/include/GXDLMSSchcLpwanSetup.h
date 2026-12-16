@@ -34,20 +34,61 @@
 
 #ifndef DLMS_IGNORE_SCHC_LPWAN_SETUP
 
+class CGXSchcFragmentationParameters
+{
+    unsigned char m_RuleIdScheme;
+    unsigned short m_MaximumPacketSize;
+    unsigned char m_PaddingLayer2WordSize;
+    unsigned char m_PaddingBitsValue;
+    unsigned short m_DelayAfterTransmission;
+    bool m_InterleavedPacketTransmission;
+    unsigned char m_WindowSize;
+    std::vector<CGXDLMSVariant> m_RuleParameters;
+
+public:
+    CGXSchcFragmentationParameters();
+
+    unsigned char GetRuleIdScheme() const;
+    void SetRuleIdScheme(unsigned char value);
+
+    unsigned short GetMaximumPacketSize() const;
+    void SetMaximumPacketSize(unsigned short value);
+
+    unsigned char GetPaddingLayer2WordSize() const;
+    void SetPaddingLayer2WordSize(unsigned char value);
+
+    unsigned char GetPaddingBitsValue() const;
+    void SetPaddingBitsValue(unsigned char value);
+
+    unsigned short GetDelayAfterTransmission() const;
+    void SetDelayAfterTransmission(unsigned short value);
+
+    bool GetInterleavedPacketTransmission() const;
+    void SetInterleavedPacketTransmission(bool value);
+
+    unsigned char GetWindowSize() const;
+    void SetWindowSize(unsigned char value);
+
+    const std::vector<CGXDLMSVariant>& GetRuleParameters() const;
+    std::vector<CGXDLMSVariant>& GetRuleParameters();
+    void SetRuleParameters(const std::vector<CGXDLMSVariant>& value);
+};
+
 /**
  * @brief COSEM interface class 126: SchcLpwanSetup.
- * @note Composite attributes retain their decoded COSEM array/structure types.
- *       Instances own their values; callers synchronize concurrent access.
+ * @note Instances own their values. Callers synchronize concurrent access.
  */
 class CGXDLMSSchcLpwanSetup : public CGXDLMSObject
 {
+    static int Assign(CGXSchcFragmentationParameters& data, const CGXDLMSVariant& value);
+
     void Initialize();
     /** COSEM OCTET_STRING value for LpwanReference. */
     std::string m_LpwanReference;
     /** COSEM ARRAY value for CompressionDecompressionRules. */
     std::vector<CGXDLMSVariant> m_CompressionDecompressionRules;
     /** COSEM STRUCTURE value for FragmentationReassemblyParameters. */
-    CGXDLMSVariant m_FragmentationReassemblyParameters;
+    CGXSchcFragmentationParameters m_FragmentationReassemblyParameters;
 
 public:
     /** @brief Initializes the standard logical-name instance. */
@@ -75,11 +116,13 @@ public:
 
     /** @brief Returns FragmentationReassemblyParameters (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetFragmentationReassemblyParameters();
+    CGXSchcFragmentationParameters& GetFragmentationReassemblyParameters();
     /** @brief Updates FragmentationReassemblyParameters.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetFragmentationReassemblyParameters(const CGXDLMSVariant& value);
+    /** Copy the typed FragmentationReassemblyParameters without constructing a protocol value. */
+    int SetFragmentationReassemblyParameters(const CGXSchcFragmentationParameters& value);
 
     /** @brief Number of attributes in the selected version. */
     int GetAttributeCount();

@@ -30,26 +30,160 @@
 
 #include "GXIgnore.h"
 #include "GXDLMSObject.h"
+#include "GXBitString.h"
 #include "GXDLMSCosemEnums.h"
 
 #ifndef DLMS_IGNORE_TARIFF_PLAN
 
+/** One interval in a recurring daily schedule (UNI/TS 11291-11-2, Table I.3). */
+class CGXDLMSInterval
+{
+    unsigned char m_StartHour;
+    unsigned char m_IntervalTariff;
+    bool m_UseInterval;
+
+public:
+    CGXDLMSInterval();
+
+    unsigned char GetStartHour() const;
+    void SetStartHour(unsigned char value);
+
+    unsigned char GetIntervalTariff() const;
+    void SetIntervalTariff(unsigned char value);
+
+    bool GetUseInterval() const;
+    void SetUseInterval(bool value);
+};
+
+/** Seasonal schedule with five intervals for each day category. */
+class CGXBandDescriptor
+{
+public:
+    typedef CGXDLMSInterval Intervals[5];
+
+private:
+    unsigned char m_DayOfMonth;
+    unsigned char m_Month;
+    Intervals m_WorkingDayIntervals;
+    Intervals m_SaturdayIntervals;
+    Intervals m_HolidayIntervals;
+
+public:
+    CGXBandDescriptor();
+
+    unsigned char GetDayOfMonth() const;
+    void SetDayOfMonth(unsigned char value);
+
+    unsigned char GetMonth() const;
+    void SetMonth(unsigned char value);
+
+    const Intervals& GetWorkingDayIntervals() const;
+    Intervals& GetWorkingDayIntervals();
+    void SetWorkingDayIntervals(const Intervals& value);
+
+    const Intervals& GetSaturdayIntervals() const;
+    Intervals& GetSaturdayIntervals();
+    void SetSaturdayIntervals(const Intervals& value);
+
+    const Intervals& GetHolidayIntervals() const;
+    Intervals& GetHolidayIntervals();
+    void SetHolidayIntervals(const Intervals& value);
+};
+
+/** Attribute 4. WeeklyActivation contains the 16 holiday bits in DLMS order. */
+class CGXTariffPlan
+{
+    unsigned char m_DefaultTariffBand;
+    CGXBandDescriptor m_WinterSeason;
+    CGXBandDescriptor m_SummerSeason;
+    CGXBitString m_WeeklyActivation;
+    std::vector<unsigned short> m_SpecialDays;
+
+public:
+    CGXTariffPlan();
+
+    unsigned char GetDefaultTariffBand() const;
+    void SetDefaultTariffBand(unsigned char value);
+
+    const CGXBandDescriptor& GetWinterSeason() const;
+    CGXBandDescriptor& GetWinterSeason();
+    void SetWinterSeason(const CGXBandDescriptor& value);
+
+    const CGXBandDescriptor& GetSummerSeason() const;
+    CGXBandDescriptor& GetSummerSeason();
+    void SetSummerSeason(const CGXBandDescriptor& value);
+
+    const CGXBitString& GetWeeklyActivation() const;
+    void SetWeeklyActivation(const CGXBitString& value);
+
+    const std::vector<unsigned short>& GetSpecialDays() const;
+    std::vector<unsigned short>& GetSpecialDays();
+    void SetSpecialDays(const std::vector<unsigned short>& value);
+
+    bool IsValid() const;
+};
+
+/** Attribute 5 keeps the local time and date octets, including unspecified fields.
+ *  No time-zone conversion or calendar normalization is performed. */
+class CGXTariffActivationTime
+{
+    unsigned char m_Hour;
+    unsigned char m_Minute;
+    unsigned char m_Second;
+    unsigned char m_Hundredths;
+    unsigned short m_Year;
+    unsigned char m_Month;
+    unsigned char m_Day;
+    unsigned char m_DayOfWeek;
+
+public:
+    CGXTariffActivationTime();
+
+    unsigned char GetHour() const;
+    void SetHour(unsigned char value);
+
+    unsigned char GetMinute() const;
+    void SetMinute(unsigned char value);
+
+    unsigned char GetSecond() const;
+    void SetSecond(unsigned char value);
+
+    unsigned char GetHundredths() const;
+    void SetHundredths(unsigned char value);
+
+    unsigned short GetYear() const;
+    void SetYear(unsigned short value);
+
+    unsigned char GetMonth() const;
+    void SetMonth(unsigned char value);
+
+    unsigned char GetDay() const;
+    void SetDay(unsigned char value);
+
+    unsigned char GetDayOfWeek() const;
+    void SetDayOfWeek(unsigned char value);
+};
+
 /**
  * @brief COSEM interface class 8192: TariffPlan.
- * @note Composite attributes retain their decoded COSEM array/structure types.
- *       Instances own their values; callers synchronize concurrent access.
+ * @note Instances own their values. Callers synchronize concurrent access.
  */
 class CGXDLMSTariffPlan : public CGXDLMSObject
 {
+    static int ReadIntervals(const CGXDLMSVariant& value, CGXDLMSInterval (&intervals)[5]);
+    static int ReadSeason(const CGXDLMSVariant& value, CGXBandDescriptor& season);
+    static int Assign(CGXTariffPlan& data, const CGXDLMSVariant& value);
+    static int Assign(CGXTariffActivationTime& data, const CGXDLMSVariant& value);
+
     void Initialize();
     /** COSEM OCTET_STRING value for CalendarName. */
     std::string m_CalendarName;
     /** COSEM BOOLEAN value for Enabled. */
     bool m_Enabled;
     /** COSEM STRUCTURE value for Plan. */
-    CGXDLMSVariant m_Plan;
+    CGXTariffPlan m_Plan;
     /** COSEM STRUCTURE value for ActivationTime. */
-    CGXDLMSVariant m_ActivationTime;
+    CGXTariffActivationTime m_ActivationTime;
 
 public:
     /** @brief Initializes the standard logical-name instance. */
@@ -77,19 +211,23 @@ public:
 
     /** @brief Returns Plan (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetPlan();
+    CGXTariffPlan& GetPlan();
     /** @brief Updates Plan.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetPlan(const CGXDLMSVariant& value);
+    /** Copy the typed Plan without constructing a protocol value. */
+    int SetPlan(const CGXTariffPlan& value);
 
     /** @brief Returns ActivationTime (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetActivationTime();
+    CGXTariffActivationTime& GetActivationTime();
     /** @brief Updates ActivationTime.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetActivationTime(const CGXDLMSVariant& value);
+    /** Copy the typed ActivationTime without constructing a protocol value. */
+    int SetActivationTime(const CGXTariffActivationTime& value);
 
     /** @brief Number of attributes in the selected version. */
     int GetAttributeCount();

@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSHsplcIpSsasSetup.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_HS_PLC_IP_SSAS_SETUP
@@ -149,7 +149,7 @@ int CGXDLMSHsplcIpSsasSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEve
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSHsplcIpSsasSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -165,7 +165,7 @@ int CGXDLMSHsplcIpSsasSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValu
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -192,7 +192,7 @@ void CGXDLMSHsplcIpSsasSetup::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

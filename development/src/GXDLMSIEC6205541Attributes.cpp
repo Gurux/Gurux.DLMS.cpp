@@ -26,10 +26,75 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSIEC6205541Attributes.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_IEC_62055_41_ATTRIBUTES
+
+CGXDLMSMeterPrimaryAccountNumber::CGXDLMSMeterPrimaryAccountNumber() :
+    m_IssuerId(0),
+    m_DecoderReferenceNumber(0),
+    m_PanCheckDigit(0)
+{
+}
+
+unsigned int CGXDLMSMeterPrimaryAccountNumber::GetIssuerId() const
+{
+    return m_IssuerId;
+}
+
+void CGXDLMSMeterPrimaryAccountNumber::SetIssuerId(unsigned int value)
+{
+    m_IssuerId = value;
+}
+
+GXUInt64 CGXDLMSMeterPrimaryAccountNumber::GetDecoderReferenceNumber() const
+{
+    return m_DecoderReferenceNumber;
+}
+
+void CGXDLMSMeterPrimaryAccountNumber::SetDecoderReferenceNumber(GXUInt64 value)
+{
+    m_DecoderReferenceNumber = value;
+}
+
+unsigned char CGXDLMSMeterPrimaryAccountNumber::GetPanCheckDigit() const
+{
+    return m_PanCheckDigit;
+}
+
+void CGXDLMSMeterPrimaryAccountNumber::SetPanCheckDigit(unsigned char value)
+{
+    m_PanCheckDigit = value;
+}
+
+static int ToVariant(const CGXDLMSMeterPrimaryAccountNumber& data, CGXDLMSVariant& value)
+{
+    value.Clear();
+    value.vt = DLMS_DATA_TYPE_STRUCTURE;
+    value.Arr.resize(3);
+    value.Arr[0] = data.GetIssuerId();
+    value.Arr[1] = data.GetDecoderReferenceNumber();
+    value.Arr[2] = data.GetPanCheckDigit();
+    return 0;
+}
+
+int CGXDLMSIEC6205541Attributes::Assign(CGXDLMSMeterPrimaryAccountNumber& data, const CGXDLMSVariant& value)
+{
+    static const DLMS_DATA_TYPE types[] = {
+        DLMS_DATA_TYPE_UINT32, DLMS_DATA_TYPE_UINT64, DLMS_DATA_TYPE_UINT8
+    };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, sizeof(types) / sizeof(types[0]), fields);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    data.SetIssuerId((unsigned int)fields[0].ulVal);
+    data.SetDecoderReferenceNumber(fields[1].ullVal);
+    data.SetPanCheckDigit(fields[2].bVal);
+    return 0;
+}
 
 CGXDLMSIEC6205541Attributes::CGXDLMSIEC6205541Attributes() :
     CGXDLMSObject(DLMS_OBJECT_TYPE_IEC_62055_41_ATTRIBUTES)
@@ -52,21 +117,7 @@ CGXDLMSIEC6205541Attributes::CGXDLMSIEC6205541Attributes(std::string ln, unsigne
 
 void CGXDLMSIEC6205541Attributes::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
     m_Version = 0;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("020306000000001500000000000000001100", value);
-    if (ret == 0)
-    {
-        m_MeterPan = value;
-    }
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("0A00", value);
-    if (ret == 0)
-    {
-        m_Commodity = value.strVal;
-    }
     m_TokenCarrierTypes.clear();
     m_EncryptionAlgorithm = (unsigned char)0;
     m_SupplyGroupCode = (uint32_t)0;
@@ -75,28 +126,22 @@ void CGXDLMSIEC6205541Attributes::Initialize()
     m_KeyType = (unsigned char)0;
     m_KeyExpiryNumber = (unsigned char)0;
     m_KctSupported = (unsigned char)0;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("0A00", value);
-    if (ret == 0)
-    {
-        m_StsCertificate = value.strVal;
-    }
 }
 
-CGXDLMSVariant& CGXDLMSIEC6205541Attributes::GetMeterPan()
+CGXDLMSMeterPrimaryAccountNumber& CGXDLMSIEC6205541Attributes::GetMeterPan()
 {
     return m_MeterPan;
 }
 
+int CGXDLMSIEC6205541Attributes::SetMeterPan(const CGXDLMSMeterPrimaryAccountNumber& value)
+{
+    m_MeterPan = value;
+    return 0;
+}
+
 int CGXDLMSIEC6205541Attributes::SetMeterPan(const CGXDLMSVariant& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_MeterPan, normalized);
-    if (ret == 0)
-    {
-        m_MeterPan = normalized;
-    }
-    return ret;
+    return Assign(m_MeterPan, value);
 }
 
 std::string& CGXDLMSIEC6205541Attributes::GetCommodity()
@@ -290,7 +335,7 @@ int CGXDLMSIEC6205541Attributes::GetValue(CGXDLMSSettings& settings, CGXDLMSValu
         ret = GetLogicalName(this, value);
         break;
     case 2:
-        value = m_MeterPan;
+        ret = ToVariant(m_MeterPan, value);
         break;
     case 3:
         value = m_Commodity;
@@ -328,7 +373,7 @@ int CGXDLMSIEC6205541Attributes::GetValue(CGXDLMSSettings& settings, CGXDLMSValu
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSIEC6205541Attributes::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -344,7 +389,7 @@ int CGXDLMSIEC6205541Attributes::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMS
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -352,12 +397,7 @@ int CGXDLMSIEC6205541Attributes::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMS
     switch (e.GetIndex())
     {
     case 2:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_MeterPan, value)) != 0)
-        {
-            return ret;
-        }
-        m_MeterPan = value;
-        break;
+        return SetMeterPan(value);
     case 3:
         m_Commodity = value.strVal;
         break;
@@ -402,7 +442,7 @@ void CGXDLMSIEC6205541Attributes::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

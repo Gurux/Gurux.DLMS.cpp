@@ -30,6 +30,7 @@
 
 #include "GXIgnore.h"
 #include "GXDLMSObject.h"
+#include "GXDLMSMonitoredValue.h"
 #include "GXDLMSCosemEnums.h"
 
 class CGXDLMSClient;
@@ -38,8 +39,7 @@ class CGXDLMSClient;
 
 /**
  * @brief COSEM interface class 67: SensorManager.
- * @note Composite attributes retain their decoded COSEM array/structure types.
- *       Instances own their values; callers synchronize concurrent access.
+ * @note Instances own their values. Callers synchronize concurrent access.
  */
 class CGXDLMSSensorManager : public CGXDLMSObject
 {
@@ -58,18 +58,18 @@ class CGXDLMSSensorManager : public CGXDLMSObject
     DLMS_SENSOR_SEALING_METHOD m_SealingMethod;
     /** COSEM NONE value for RawValue. */
     CGXDLMSVariant m_RawValue;
-    /** COSEM STRUCTURE value for ScalerUnit. */
-    CGXDLMSVariant m_ScalerUnit;
+    signed char m_Scaler;
+    unsigned char m_Unit;
     /** COSEM NONE value for Status. */
     CGXDLMSVariant m_Status;
     /** COSEM DATETIME value for CaptureTime. */
-    CGXDLMSVariant m_CaptureTime;
+    CGXDateTime m_CaptureTime;
     /** COSEM ARRAY value for RawValueThresholds. */
     std::vector<CGXDLMSVariant> m_RawValueThresholds;
     /** COSEM ARRAY value for RawValueActions. */
     std::vector<CGXDLMSVariant> m_RawValueActions;
     /** COSEM STRUCTURE value for ProcessedValue. */
-    CGXDLMSVariant m_ProcessedValue;
+    CGXDLMSMonitoredValue m_ProcessedValue;
     /** COSEM ARRAY value for ProcessedValueThresholds. */
     std::vector<CGXDLMSVariant> m_ProcessedValueThresholds;
     /** COSEM ARRAY value for ProcessedValueActions. */
@@ -135,9 +135,12 @@ public:
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetRawValue(const CGXDLMSVariant& value);
 
-    /** @brief Returns ScalerUnit (COSEM STRUCTURE).
-     * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetScalerUnit();
+    /** Scaling factor expressed as 10 raised to the COSEM exponent. */
+    double GetScaler();
+    void SetScaler(double value);
+    int GetUnit();
+    void SetUnit(unsigned char value);
+
     /** @brief Updates ScalerUnit.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
@@ -153,11 +156,13 @@ public:
 
     /** @brief Returns CaptureTime (COSEM DATETIME).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetCaptureTime();
+    CGXDateTime& GetCaptureTime();
     /** @brief Updates CaptureTime.
      * @param value DATETIME protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetCaptureTime(const CGXDLMSVariant& value);
+    /** Copy the typed CaptureTime without constructing a protocol value. */
+    int SetCaptureTime(const CGXDateTime& value);
 
     /** @brief Returns RawValueThresholds (COSEM ARRAY).
      * @return Object-owned value; the reference expires with this instance. */
@@ -177,11 +182,13 @@ public:
 
     /** @brief Returns ProcessedValue (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetProcessedValue();
+    CGXDLMSMonitoredValue& GetProcessedValue();
     /** @brief Updates ProcessedValue.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetProcessedValue(const CGXDLMSVariant& value);
+    /** Copy the typed ProcessedValue without constructing a protocol value. */
+    int SetProcessedValue(const CGXDLMSMonitoredValue& value);
 
     /** @brief Returns ProcessedValueThresholds (COSEM ARRAY).
      * @return Object-owned value; the reference expires with this instance. */

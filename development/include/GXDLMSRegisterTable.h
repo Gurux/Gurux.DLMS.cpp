@@ -36,10 +36,35 @@ class CGXDLMSClient;
 
 #ifndef DLMS_IGNORE_REGISTER_TABLE
 
+/** Source register template. The E group is replaced for each table column. */
+class CGXDLMSRegisterTableDefinition
+{
+    DLMS_OBJECT_TYPE m_ObjectType;
+    std::string m_LogicalName;
+    std::vector<unsigned char> m_GroupEValues;
+    signed char m_AttributeIndex;
+
+public:
+    CGXDLMSRegisterTableDefinition();
+
+    DLMS_OBJECT_TYPE GetObjectType() const;
+    void SetObjectType(DLMS_OBJECT_TYPE value);
+
+    const std::string& GetLogicalName() const;
+    std::string& GetLogicalName();
+    void SetLogicalName(const std::string& value);
+
+    const std::vector<unsigned char>& GetGroupEValues() const;
+    std::vector<unsigned char>& GetGroupEValues();
+    void SetGroupEValues(const std::vector<unsigned char>& value);
+
+    signed char GetAttributeIndex() const;
+    void SetAttributeIndex(signed char value);
+};
+
 /**
  * @brief COSEM interface class 61: RegisterTable.
- * @note Composite attributes retain their decoded COSEM array/structure types.
- *       Instances own their values; callers synchronize concurrent access.
+ * @note Instances own their values. Callers synchronize concurrent access.
  */
 class CGXDLMSRegisterTable : public CGXDLMSObject
 {
@@ -47,9 +72,9 @@ class CGXDLMSRegisterTable : public CGXDLMSObject
     /** COSEM ARRAY value for TableCellValues. */
     std::vector<CGXDLMSVariant> m_TableCellValues;
     /** COSEM STRUCTURE value for TableCellDefinition. */
-    CGXDLMSVariant m_TableCellDefinition;
-    /** COSEM STRUCTURE value for ScalerUnit. */
-    CGXDLMSVariant m_ScalerUnit;
+    CGXDLMSRegisterTableDefinition m_TableCellDefinition;
+    signed char m_Scaler;
+    unsigned char m_Unit;
 
 protected:
     /** @brief Reads one captured cell; hosts can override this to add read callbacks.
@@ -84,15 +109,20 @@ public:
 
     /** @brief Returns TableCellDefinition (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetTableCellDefinition();
+    CGXDLMSRegisterTableDefinition& GetTableCellDefinition();
     /** @brief Updates TableCellDefinition.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetTableCellDefinition(const CGXDLMSVariant& value);
+    /** Copy the typed TableCellDefinition without constructing a protocol value. */
+    int SetTableCellDefinition(const CGXDLMSRegisterTableDefinition& value);
 
-    /** @brief Returns ScalerUnit (COSEM STRUCTURE).
-     * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetScalerUnit();
+    /** Scaling factor expressed as 10 raised to the COSEM exponent. */
+    double GetScaler();
+    void SetScaler(double value);
+    int GetUnit();
+    void SetUnit(unsigned char value);
+
     /** @brief Updates ScalerUnit.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */

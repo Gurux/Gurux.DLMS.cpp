@@ -231,3 +231,29 @@ unsigned int CGXDLMSValueEventArg::GetInvokeId()
 {
     return m_InvokeId;
 }
+
+int CGXDLMSValueEventArg::SetTypedValue(CGXDLMSSettings& settings,
+    DLMS_DATA_TYPE type, CGXDLMSVariant& value)
+{
+    if (type == DLMS_DATA_TYPE_ARRAY || type == DLMS_DATA_TYPE_STRUCTURE)
+    {
+        CGXByteBuffer data;
+        int ret = GXHelpers::SetData(&settings, data, type, value);
+        if (ret != 0)
+        {
+            return ret;
+        }
+        if (data.GetSize() > 65535)
+        {
+            return DLMS_ERROR_CODE_OUTOFMEMORY;
+        }
+        SetValue(data);
+        SetByteArray(true);
+    }
+    else
+    {
+        SetByteArray(false);
+        SetValue(value);
+    }
+    return 0;
+}

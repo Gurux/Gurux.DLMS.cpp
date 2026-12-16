@@ -43,6 +43,132 @@
 #include "../include/GXDLMSSha384.h"
 #include "../include/GXDLMSSecureClient.h"
 
+CGXDLMSTranslatorMessage::CGXDLMSTranslatorMessage(DLMS_INTERFACE_TYPE type) :
+    m_InterfaceType(type),
+    m_Command(DLMS_COMMAND_NONE),
+    m_SourceAddress(0),
+    m_TargetAddress(0),
+    m_MoreData(DLMS_DATA_REQUEST_TYPES_NONE),
+    m_Complete(false),
+    m_Error(0)
+{
+}
+
+const CGXByteBuffer& CGXDLMSTranslatorMessage::GetMessage() const
+{
+    return m_Message;
+}
+
+CGXByteBuffer& CGXDLMSTranslatorMessage::GetMessage()
+{
+    return m_Message;
+}
+
+void CGXDLMSTranslatorMessage::SetMessage(const CGXByteBuffer& value)
+{
+    m_Message = value;
+}
+
+const std::string& CGXDLMSTranslatorMessage::GetXml() const
+{
+    return m_Xml;
+}
+
+std::string& CGXDLMSTranslatorMessage::GetXml()
+{
+    return m_Xml;
+}
+
+void CGXDLMSTranslatorMessage::SetXml(const std::string& value)
+{
+    m_Xml = value;
+}
+
+DLMS_INTERFACE_TYPE CGXDLMSTranslatorMessage::GetInterfaceType() const
+{
+    return m_InterfaceType;
+}
+
+void CGXDLMSTranslatorMessage::SetInterfaceType(DLMS_INTERFACE_TYPE value)
+{
+    m_InterfaceType = value;
+}
+
+DLMS_COMMAND CGXDLMSTranslatorMessage::GetCommand() const
+{
+    return m_Command;
+}
+
+void CGXDLMSTranslatorMessage::SetCommand(DLMS_COMMAND value)
+{
+    m_Command = value;
+}
+
+unsigned long CGXDLMSTranslatorMessage::GetSourceAddress() const
+{
+    return m_SourceAddress;
+}
+
+void CGXDLMSTranslatorMessage::SetSourceAddress(unsigned long value)
+{
+    m_SourceAddress = value;
+}
+
+unsigned long CGXDLMSTranslatorMessage::GetTargetAddress() const
+{
+    return m_TargetAddress;
+}
+
+void CGXDLMSTranslatorMessage::SetTargetAddress(unsigned long value)
+{
+    m_TargetAddress = value;
+}
+
+DLMS_DATA_REQUEST_TYPES CGXDLMSTranslatorMessage::GetMoreData() const
+{
+    return m_MoreData;
+}
+
+void CGXDLMSTranslatorMessage::SetMoreData(DLMS_DATA_REQUEST_TYPES value)
+{
+    m_MoreData = value;
+}
+
+const CGXByteBuffer& CGXDLMSTranslatorMessage::GetSystemTitle() const
+{
+    return m_SystemTitle;
+}
+
+CGXByteBuffer& CGXDLMSTranslatorMessage::GetSystemTitle()
+{
+    return m_SystemTitle;
+}
+
+void CGXDLMSTranslatorMessage::SetSystemTitle(const CGXByteBuffer& value)
+{
+    m_SystemTitle = value;
+}
+
+bool CGXDLMSTranslatorMessage::GetComplete() const
+{
+    return m_Complete;
+}
+
+void CGXDLMSTranslatorMessage::SetComplete(bool value)
+{
+    m_Complete = value;
+}
+
+int CGXDLMSTranslatorMessage::GetError() const
+{
+    return m_Error;
+}
+
+void CGXDLMSTranslatorMessage::SetError(int value)
+{
+    m_Error = value;
+}
+
 namespace
 {
     /** @brief Bounded in-memory XML element used by the translator inverse. */
@@ -3040,46 +3166,50 @@ int CGXDLMSTranslator::MessageToXml(CGXDLMSTranslatorMessage& message)
 {
     bool pending = m_PduFrames.GetSize() != 0;
     DLMS_COMMAND pendingCommand = pending && m_CompletePdu ? (DLMS_COMMAND)m_PduFrames.GetData()[0] : DLMS_COMMAND_NONE;
-    message.Command = DLMS_COMMAND_NONE;
-    message.SourceAddress = message.TargetAddress = 0;
-    message.MoreData = DLMS_DATA_REQUEST_TYPES_NONE;
-    message.SystemTitle.Clear();
-    message.Complete = false;
+    message.SetCommand(DLMS_COMMAND_NONE);
+    message.SetSourceAddress(0);
+    message.SetTargetAddress(0);
+    message.SetMoreData(DLMS_DATA_REQUEST_TYPES_NONE);
+    message.GetSystemTitle().Clear();
+    message.SetComplete(false);
     CGXByteBuffer frame;
-    frame.Set(message.Message.GetData() + message.Message.GetPosition(), message.Message.Available());
+    frame.Set(message.GetMessage().GetData() + message.GetMessage().GetPosition(), message.GetMessage().Available());
     CGXByteBuffer pdu;
-    int ret = GetPdu(frame, message.InterfaceType, pdu);
+    int ret = GetPdu(frame, message.GetInterfaceType(), pdu);
     if (ret != 0)
     {
-        message.Error = ret;
+        message.SetError(ret);
         return ret;
     }
-    message.Complete = true;
-    message.MoreData = m_MultipleFrames ? DLMS_DATA_REQUEST_TYPES_FRAME : DLMS_DATA_REQUEST_TYPES_NONE;
-    if (message.InterfaceType != DLMS_INTERFACE_TYPE_PDU)
+    message.SetComplete(true);
+    message.SetMoreData(m_MultipleFrames ? DLMS_DATA_REQUEST_TYPES_FRAME : DLMS_DATA_REQUEST_TYPES_NONE);
+    if (message.GetInterfaceType() != DLMS_INTERFACE_TYPE_PDU)
     {
-        ret = GetAddressInfo(message.InterfaceType, message.Message, message.TargetAddress, message.SourceAddress);
-        if (ret != 0) { message.Error = ret; return ret; }
+        unsigned long target = 0, source = 0;
+        ret = GetAddressInfo(message.GetInterfaceType(), message.GetMessage(), target, source);
+        message.SetTargetAddress(target);
+        message.SetSourceAddress(source);
+        if (ret != 0) { message.SetError(ret); return ret; }
     }
     if (!m_MultipleFrames && pending)
     {
-        message.Command = m_CompletePdu ? pendingCommand : DLMS_COMMAND_NONE;
+        message.SetCommand(m_CompletePdu ? pendingCommand : DLMS_COMMAND_NONE);
     }
     else if (!m_MultipleFrames && pdu.GetSize() != 0)
     {
-        message.Command = (DLMS_COMMAND)pdu.GetData()[0];
+        message.SetCommand((DLMS_COMMAND)pdu.GetData()[0]);
         unsigned long offset = 0;
-        if (message.Command == DLMS_COMMAND_GENERAL_GLO_CIPHERING || message.Command == DLMS_COMMAND_GENERAL_DED_CIPHERING)
+        if (message.GetCommand() == DLMS_COMMAND_GENERAL_GLO_CIPHERING || message.GetCommand() == DLMS_COMMAND_GENERAL_DED_CIPHERING)
         {
             if (pdu.GetSize() >= 10 && pdu.GetData()[1] == 8) { offset = 2; }
         }
-        else if (message.Command == DLMS_COMMAND_GENERAL_CIPHERING || message.Command == DLMS_COMMAND_GENERAL_SIGNING)
+        else if (message.GetCommand() == DLMS_COMMAND_GENERAL_CIPHERING || message.GetCommand() == DLMS_COMMAND_GENERAL_SIGNING)
         {
             TranslatorGeneralPacket packet;
-            if (packet.Parse(pdu)) { message.SystemTitle.Set(packet.originator.GetData(), packet.originator.GetSize()); }
+            if (packet.Parse(pdu)) { message.GetSystemTitle().Set(packet.originator.GetData(), packet.originator.GetSize()); }
         }
-        if (offset != 0) { message.SystemTitle.Set(pdu.GetData() + offset, 8); }
-        if (message.Command == DLMS_COMMAND_AARQ || message.Command == DLMS_COMMAND_AARE)
+        if (offset != 0) { message.GetSystemTitle().Set(pdu.GetData() + offset, 8); }
+        if (message.GetCommand() == DLMS_COMMAND_AARQ || message.GetCommand() == DLMS_COMMAND_AARE)
         {
             // ACSE carries the originator title in the calling/responding AP-title.
             CGXByteBuffer association;
@@ -3092,7 +3222,7 @@ int CGXDLMSTranslator::MessageToXml(CGXDLMSTranslatorMessage& message)
                     unsigned char tag;
                     if (association.GetUInt8(&tag) != 0 || GXHelpers::GetObjectCount(association, length) != 0 || length > association.Available()) { break; }
                     unsigned long end = association.GetPosition() + length;
-                    if (tag == (message.Command == DLMS_COMMAND_AARQ ? 0xA6 : 0xA4))
+                    if (tag == (message.GetCommand() == DLMS_COMMAND_AARQ ? 0xA6 : 0xA4))
                     {
                         unsigned char inner;
                         unsigned long count;
@@ -3100,7 +3230,7 @@ int CGXDLMSTranslator::MessageToXml(CGXDLMSTranslatorMessage& message)
                             GXHelpers::GetObjectCount(association, count) == 0 && count == 8 &&
                             association.GetPosition() + count == end)
                         {
-                            message.SystemTitle.Set(association.GetData() + association.GetPosition(), count);
+                            message.GetSystemTitle().Set(association.GetData() + association.GetPosition(), count);
                         }
                         break;
                     }
@@ -3110,14 +3240,14 @@ int CGXDLMSTranslator::MessageToXml(CGXDLMSTranslatorMessage& message)
         }
     }
     else if (!m_MultipleFrames && pdu.GetSize() == 0 &&
-        (message.InterfaceType == DLMS_INTERFACE_TYPE_HDLC || message.InterfaceType == DLMS_INTERFACE_TYPE_HDLC_WITH_MODE_E))
+        (message.GetInterfaceType() == DLMS_INTERFACE_TYPE_HDLC || message.GetInterfaceType() == DLMS_INTERFACE_TYPE_HDLC_WITH_MODE_E))
     {
         unsigned long target, source;
         unsigned char control;
-        if (GetHdlcAddressInfo(message.Message, target, source, control) == 0) { message.Command = (DLMS_COMMAND)control; }
+        if (GetHdlcAddressInfo(message.GetMessage(), target, source, control) == 0) { message.SetCommand((DLMS_COMMAND)control); }
     }
-    message.Error = MessageToXml(message.Message, message.InterfaceType, message.Xml);
-    return message.Error;
+    message.SetError(MessageToXml(message.GetMessage(), message.GetInterfaceType(), message.GetXml()));
+    return message.GetError();
 }
 
 int CGXDLMSTranslator::GetHdlcAddressInfo(CGXByteBuffer& value, unsigned long& target, unsigned long& source, unsigned char& frame)
@@ -3219,40 +3349,40 @@ int CGXDLMSTranslator::FindNextFrame(CGXByteBuffer& data, CGXByteBuffer& pdu)
 int CGXDLMSTranslator::FindNextFrame(CGXDLMSTranslatorMessage& message, CGXByteBuffer& pdu,
     unsigned long clientAddress, unsigned long serverAddress)
 {
-    while (message.Message.Available() != 0)
+    while (message.GetMessage().Available() != 0)
     {
-        unsigned long start = message.Message.GetPosition();
+        unsigned long start = message.GetMessage().GetPosition();
         CGXByteBuffer candidate;
-        int ret = GetPdu(message.Message, message.InterfaceType, candidate);
-        message.Message.SetPosition(start);
+        int ret = GetPdu(message.GetMessage(), message.GetInterfaceType(), candidate);
+        message.GetMessage().SetPosition(start);
         if (ret == 0)
         {
             unsigned long target = 0, source = 0;
-            ret = GetAddressInfo(message.InterfaceType, message.Message, target, source);
+            ret = GetAddressInfo(message.GetInterfaceType(), message.GetMessage(), target, source);
             if (ret == 0 && (clientAddress == 0 || clientAddress == source || clientAddress == target) &&
                 (serverAddress == 0 || serverAddress == source || serverAddress == target))
             {
-                message.SourceAddress = source;
-                message.TargetAddress = target;
-                message.Command = candidate.GetSize() == 0 ? DLMS_COMMAND_NONE : (DLMS_COMMAND)candidate.GetData()[0];
-                message.MoreData = m_MultipleFrames ? DLMS_DATA_REQUEST_TYPES_FRAME : DLMS_DATA_REQUEST_TYPES_NONE;
-                message.Complete = true;
-                message.Error = 0;
+                message.SetSourceAddress(source);
+                message.SetTargetAddress(target);
+                message.SetCommand(candidate.GetSize() == 0 ? DLMS_COMMAND_NONE : (DLMS_COMMAND)candidate.GetData()[0]);
+                message.SetMoreData(m_MultipleFrames ? DLMS_DATA_REQUEST_TYPES_FRAME : DLMS_DATA_REQUEST_TYPES_NONE);
+                message.SetComplete(true);
+                message.SetError(0);
                 pdu.Clear();
                 return pdu.Set(candidate.GetData(), candidate.GetSize());
             }
         }
         if (ret == DLMS_ERROR_CODE_FALSE)
         {
-            message.Complete = false;
-            message.Error = ret;
+            message.SetComplete(false);
+            message.SetError(ret);
             return ret;
         }
-        message.Message.SetPosition(start + 1);
+        message.GetMessage().SetPosition(start + 1);
     }
-    message.Complete = false;
-    message.Error = DLMS_ERROR_CODE_FALSE;
-    return message.Error;
+    message.SetComplete(false);
+    message.SetError(DLMS_ERROR_CODE_FALSE);
+    return message.GetError();
 }
 
 DLMS_TRANSLATOR_OUTPUT_TYPE CGXDLMSTranslator::GetOutputType()

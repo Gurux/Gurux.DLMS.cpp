@@ -26,7 +26,8 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSSensorManager.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include <cmath>
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_SENSOR_MANAGER
@@ -52,8 +53,8 @@ CGXDLMSSensorManager::CGXDLMSSensorManager(std::string ln, unsigned short sn) :
 
 void CGXDLMSSensorManager::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
+    m_Scaler = 0;
+    m_Unit = 0;
     m_Version = 0;
     m_SerialNumber.Clear();
     m_MetrologicalIdentification.Clear();
@@ -61,27 +62,12 @@ void CGXDLMSSensorManager::Initialize()
     m_AdjustmentMethod.Clear();
     m_SealingMethod = (DLMS_SENSOR_SEALING_METHOD)0;
     m_RawValue.Clear();
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("02020F001600", value);
-    if (ret == 0)
-    {
-        m_ScalerUnit = value;
-    }
     m_Status.Clear();
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("1907D00101FF00000000000000", value);
-    if (ret == 0)
-    {
-        m_CaptureTime = value;
-    }
+    m_CaptureTime = CGXDateTime(2000, 1, 1, 0, 0, 0, 0, 0);
+    m_CaptureTime.SetSkip(DATETIME_SKIPS_DAYOFWEEK);
     m_RawValueThresholds.clear();
     m_RawValueActions.clear();
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("020312000009060000000000000F00", value);
-    if (ret == 0)
-    {
-        m_ProcessedValue = value;
-    }
+    m_ProcessedValue.SetLogicalName("0.0.0.0.0.0");
     m_ProcessedValueThresholds.clear();
     m_ProcessedValueActions.clear();
 }
@@ -165,18 +151,35 @@ int CGXDLMSSensorManager::SetRawValue(const CGXDLMSVariant& value)
     return 0;
 }
 
-CGXDLMSVariant& CGXDLMSSensorManager::GetScalerUnit()
+double CGXDLMSSensorManager::GetScaler()
 {
-    return m_ScalerUnit;
+    return std::pow(10.0, m_Scaler);
+}
+
+void CGXDLMSSensorManager::SetScaler(double value)
+{
+    m_Scaler = (signed char)std::log10(value);
+}
+
+int CGXDLMSSensorManager::GetUnit()
+{
+    return m_Unit;
+}
+
+void CGXDLMSSensorManager::SetUnit(unsigned char value)
+{
+    m_Unit = value;
 }
 
 int CGXDLMSSensorManager::SetScalerUnit(const CGXDLMSVariant& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_ScalerUnit, normalized);
+    static const DLMS_DATA_TYPE types[] = { DLMS_DATA_TYPE_INT8, DLMS_DATA_TYPE_ENUM };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, 2, fields);
     if (ret == 0)
     {
-        m_ScalerUnit = normalized;
+        m_Scaler = fields[0].cVal;
+        m_Unit = fields[1].bVal;
     }
     return ret;
 }
@@ -192,14 +195,24 @@ int CGXDLMSSensorManager::SetStatus(const CGXDLMSVariant& value)
     return 0;
 }
 
-CGXDLMSVariant& CGXDLMSSensorManager::GetCaptureTime()
+CGXDateTime& CGXDLMSSensorManager::GetCaptureTime()
 {
     return m_CaptureTime;
 }
 
-int CGXDLMSSensorManager::SetCaptureTime(const CGXDLMSVariant& value)
+int CGXDLMSSensorManager::SetCaptureTime(const CGXDateTime& value)
 {
     m_CaptureTime = value;
+    return 0;
+}
+
+int CGXDLMSSensorManager::SetCaptureTime(const CGXDLMSVariant& value)
+{
+    if (value.vt != DLMS_DATA_TYPE_DATETIME)
+    {
+        return DLMS_ERROR_CODE_UNMATCH_TYPE;
+    }
+    m_CaptureTime = value.dateTime;
     return 0;
 }
 
@@ -225,20 +238,34 @@ int CGXDLMSSensorManager::SetRawValueActions(const std::vector<CGXDLMSVariant>& 
     return 0;
 }
 
-CGXDLMSVariant& CGXDLMSSensorManager::GetProcessedValue()
+CGXDLMSMonitoredValue& CGXDLMSSensorManager::GetProcessedValue()
 {
     return m_ProcessedValue;
 }
 
+int CGXDLMSSensorManager::SetProcessedValue(const CGXDLMSMonitoredValue& value)
+{
+    m_ProcessedValue = value;
+    return 0;
+}
+
 int CGXDLMSSensorManager::SetProcessedValue(const CGXDLMSVariant& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_ProcessedValue, normalized);
-    if (ret == 0)
+    static const DLMS_DATA_TYPE types[] = {
+        DLMS_DATA_TYPE_UINT16, DLMS_DATA_TYPE_OCTET_STRING, DLMS_DATA_TYPE_INT8
+    };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, 3, fields);
+    if (ret != 0 || fields[1].GetSize() != 6)
     {
-        m_ProcessedValue = normalized;
+        return DLMS_ERROR_CODE_UNMATCH_TYPE;
     }
-    return ret;
+    std::string ln;
+    GXHelpers::GetLogicalName(fields[1].byteArr, ln);
+    m_ProcessedValue.SetObjectType((DLMS_OBJECT_TYPE)fields[0].uiVal);
+    m_ProcessedValue.SetLogicalName(ln);
+    m_ProcessedValue.SetAttributeIndex(fields[2].cVal);
+    return 0;
 }
 
 std::vector<CGXDLMSVariant>& CGXDLMSSensorManager::GetProcessedValueThresholds()
@@ -266,7 +293,7 @@ int CGXDLMSSensorManager::SetProcessedValueActions(const std::vector<CGXDLMSVari
 int CGXDLMSSensorManager::Reset(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant parameters((char)0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 1, parameters, reply);
+    return MethodRequest(client, 1, parameters, reply);
 }
 
 int CGXDLMSSensorManager::GetAttributeCount()
@@ -386,7 +413,11 @@ int CGXDLMSSensorManager::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
         value = m_RawValue;
         break;
     case 8:
-        value = m_ScalerUnit;
+        value.vt = DLMS_DATA_TYPE_STRUCTURE;
+        value.Arr.resize(2);
+        value.Arr[0] = (char)m_Scaler;
+        value.Arr[1].vt = DLMS_DATA_TYPE_ENUM;
+        value.Arr[1].bVal = m_Unit;
         break;
     case 9:
         value = m_Status;
@@ -403,7 +434,11 @@ int CGXDLMSSensorManager::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
         value.Arr = m_RawValueActions;
         break;
     case 13:
-        value = m_ProcessedValue;
+        value.vt = DLMS_DATA_TYPE_STRUCTURE;
+        value.Arr.resize(3);
+        value.Arr[0] = (unsigned short)m_ProcessedValue.GetObjectType();
+        ret = GXHelpers::SetLogicalName(m_ProcessedValue.GetLogicalName().c_str(), value.Arr[1]);
+        value.Arr[2] = (char)m_ProcessedValue.GetAttributeIndex();
         break;
     case 14:
         value.vt = DLMS_DATA_TYPE_ARRAY;
@@ -418,7 +453,7 @@ int CGXDLMSSensorManager::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSSensorManager::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -445,7 +480,7 @@ int CGXDLMSSensorManager::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEv
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -483,18 +518,12 @@ int CGXDLMSSensorManager::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEv
         m_RawValue = value;
         break;
     case 8:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_ScalerUnit, value)) != 0)
-        {
-            return ret;
-        }
-        m_ScalerUnit = value;
-        break;
+        return SetScalerUnit(value);
     case 9:
         m_Status = value;
         break;
     case 10:
-        m_CaptureTime = value;
-        break;
+        return SetCaptureTime(value);
     case 11:
         m_RawValueThresholds = value.Arr;
         break;
@@ -502,12 +531,7 @@ int CGXDLMSSensorManager::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEv
         m_RawValueActions = value.Arr;
         break;
     case 13:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_ProcessedValue, value)) != 0)
-        {
-            return ret;
-        }
-        m_ProcessedValue = value;
-        break;
+        return SetProcessedValue(value);
     case 14:
         m_ProcessedValueThresholds = value.Arr;
         break;
@@ -528,7 +552,7 @@ void CGXDLMSSensorManager::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

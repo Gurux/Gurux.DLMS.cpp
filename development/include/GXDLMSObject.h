@@ -45,6 +45,8 @@
 #include "GXHelpers.h"
 #include "GXDateTime.h"
 
+class CGXDLMSCaptureTime;
+class CGXDLMSClient;
 class CGXDLMSObjectCollection;
 
 class CGXDLMSObject : public IGXDLMSBase
@@ -76,7 +78,30 @@ protected:
     static int GetLogicalName(CGXDLMSObject * target, CGXDLMSVariant& value);
     static int SetLogicalName(CGXDLMSObject * target, CGXDLMSVariant& value);
     static int SetLogicalName(CGXDLMSObject* target, std::string& value);
+
+    /** Convert a scalar after checking its range, or verify a container type. */
+    static int Normalize(const CGXDLMSVariant& input, DLMS_DATA_TYPE type, CGXDLMSVariant& value);
+
+    /** Validate all fields before replacing the output. NONE accepts any type. */
+    static int GetFields(const CGXDLMSVariant& input, const DLMS_DATA_TYPE* types,
+        size_t count, std::vector<CGXDLMSVariant>& fields);
+
+    /** Check every row against the same field types, leaving output intact on error. */
+    static int GetRows(const CGXDLMSVariant& input, const DLMS_DATA_TYPE* types,
+        size_t count, std::vector<CGXDLMSVariant>& rows);
+
+    static int AssignCaptureTime(CGXDLMSCaptureTime& target, const CGXDLMSVariant& value);
+
+    /** Return true for a zero integer accepted by a reset method. */
+    static bool IsResetParameter(const CGXDLMSVariant& value);
+
+    /** Build the frames for a method of this object without sending them. */
+    int MethodRequest(CGXDLMSClient* client, int index, CGXDLMSVariant& parameters,
+        std::vector<CGXByteBuffer>& reply);
 public:
+    /** Read a decoded snapshot, including attributes returned as A-XDR bytes. */
+    static int ReadAttribute(CGXDLMSSettings& settings, CGXDLMSObject* target,
+        int index, CGXDLMSVariant& value);
 
     static bool IsLogicalNameEmpty(unsigned char* pLN)
     {

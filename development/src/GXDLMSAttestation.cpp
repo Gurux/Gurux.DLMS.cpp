@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSAttestation.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_ATTESTATION
@@ -105,7 +105,7 @@ int CGXDLMSAttestation::GenerateAttestationToken(CGXDLMSClient* client, CGXByteB
 {
     CGXDLMSVariant argument0(data);
     CGXDLMSVariant parameters(argument0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 1, parameters, reply);
+    return MethodRequest(client, 1, parameters, reply);
 }
 
 int CGXDLMSAttestation::GetAttributeCount()
@@ -186,7 +186,7 @@ int CGXDLMSAttestation::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSAttestation::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -202,7 +202,7 @@ int CGXDLMSAttestation::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEven
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -240,7 +240,7 @@ void CGXDLMSAttestation::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

@@ -34,16 +34,36 @@
 
 #ifndef DLMS_IGNORE_IEC_62055_41_ATTRIBUTES
 
+class CGXDLMSMeterPrimaryAccountNumber
+{
+    unsigned int m_IssuerId;
+    GXUInt64 m_DecoderReferenceNumber;
+    unsigned char m_PanCheckDigit;
+
+public:
+    CGXDLMSMeterPrimaryAccountNumber();
+
+    unsigned int GetIssuerId() const;
+    void SetIssuerId(unsigned int value);
+
+    GXUInt64 GetDecoderReferenceNumber() const;
+    void SetDecoderReferenceNumber(GXUInt64 value);
+
+    unsigned char GetPanCheckDigit() const;
+    void SetPanCheckDigit(unsigned char value);
+};
+
 /**
  * @brief COSEM interface class 116: IEC6205541Attributes.
- * @note Composite attributes retain their decoded COSEM array/structure types.
- *       Instances own their values; callers synchronize concurrent access.
+ * @note Instances own their values. Callers synchronize concurrent access.
  */
 class CGXDLMSIEC6205541Attributes : public CGXDLMSObject
 {
+    static int Assign(CGXDLMSMeterPrimaryAccountNumber& data, const CGXDLMSVariant& value);
+
     void Initialize();
     /** COSEM STRUCTURE value for MeterPan. */
-    CGXDLMSVariant m_MeterPan;
+    CGXDLMSMeterPrimaryAccountNumber m_MeterPan;
     /** COSEM STRING value for Commodity. */
     std::string m_Commodity;
     /** COSEM ARRAY value for TokenCarrierTypes. */
@@ -75,11 +95,13 @@ public:
 
     /** @brief Returns MeterPan (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetMeterPan();
+    CGXDLMSMeterPrimaryAccountNumber& GetMeterPan();
     /** @brief Updates MeterPan.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetMeterPan(const CGXDLMSVariant& value);
+    /** Copy the typed MeterPan without constructing a protocol value. */
+    int SetMeterPan(const CGXDLMSMeterPrimaryAccountNumber& value);
 
     /** @brief Returns Commodity (COSEM STRING).
      * @return Object-owned value; the reference expires with this instance. */

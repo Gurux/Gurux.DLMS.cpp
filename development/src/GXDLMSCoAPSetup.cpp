@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSCoAPSetup.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_COAP_SETUP
@@ -52,19 +52,7 @@ CGXDLMSCoAPSetup::CGXDLMSCoAPSetup(std::string ln, unsigned short sn) :
 
 void CGXDLMSCoAPSetup::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
     m_Version = 0;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("0900", value);
-    if (ret == 0)
-    {
-        m_UdpReference.clear();
-        if (value.GetSize() == 6)
-        {
-            GXHelpers::GetLogicalName(value.byteArr, m_UdpReference);
-        }
-    }
     m_AckTimeout = (unsigned short)0;
     m_AckRandomFactor = (unsigned short)0;
     m_MaxRetransmit = (unsigned short)0;
@@ -72,16 +60,6 @@ void CGXDLMSCoAPSetup::Initialize()
     m_DelayAckTimeout = (unsigned short)0;
     m_ExponentialBackOff = (unsigned short)0;
     m_ProbingRate = (unsigned short)0;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("00", value);
-    if (ret == 0)
-    {
-        m_CoAPUriPath.clear();
-        if (value.GetSize() != 0)
-        {
-            m_CoAPUriPath.assign((const char*)value.byteArr, value.GetSize());
-        }
-    }
     m_TransportMode = (DLMS_TRANSPORT_MODE)0;
     m_WrapperVersion.Clear();
     m_TokenLength = (unsigned char)0;
@@ -377,7 +355,7 @@ int CGXDLMSCoAPSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& 
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSCoAPSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -391,7 +369,7 @@ int CGXDLMSCoAPSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventA
             return ret;
         }
         CGXDLMSVariant value;
-        ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), configured, value);
+        ret = Normalize(e.GetValue(), configured, value);
         if (ret == 0)
         {
             m_WrapperVersion = value;
@@ -409,7 +387,7 @@ int CGXDLMSCoAPSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventA
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -489,7 +467,7 @@ void CGXDLMSCoAPSetup::GetValues(std::vector<std::string>& values)
             continue;
         }
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

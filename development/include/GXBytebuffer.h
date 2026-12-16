@@ -68,7 +68,7 @@ public:
     unsigned long Available();
 
     //Returns buffer size.
-    unsigned long GetSize();
+    unsigned long GetSize() const;
 
     //Set buffer size.
     void SetSize(unsigned long value);

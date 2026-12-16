@@ -36,13 +36,29 @@ class CGXDLMSClient;
 
 #ifndef DLMS_IGNORE_MEASUREMENT_DATA_MONITORING
 
+class CGXDLMSMeasurementTriggerSource
+{
+    unsigned char m_Origin;
+    unsigned short m_Cause;
+
+public:
+    CGXDLMSMeasurementTriggerSource();
+
+    unsigned char GetOrigin() const;
+    void SetOrigin(unsigned char value);
+
+    unsigned short GetCause() const;
+    void SetCause(unsigned short value);
+};
+
 /**
  * @brief COSEM interface class 66: MeasurementDataMonitoring.
- * @note Composite attributes retain their decoded COSEM array/structure types.
- *       Instances own their values; callers synchronize concurrent access.
+ * @note Instances own their values. Callers synchronize concurrent access.
  */
 class CGXDLMSMeasurementDataMonitoring : public CGXDLMSObject
 {
+    static int Assign(CGXDLMSMeasurementTriggerSource& data, const CGXDLMSVariant& value);
+
     void Initialize();
     /** COSEM dynamic value for WaveformData. */
     CGXDLMSVariant m_WaveformData;
@@ -51,7 +67,7 @@ class CGXDLMSMeasurementDataMonitoring : public CGXDLMSObject
     /** COSEM UINT64 value for TriggerTime. */
     uint64_t m_TriggerTime;
     /** COSEM STRUCTURE value for TriggerSource. */
-    CGXDLMSVariant m_TriggerSource;
+    CGXDLMSMeasurementTriggerSource m_TriggerSource;
     /** COSEM ENUM value for Status. */
     unsigned char m_Status;
     /** COSEM UINT32 value for SamplingRate. */
@@ -60,8 +76,8 @@ class CGXDLMSMeasurementDataMonitoring : public CGXDLMSObject
     uint32_t m_NumberOfSamplesBeforeTrigger;
     /** COSEM UINT32 value for NumberOfSamplesAfterTrigger. */
     uint32_t m_NumberOfSamplesAfterTrigger;
-    /** COSEM STRUCTURE value for ScalerUnit. */
-    CGXDLMSVariant m_ScalerUnit;
+    signed char m_Scaler;
+    unsigned char m_Unit;
 
 protected:
     /** @brief Resets an attached sampler. The default has no sampler. */
@@ -101,11 +117,13 @@ public:
 
     /** @brief Returns TriggerSource (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetTriggerSource();
+    CGXDLMSMeasurementTriggerSource& GetTriggerSource();
     /** @brief Updates TriggerSource.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetTriggerSource(const CGXDLMSVariant& value);
+    /** Copy the typed TriggerSource without constructing a protocol value. */
+    int SetTriggerSource(const CGXDLMSMeasurementTriggerSource& value);
 
     /** @brief Returns Status (COSEM ENUM).
      * @return Current protocol value. */
@@ -139,9 +157,12 @@ public:
      * @note The argument uses the protocol representation and units. */
     void SetNumberOfSamplesAfterTrigger(uint32_t value);
 
-    /** @brief Returns ScalerUnit (COSEM STRUCTURE).
-     * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetScalerUnit();
+    /** Scaling factor expressed as 10 raised to the COSEM exponent. */
+    double GetScaler();
+    void SetScaler(double value);
+    int GetUnit();
+    void SetUnit(unsigned char value);
+
     /** @brief Updates ScalerUnit.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */

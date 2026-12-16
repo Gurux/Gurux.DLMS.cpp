@@ -569,6 +569,8 @@ static bool RequestCertificates(const std::string& input, std::string& body)
     curl_easy_cleanup(curl);
     return ok;
 #else
+    (void)input;
+    (void)body;
     return false;
 #endif
 }

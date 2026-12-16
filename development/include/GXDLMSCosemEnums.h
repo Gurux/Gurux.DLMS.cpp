@@ -30,6 +30,35 @@
 
 #include "enums.h"
 
+/** Recurring holiday masks for the Italian tariff plan (UNI/TS 11291-11-2:2017, Table I.4). */
+typedef enum
+{
+    /** No holidays enabled. */
+    DLMS_WEEKLY_ACTIVATION_NONE = 0,
+    /** January 1. */
+    DLMS_WEEKLY_ACTIVATION_JANUARY_1 = 1 << 0,
+    /** January 6. */
+    DLMS_WEEKLY_ACTIVATION_JANUARY_6 = 1 << 1,
+    /** Easter Monday. */
+    DLMS_WEEKLY_ACTIVATION_EASTER_MONDAY = 1 << 2,
+    /** April 25. */
+    DLMS_WEEKLY_ACTIVATION_APRIL_25 = 1 << 3,
+    /** May 1. */
+    DLMS_WEEKLY_ACTIVATION_MAY_1 = 1 << 4,
+    /** June 2. */
+    DLMS_WEEKLY_ACTIVATION_JUNE_2 = 1 << 5,
+    /** August 15. */
+    DLMS_WEEKLY_ACTIVATION_AUGUST_15 = 1 << 6,
+    /** November 1. */
+    DLMS_WEEKLY_ACTIVATION_NOVEMBER_1 = 1 << 7,
+    /** December 8. */
+    DLMS_WEEKLY_ACTIVATION_DECEMBER_8 = 1 << 8,
+    /** December 25. */
+    DLMS_WEEKLY_ACTIVATION_DECEMBER_25 = 1 << 9,
+    /** December 26. */
+    DLMS_WEEKLY_ACTIVATION_DECEMBER_26 = 1 << 10
+} DLMS_WEEKLY_ACTIVATION;
+
 /** @brief Protocol values for TransportMode. */
 typedef enum
 {

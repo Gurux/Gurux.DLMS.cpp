@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSIec61334432LlcSetup.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_IEC_61334_4_32_LLC_SETUP
@@ -158,10 +158,10 @@ int CGXDLMSIec61334432LlcSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValue
         break;
     }
     if (ret != 0)
-{
-    return ret;
-}
-return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    {
+        return ret;
+    }
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSIec61334432LlcSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -177,7 +177,7 @@ int CGXDLMSIec61334432LlcSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSV
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -204,7 +204,7 @@ void CGXDLMSIec61334432LlcSetup::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

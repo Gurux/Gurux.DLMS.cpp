@@ -30,6 +30,7 @@
 
 #include "GXIgnore.h"
 #include "GXDLMSObject.h"
+#include "GXBitString.h"
 #include "GXDLMSCosemEnums.h"
 
 class CGXDLMSClient;
@@ -38,8 +39,7 @@ class CGXDLMSClient;
 
 /**
  * @brief COSEM interface class 91: G3PlcMacSetup.
- * @note Composite attributes retain their decoded COSEM array/structure types.
- *       Instances own their values; callers synchronize concurrent access.
+ * @note Instances own their values. Callers synchronize concurrent access.
  */
 class CGXDLMSG3PlcMacSetup : public CGXDLMSObject
 {
@@ -55,7 +55,7 @@ class CGXDLMSG3PlcMacSetup : public CGXDLMSObject
     /** COSEM UINT32 value for FrameCounter. */
     uint32_t m_FrameCounter;
     /** COSEM BIT_STRING value for ToneMask. */
-    std::string m_ToneMask;
+    CGXBitString m_ToneMask;
     /** COSEM UINT8 value for TmrTtl. */
     unsigned char m_TmrTtl;
     /** COSEM UINT8 value for MaxFrameRetries. */
@@ -145,7 +145,7 @@ public:
 
     /** @brief Returns ToneMask (COSEM BIT_STRING).
      * @return Object-owned value; the reference expires with this instance. */
-    std::string& GetToneMask();
+    const std::string& GetToneMask() const;
     /** @brief Updates ToneMask.
      * @param value BIT_STRING protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */

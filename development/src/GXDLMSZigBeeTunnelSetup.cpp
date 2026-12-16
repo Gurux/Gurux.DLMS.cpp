@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSZigBeeTunnelSetup.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_ZIG_BEE_TUNNEL_SETUP
@@ -52,22 +52,10 @@ CGXDLMSZigBeeTunnelSetup::CGXDLMSZigBeeTunnelSetup(std::string ln, unsigned shor
 
 void CGXDLMSZigBeeTunnelSetup::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
     m_Version = 0;
     m_MaximumIncomingTransferSize = (unsigned short)1500;
     m_MaximumOutgoingTransferSize = (unsigned short)1500;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("0906000000000000", value);
-    if (ret == 0)
-    {
-        m_ProtocolAddress.Clear();
-        ret = m_ProtocolAddress.Set(value.byteArr, value.GetSize());
-        if (ret != 0)
-        {
-            return;
-        }
-    }
+    m_ProtocolAddress.Zero(0, 6);
     m_CloseTunnelTimeout = (unsigned short)65535;
 }
 
@@ -200,7 +188,7 @@ int CGXDLMSZigBeeTunnelSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEv
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSZigBeeTunnelSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -216,7 +204,7 @@ int CGXDLMSZigBeeTunnelSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSVal
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -253,7 +241,7 @@ void CGXDLMSZigBeeTunnelSetup::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

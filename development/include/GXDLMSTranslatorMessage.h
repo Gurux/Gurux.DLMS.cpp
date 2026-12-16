@@ -37,37 +37,67 @@
  * @note No I/O is performed. Instances are independent; serialize access to an
  * instance and its translator when accumulating fragmented messages.
  */
-struct CGXDLMSTranslatorMessage
+class CGXDLMSTranslatorMessage
 {
-    /** @brief Owned receive bytes; position identifies the next message to translate. */
-    CGXByteBuffer Message;
-    /** @brief XML produced by the most recent successful translation. */
-    std::string Xml;
-    /** @brief Explicit transport framing; required for SMS or raw PDUs. */
-    DLMS_INTERFACE_TYPE InterfaceType;
-    /** @brief Decoded application command, or HDLC control command when no PDU exists. */
-    DLMS_COMMAND Command;
-    /** @brief Wire source address, or zero when absent in the transport. */
-    unsigned long SourceAddress;
-    /** @brief Wire destination address, or zero when absent in the transport. */
-    unsigned long TargetAddress;
-    /** @brief FRAME when additional transport fragments are required. */
-    DLMS_DATA_REQUEST_TYPES MoreData;
-    /** @brief Sender system title extracted from a general protected envelope. */
-    CGXByteBuffer SystemTitle;
-    /** @brief True after a complete transport message was decoded. */
-    bool Complete;
-    /** @brief Last DLMS decoder error; zero means success. */
-    int Error;
+    CGXByteBuffer m_Message;
+    std::string m_Xml;
+    DLMS_INTERFACE_TYPE m_InterfaceType;
+    DLMS_COMMAND m_Command;
+    unsigned long m_SourceAddress;
+    unsigned long m_TargetAddress;
+    DLMS_DATA_REQUEST_TYPES m_MoreData;
+    CGXByteBuffer m_SystemTitle;
+    bool m_Complete;
+    int m_Error;
 
+public:
     /** @brief Initialize an empty message with explicit framing.
      * @param type Receive transport, defaulting to HDLC.
      */
-    explicit CGXDLMSTranslatorMessage(DLMS_INTERFACE_TYPE type = DLMS_INTERFACE_TYPE_HDLC) :
-        InterfaceType(type), Command(DLMS_COMMAND_NONE), SourceAddress(0), TargetAddress(0),
-        MoreData(DLMS_DATA_REQUEST_TYPES_NONE), Complete(false), Error(0)
-    {
-    }
+    explicit CGXDLMSTranslatorMessage(DLMS_INTERFACE_TYPE type = DLMS_INTERFACE_TYPE_HDLC);
+
+    /** @brief Owned receive bytes; position identifies the next message to translate. */
+    const CGXByteBuffer& GetMessage() const;
+    CGXByteBuffer& GetMessage();
+    void SetMessage(const CGXByteBuffer& value);
+
+    /** @brief XML produced by the most recent successful translation. */
+    const std::string& GetXml() const;
+    std::string& GetXml();
+    void SetXml(const std::string& value);
+
+    /** @brief Explicit transport framing; required for SMS or raw PDUs. */
+    DLMS_INTERFACE_TYPE GetInterfaceType() const;
+    void SetInterfaceType(DLMS_INTERFACE_TYPE value);
+
+    /** @brief Decoded application command, or HDLC control command when no PDU exists. */
+    DLMS_COMMAND GetCommand() const;
+    void SetCommand(DLMS_COMMAND value);
+
+    /** @brief Wire source address, or zero when absent in the transport. */
+    unsigned long GetSourceAddress() const;
+    void SetSourceAddress(unsigned long value);
+
+    /** @brief Wire destination address, or zero when absent in the transport. */
+    unsigned long GetTargetAddress() const;
+    void SetTargetAddress(unsigned long value);
+
+    /** @brief FRAME when additional transport fragments are required. */
+    DLMS_DATA_REQUEST_TYPES GetMoreData() const;
+    void SetMoreData(DLMS_DATA_REQUEST_TYPES value);
+
+    /** @brief Sender system title extracted from a general protected envelope. */
+    const CGXByteBuffer& GetSystemTitle() const;
+    CGXByteBuffer& GetSystemTitle();
+    void SetSystemTitle(const CGXByteBuffer& value);
+
+    /** @brief True after a complete transport message was decoded. */
+    bool GetComplete() const;
+    void SetComplete(bool value);
+
+    /** @brief Last DLMS decoder error; zero means success. */
+    int GetError() const;
+    void SetError(int value);
 };
 #endif
 #endif

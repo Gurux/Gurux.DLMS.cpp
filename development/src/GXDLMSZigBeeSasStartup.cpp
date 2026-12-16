@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSZigBeeSasStartup.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_ZIG_BEE_SAS_STARTUP
@@ -52,59 +52,17 @@ CGXDLMSZigBeeSasStartup::CGXDLMSZigBeeSasStartup(std::string ln, unsigned short 
 
 void CGXDLMSZigBeeSasStartup::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
     m_Version = 0;
     m_ShortAddress = (unsigned short)65535;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("09080000000000000000", value);
-    if (ret == 0)
-    {
-        m_ExtendedPanId.Clear();
-        ret = m_ExtendedPanId.Set(value.byteArr, value.GetSize());
-        if (ret != 0)
-        {
-            return;
-        }
-    }
+    m_ExtendedPanId.Zero(0, 8);
     m_PanId = (unsigned short)65535;
     m_ChannelMask = (uint32_t)0;
     m_ProtocolVersion = (unsigned char)2;
     m_StackProfile = (unsigned char)2;
     m_StartUpControl = (unsigned char)2;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("09080000000000000000", value);
-    if (ret == 0)
-    {
-        m_TrustCenterAddress.Clear();
-        ret = m_TrustCenterAddress.Set(value.byteArr, value.GetSize());
-        if (ret != 0)
-        {
-            return;
-        }
-    }
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("091000000000000000000000000000000000", value);
-    if (ret == 0)
-    {
-        m_LinkKey.Clear();
-        ret = m_LinkKey.Set(value.byteArr, value.GetSize());
-        if (ret != 0)
-        {
-            return;
-        }
-    }
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("091000000000000000000000000000000000", value);
-    if (ret == 0)
-    {
-        m_NetworkKey.Clear();
-        ret = m_NetworkKey.Set(value.byteArr, value.GetSize());
-        if (ret != 0)
-        {
-            return;
-        }
-    }
+    m_TrustCenterAddress.Zero(0, 8);
+    m_LinkKey.Zero(0, 16);
+    m_NetworkKey.Zero(0, 16);
     m_UseInsecureJoin = (bool)0;
 }
 
@@ -368,7 +326,7 @@ int CGXDLMSZigBeeSasStartup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEve
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSZigBeeSasStartup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -384,7 +342,7 @@ int CGXDLMSZigBeeSasStartup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValu
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -454,7 +412,7 @@ void CGXDLMSZigBeeSasStartup::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

@@ -45,7 +45,7 @@ CGXBitString::CGXBitString(std::string value)
     m_Value = value;
 }
 
-std::string& CGXBitString::ToString()
+const std::string& CGXBitString::ToString() const
 {
     return m_Value;
 }

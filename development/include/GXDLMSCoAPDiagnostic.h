@@ -30,28 +30,137 @@
 
 #include "GXIgnore.h"
 #include "GXDLMSObject.h"
+#include "GXDLMSCaptureTime.h"
 #include "GXDLMSCosemEnums.h"
 
 class CGXDLMSClient;
 
 #ifndef DLMS_IGNORE_COAP_DIAGNOSTIC
 
+class CGXCoapMessagesCounter
+{
+    unsigned int m_Tx;
+    unsigned int m_Rx;
+    unsigned int m_TxResend;
+    unsigned int m_TxReset;
+    unsigned int m_RxReset;
+    unsigned int m_TxAck;
+    unsigned int m_RxAck;
+    unsigned int m_RxDrop;
+    unsigned int m_TxNonPiggybacked;
+    unsigned int m_MaxRtxExceeded;
+
+public:
+    CGXCoapMessagesCounter();
+
+    unsigned int GetTx() const;
+    void SetTx(unsigned int value);
+
+    unsigned int GetRx() const;
+    void SetRx(unsigned int value);
+
+    unsigned int GetTxResend() const;
+    void SetTxResend(unsigned int value);
+
+    unsigned int GetTxReset() const;
+    void SetTxReset(unsigned int value);
+
+    unsigned int GetRxReset() const;
+    void SetRxReset(unsigned int value);
+
+    unsigned int GetTxAck() const;
+    void SetTxAck(unsigned int value);
+
+    unsigned int GetRxAck() const;
+    void SetRxAck(unsigned int value);
+
+    unsigned int GetRxDrop() const;
+    void SetRxDrop(unsigned int value);
+
+    unsigned int GetTxNonPiggybacked() const;
+    void SetTxNonPiggybacked(unsigned int value);
+
+    unsigned int GetMaxRtxExceeded() const;
+    void SetMaxRtxExceeded(unsigned int value);
+};
+
+class CGXCoapRequestResponseCounter
+{
+    unsigned int m_RxRequests;
+    unsigned int m_TxRequests;
+    unsigned int m_RxResponse;
+    unsigned int m_TxResponse;
+    unsigned int m_TxClientError;
+    unsigned int m_RxClientError;
+    unsigned int m_TxServerError;
+    unsigned int m_RxServerError;
+
+public:
+    CGXCoapRequestResponseCounter();
+
+    unsigned int GetRxRequests() const;
+    void SetRxRequests(unsigned int value);
+
+    unsigned int GetTxRequests() const;
+    void SetTxRequests(unsigned int value);
+
+    unsigned int GetRxResponse() const;
+    void SetRxResponse(unsigned int value);
+
+    unsigned int GetTxResponse() const;
+    void SetTxResponse(unsigned int value);
+
+    unsigned int GetTxClientError() const;
+    void SetTxClientError(unsigned int value);
+
+    unsigned int GetRxClientError() const;
+    void SetRxClientError(unsigned int value);
+
+    unsigned int GetTxServerError() const;
+    void SetTxServerError(unsigned int value);
+
+    unsigned int GetRxServerError() const;
+    void SetRxServerError(unsigned int value);
+};
+
+class CGXCoapBtCounter
+{
+    unsigned int m_BlockWiseTransferStarted;
+    unsigned int m_BlockWiseTransferCompleted;
+    unsigned int m_BlockWiseTransferTimeout;
+
+public:
+    CGXCoapBtCounter();
+
+    unsigned int GetBlockWiseTransferStarted() const;
+    void SetBlockWiseTransferStarted(unsigned int value);
+
+    unsigned int GetBlockWiseTransferCompleted() const;
+    void SetBlockWiseTransferCompleted(unsigned int value);
+
+    unsigned int GetBlockWiseTransferTimeout() const;
+    void SetBlockWiseTransferTimeout(unsigned int value);
+};
+
 /**
  * @brief COSEM interface class 153: CoAPDiagnostic.
- * @note Composite attributes retain their decoded COSEM array/structure types.
- *       Instances own their values; callers synchronize concurrent access.
+ * @note Instances own their values. Callers synchronize concurrent access.
  */
 class CGXDLMSCoAPDiagnostic : public CGXDLMSObject
 {
+    static int Assign(CGXCoapMessagesCounter& counter, const CGXDLMSVariant& value);
+    static int Assign(CGXCoapRequestResponseCounter& counter, const CGXDLMSVariant& value);
+    static int Assign(CGXCoapBtCounter& counter, const CGXDLMSVariant& value);
+
     void Initialize();
     /** COSEM STRUCTURE value for MessagesCounter. */
-    CGXDLMSVariant m_MessagesCounter;
+    CGXCoapMessagesCounter m_MessagesCounter;
     /** COSEM STRUCTURE value for RequestResponseCounter. */
-    CGXDLMSVariant m_RequestResponseCounter;
+    CGXCoapRequestResponseCounter m_RequestResponseCounter;
     /** COSEM STRUCTURE value for BtCounter. */
-    CGXDLMSVariant m_BtCounter;
+    CGXCoapBtCounter m_BtCounter;
     /** COSEM STRUCTURE value for CaptureTime. */
-    CGXDLMSVariant m_CaptureTime;
+    CGXDLMSCaptureTime m_CaptureTime;
 
 public:
     /** @brief Initializes the standard logical-name instance. */
@@ -63,35 +172,43 @@ public:
 
     /** @brief Returns MessagesCounter (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetMessagesCounter();
+    CGXCoapMessagesCounter& GetMessagesCounter();
     /** @brief Updates MessagesCounter.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetMessagesCounter(const CGXDLMSVariant& value);
+    /** Copy the typed MessagesCounter without constructing a protocol value. */
+    int SetMessagesCounter(const CGXCoapMessagesCounter& value);
 
     /** @brief Returns RequestResponseCounter (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetRequestResponseCounter();
+    CGXCoapRequestResponseCounter& GetRequestResponseCounter();
     /** @brief Updates RequestResponseCounter.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetRequestResponseCounter(const CGXDLMSVariant& value);
+    /** Copy the typed RequestResponseCounter without constructing a protocol value. */
+    int SetRequestResponseCounter(const CGXCoapRequestResponseCounter& value);
 
     /** @brief Returns BtCounter (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetBtCounter();
+    CGXCoapBtCounter& GetBtCounter();
     /** @brief Updates BtCounter.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetBtCounter(const CGXDLMSVariant& value);
+    /** Copy the typed BtCounter without constructing a protocol value. */
+    int SetBtCounter(const CGXCoapBtCounter& value);
 
     /** @brief Returns CaptureTime (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetCaptureTime();
+    CGXDLMSCaptureTime& GetCaptureTime();
     /** @brief Updates CaptureTime.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetCaptureTime(const CGXDLMSVariant& value);
+    /** Copy the typed CaptureTime without constructing a protocol value. */
+    int SetCaptureTime(const CGXDLMSCaptureTime& value);
 
     /** @brief Encodes COSEM action 1: Reset; performs no I/O.
      * @param client Client used to frame the request; must not be NULL.

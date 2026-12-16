@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSHsplcMacSetup.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_HS_PLC_MAC_SETUP
@@ -52,8 +52,6 @@ CGXDLMSHsplcMacSetup::CGXDLMSHsplcMacSetup(std::string ln, unsigned short sn) :
 
 void CGXDLMSHsplcMacSetup::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
     m_Version = 0;
     m_GroupId = (uint64_t)0;
     m_SecondaryGroupId = (uint64_t)0;
@@ -61,17 +59,7 @@ void CGXDLMSHsplcMacSetup::Initialize()
     m_ParentStationId = (uint64_t)0;
     m_RepeaterStatus = (bool)0;
     m_EncryptionMode = (DLMS_HS_PLC_ENCRYPTION_MODE)0;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("091000000000000000000000000000000000", value);
-    if (ret == 0)
-    {
-        m_InitialEncryptionKey.Clear();
-        ret = m_InitialEncryptionKey.Set(value.byteArr, value.GetSize());
-        if (ret != 0)
-        {
-            return;
-        }
-    }
+    m_InitialEncryptionKey.Zero(0, 16);
     m_RtsCts = (bool)0;
 }
 
@@ -269,7 +257,7 @@ int CGXDLMSHsplcMacSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSHsplcMacSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -285,7 +273,7 @@ int CGXDLMSHsplcMacSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEv
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -334,7 +322,7 @@ void CGXDLMSHsplcMacSetup::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

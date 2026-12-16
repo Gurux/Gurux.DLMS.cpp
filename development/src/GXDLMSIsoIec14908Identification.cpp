@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSIsoIec14908Identification.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_ISO_IEC_14908_IDENTIFICATION
@@ -52,44 +52,12 @@ CGXDLMSIsoIec14908Identification::CGXDLMSIsoIec14908Identification(std::string l
 
 void CGXDLMSIsoIec14908Identification::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
     m_Version = 0;
     m_NodeId = (unsigned char)1;
     m_SubnetId = (unsigned char)1;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("0903000000", value);
-    if (ret == 0)
-    {
-        m_DomainId.Clear();
-        ret = m_DomainId.Set(value.byteArr, value.GetSize());
-        if (ret != 0)
-        {
-            return;
-        }
-    }
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("09080000000000000000", value);
-    if (ret == 0)
-    {
-        m_ProgramId.Clear();
-        ret = m_ProgramId.Set(value.byteArr, value.GetSize());
-        if (ret != 0)
-        {
-            return;
-        }
-    }
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("0906000000000000", value);
-    if (ret == 0)
-    {
-        m_UniqueNodeId.Clear();
-        ret = m_UniqueNodeId.Set(value.byteArr, value.GetSize());
-        if (ret != 0)
-        {
-            return;
-        }
-    }
+    m_DomainId.Zero(0, 3);
+    m_ProgramId.Zero(0, 8);
+    m_UniqueNodeId.Zero(0, 6);
 }
 
 unsigned char CGXDLMSIsoIec14908Identification::GetNodeId()
@@ -249,7 +217,7 @@ int CGXDLMSIsoIec14908Identification::GetValue(CGXDLMSSettings& settings, CGXDLM
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSIsoIec14908Identification::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -265,7 +233,7 @@ int CGXDLMSIsoIec14908Identification::SetValue(CGXDLMSSettings& /*settings*/, CG
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -313,7 +281,7 @@ void CGXDLMSIsoIec14908Identification::GetValues(std::vector<std::string>& value
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

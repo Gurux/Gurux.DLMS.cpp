@@ -26,10 +26,64 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSMeasurementDataMonitoring.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include <cmath>
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_MEASUREMENT_DATA_MONITORING
+
+CGXDLMSMeasurementTriggerSource::CGXDLMSMeasurementTriggerSource() :
+    m_Origin(0),
+    m_Cause(0)
+{
+}
+
+unsigned char CGXDLMSMeasurementTriggerSource::GetOrigin() const
+{
+    return m_Origin;
+}
+
+void CGXDLMSMeasurementTriggerSource::SetOrigin(unsigned char value)
+{
+    m_Origin = value;
+}
+
+unsigned short CGXDLMSMeasurementTriggerSource::GetCause() const
+{
+    return m_Cause;
+}
+
+void CGXDLMSMeasurementTriggerSource::SetCause(unsigned short value)
+{
+    m_Cause = value;
+}
+
+static int ToVariant(const CGXDLMSMeasurementTriggerSource& data, CGXDLMSVariant& value)
+{
+    value.Clear();
+    value.vt = DLMS_DATA_TYPE_STRUCTURE;
+    value.Arr.resize(2);
+    value.Arr[0].vt = DLMS_DATA_TYPE_ENUM;
+    value.Arr[0].bVal = data.GetOrigin();
+    value.Arr[1] = data.GetCause();
+    return 0;
+}
+
+int CGXDLMSMeasurementDataMonitoring::Assign(CGXDLMSMeasurementTriggerSource& data, const CGXDLMSVariant& value)
+{
+    static const DLMS_DATA_TYPE types[] = {
+        DLMS_DATA_TYPE_ENUM, DLMS_DATA_TYPE_UINT16
+    };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, sizeof(types) / sizeof(types[0]), fields);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    data.SetOrigin(fields[0].bVal);
+    data.SetCause(fields[1].uiVal);
+    return 0;
+}
 
 CGXDLMSMeasurementDataMonitoring::CGXDLMSMeasurementDataMonitoring() :
     CGXDLMSObject(DLMS_OBJECT_TYPE_MEASUREMENT_DATA_MONITORING)
@@ -52,29 +106,17 @@ CGXDLMSMeasurementDataMonitoring::CGXDLMSMeasurementDataMonitoring(std::string l
 
 void CGXDLMSMeasurementDataMonitoring::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
+    m_Scaler = 0;
+    m_Unit = 0;
     m_Version = 0;
     m_WaveformDataType = DLMS_DATA_TYPE_INT16;
     m_WaveformData.Clear();
     m_WaveformData.vt = DLMS_DATA_TYPE_ARRAY;
     m_TriggerTime = (uint64_t)0;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("02021600120000", value);
-    if (ret == 0)
-    {
-        m_TriggerSource = value;
-    }
     m_Status = (unsigned char)0;
     m_SamplingRate = (uint32_t)0;
     m_NumberOfSamplesBeforeTrigger = (uint32_t)0;
     m_NumberOfSamplesAfterTrigger = (uint32_t)0;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("02020F001600", value);
-    if (ret == 0)
-    {
-        m_ScalerUnit = value;
-    }
 }
 
 CGXDLMSVariant& CGXDLMSMeasurementDataMonitoring::GetWaveformData()
@@ -98,20 +140,20 @@ void CGXDLMSMeasurementDataMonitoring::SetTriggerTime(uint64_t value)
     m_TriggerTime = value;
 }
 
-CGXDLMSVariant& CGXDLMSMeasurementDataMonitoring::GetTriggerSource()
+CGXDLMSMeasurementTriggerSource& CGXDLMSMeasurementDataMonitoring::GetTriggerSource()
 {
     return m_TriggerSource;
 }
 
+int CGXDLMSMeasurementDataMonitoring::SetTriggerSource(const CGXDLMSMeasurementTriggerSource& value)
+{
+    m_TriggerSource = value;
+    return 0;
+}
+
 int CGXDLMSMeasurementDataMonitoring::SetTriggerSource(const CGXDLMSVariant& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_TriggerSource, normalized);
-    if (ret == 0)
-    {
-        m_TriggerSource = normalized;
-    }
-    return ret;
+    return Assign(m_TriggerSource, value);
 }
 
 unsigned char CGXDLMSMeasurementDataMonitoring::GetStatus()
@@ -154,18 +196,35 @@ void CGXDLMSMeasurementDataMonitoring::SetNumberOfSamplesAfterTrigger(uint32_t v
     m_NumberOfSamplesAfterTrigger = value;
 }
 
-CGXDLMSVariant& CGXDLMSMeasurementDataMonitoring::GetScalerUnit()
+double CGXDLMSMeasurementDataMonitoring::GetScaler()
 {
-    return m_ScalerUnit;
+    return std::pow(10.0, m_Scaler);
+}
+
+void CGXDLMSMeasurementDataMonitoring::SetScaler(double value)
+{
+    m_Scaler = (signed char)std::log10(value);
+}
+
+int CGXDLMSMeasurementDataMonitoring::GetUnit()
+{
+    return m_Unit;
+}
+
+void CGXDLMSMeasurementDataMonitoring::SetUnit(unsigned char value)
+{
+    m_Unit = value;
 }
 
 int CGXDLMSMeasurementDataMonitoring::SetScalerUnit(const CGXDLMSVariant& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_ScalerUnit, normalized);
+    static const DLMS_DATA_TYPE types[] = { DLMS_DATA_TYPE_INT8, DLMS_DATA_TYPE_ENUM };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, 2, fields);
     if (ret == 0)
     {
-        m_ScalerUnit = normalized;
+        m_Scaler = fields[0].cVal;
+        m_Unit = fields[1].bVal;
     }
     return ret;
 }
@@ -173,13 +232,13 @@ int CGXDLMSMeasurementDataMonitoring::SetScalerUnit(const CGXDLMSVariant& value)
 int CGXDLMSMeasurementDataMonitoring::Reset(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant parameters((char)0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 1, parameters, reply);
+    return MethodRequest(client, 1, parameters, reply);
 }
 
 int CGXDLMSMeasurementDataMonitoring::Trigger(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant parameters((char)0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 2, parameters, reply);
+    return MethodRequest(client, 2, parameters, reply);
 }
 
 int CGXDLMSMeasurementDataMonitoring::GetAttributeCount()
@@ -303,7 +362,7 @@ int CGXDLMSMeasurementDataMonitoring::GetValue(CGXDLMSSettings& settings, CGXDLM
         value = m_TriggerTime;
         break;
     case 4:
-        value = m_TriggerSource;
+        ret = ToVariant(m_TriggerSource, value);
         break;
     case 5:
         value = (unsigned char)m_Status;
@@ -319,14 +378,18 @@ int CGXDLMSMeasurementDataMonitoring::GetValue(CGXDLMSSettings& settings, CGXDLM
         value = m_NumberOfSamplesAfterTrigger;
         break;
     case 9:
-        value = m_ScalerUnit;
+        value.vt = DLMS_DATA_TYPE_STRUCTURE;
+        value.Arr.resize(2);
+        value.Arr[0] = (char)m_Scaler;
+        value.Arr[1].vt = DLMS_DATA_TYPE_ENUM;
+        value.Arr[1].bVal = m_Unit;
         break;
     }
     if (ret != 0)
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSMeasurementDataMonitoring::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -371,7 +434,7 @@ int CGXDLMSMeasurementDataMonitoring::SetValue(CGXDLMSSettings& /*settings*/, CG
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -385,12 +448,7 @@ int CGXDLMSMeasurementDataMonitoring::SetValue(CGXDLMSSettings& /*settings*/, CG
         m_TriggerTime = (uint64_t)value.ullVal;
         break;
     case 4:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_TriggerSource, value)) != 0)
-        {
-            return ret;
-        }
-        m_TriggerSource = value;
-        break;
+        return SetTriggerSource(value);
     case 5:
         m_Status = (unsigned char)value.bVal;
         break;
@@ -404,12 +462,7 @@ int CGXDLMSMeasurementDataMonitoring::SetValue(CGXDLMSSettings& /*settings*/, CG
         m_NumberOfSamplesAfterTrigger = (uint32_t)value.ulVal;
         break;
     case 9:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_ScalerUnit, value)) != 0)
-        {
-            return ret;
-        }
-        m_ScalerUnit = value;
-        break;
+        return SetScalerUnit(value);
     }
     return 0;
 }
@@ -424,7 +477,7 @@ void CGXDLMSMeasurementDataMonitoring::GetValues(std::vector<std::string>& value
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

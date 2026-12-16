@@ -34,18 +34,86 @@
 
 #ifndef DLMS_IGNORE_LTE_MONITORING
 
+class CGXLteNetworkParameters
+{
+    unsigned short m_T3402;
+    unsigned short m_T3412;
+    unsigned int m_T3412ext2;
+    unsigned short m_T3324;
+    unsigned int m_TeDRX;
+    unsigned short m_TPTW;
+    signed char m_QRxlevMin;
+    signed char m_QRxlevMinCE;
+    signed char m_QRxLevMinCE1;
+
+public:
+    CGXLteNetworkParameters();
+
+    unsigned short GetT3402() const;
+    void SetT3402(unsigned short value);
+
+    unsigned short GetT3412() const;
+    void SetT3412(unsigned short value);
+
+    unsigned int GetT3412ext2() const;
+    void SetT3412ext2(unsigned int value);
+
+    unsigned short GetT3324() const;
+    void SetT3324(unsigned short value);
+
+    unsigned int GetTeDRX() const;
+    void SetTeDRX(unsigned int value);
+
+    unsigned short GetTPTW() const;
+    void SetTPTW(unsigned short value);
+
+    signed char GetQRxlevMin() const;
+    void SetQRxlevMin(signed char value);
+
+    signed char GetQRxlevMinCE() const;
+    void SetQRxlevMinCE(signed char value);
+
+    signed char GetQRxLevMinCE1() const;
+    void SetQRxLevMinCE1(signed char value);
+};
+
+class CGXLteQualityOfService
+{
+    signed char m_SignalQuality;
+    signed char m_SignalLevel;
+    signed char m_SignalToNoiseRatio;
+    unsigned char m_CoverageEnhancement;
+
+public:
+    CGXLteQualityOfService();
+
+    signed char GetSignalQuality() const;
+    void SetSignalQuality(signed char value);
+
+    signed char GetSignalLevel() const;
+    void SetSignalLevel(signed char value);
+
+    signed char GetSignalToNoiseRatio() const;
+    void SetSignalToNoiseRatio(signed char value);
+
+    unsigned char GetCoverageEnhancement() const;
+    void SetCoverageEnhancement(unsigned char value);
+};
+
 /**
  * @brief COSEM interface class 151: LteMonitoring.
- * @note Composite attributes retain their decoded COSEM array/structure types.
- *       Instances own their values; callers synchronize concurrent access.
+ * @note Instances own their values. Callers synchronize concurrent access.
  */
 class CGXDLMSLteMonitoring : public CGXDLMSObject
 {
+    static int Assign(CGXLteNetworkParameters& data, const CGXDLMSVariant& value);
+    static int Assign(CGXLteQualityOfService& data, const CGXDLMSVariant& value);
+
     void Initialize();
     /** COSEM STRUCTURE value for NetworkParameters. */
-    CGXDLMSVariant m_NetworkParameters;
+    CGXLteNetworkParameters m_NetworkParameters;
     /** COSEM STRUCTURE value for QualityOfService. */
-    CGXDLMSVariant m_QualityOfService;
+    CGXLteQualityOfService m_QualityOfService;
 
 public:
     /** @brief Initializes the standard logical-name instance. */
@@ -57,19 +125,23 @@ public:
 
     /** @brief Returns NetworkParameters (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetNetworkParameters();
+    CGXLteNetworkParameters& GetNetworkParameters();
     /** @brief Updates NetworkParameters.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetNetworkParameters(const CGXDLMSVariant& value);
+    /** Copy the typed NetworkParameters without constructing a protocol value. */
+    int SetNetworkParameters(const CGXLteNetworkParameters& value);
 
     /** @brief Returns QualityOfService (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetQualityOfService();
+    CGXLteQualityOfService& GetQualityOfService();
     /** @brief Updates QualityOfService.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetQualityOfService(const CGXDLMSVariant& value);
+    /** Copy the typed QualityOfService without constructing a protocol value. */
+    int SetQualityOfService(const CGXLteQualityOfService& value);
 
     /** @brief Number of attributes in the selected version. */
     int GetAttributeCount();

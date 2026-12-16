@@ -56,28 +56,31 @@ LIBDIR   = lib/compression
 endif
 
 SOURCES  := $(wildcard $(SRCDIR)/*.cpp)
-INCLUDES := $(wildcard $(SRCDIR)/*.h)
 OBJECTS  := $(SOURCES:$(SRCDIR)/%.cpp=$(OBJDIR)/%.o)
 rm       = rm -rf
 mkdir    = mkdir -p
 
-$(LIBDIR)/$(TARGET): $(OBJECTS)
+$(LIBDIR)/$(TARGET): $(OBJECTS) makefile
 	@$(mkdir) $(LIBDIR)
+	# Recreate the archive so removed classes cannot survive an incremental build.
+	@$(RM) $@
 	@$(LINKER) $@ $(LFLAGS) $(OBJECTS)
 	@echo "Linking complete!"
 
-$(OBJECTS): $(OBJDIR)/%.o : $(SRCDIR)/%.cpp
+$(OBJECTS): $(OBJDIR)/%.o : $(SRCDIR)/%.cpp makefile
 	@$(mkdir) $(OBJDIR)
-	@$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+	@$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 	@echo "Compiled "$<" successfully!"
 
-.PHONEY: clean
+-include $(OBJECTS:.o=.d)
+
+.PHONY: clean
 clean:
 	@$(rm) $(OBJDIR)
 	@echo "Cleanup complete!" 
 	@echo $(OBJECTS)
 
-.PHONEY: remove
+.PHONY: remove
 remove: clean
 	@$(rm) $(LIBDIR)
 	@echo "Executable removed!"

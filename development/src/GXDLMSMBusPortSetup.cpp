@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSMBusPortSetup.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_MBUS_PORT_SETUP
@@ -52,19 +52,8 @@ CGXDLMSMBusPortSetup::CGXDLMSMBusPortSetup(std::string ln, unsigned short sn) :
 
 void CGXDLMSMBusPortSetup::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
     m_Version = 0;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("0906000000000000", value);
-    if (ret == 0)
-    {
-        m_ProfileSelection.clear();
-        if (value.GetSize() == 6)
-        {
-            GXHelpers::GetLogicalName(value.byteArr, m_ProfileSelection);
-        }
-    }
+    m_ProfileSelection = "0.0.0.0.0.0";
     m_PortCommunicationStatus = (DLMS_MBUS_PORT_COMMUNICATION_STATE)0;
     m_DataHeaderType = (DLMS_MBUS_DATA_HEADER_TYPE)0;
     m_PrimaryAddress = (unsigned char)0;
@@ -312,7 +301,7 @@ int CGXDLMSMBusPortSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSMBusPortSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -328,7 +317,7 @@ int CGXDLMSMBusPortSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEv
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -388,7 +377,7 @@ void CGXDLMSMBusPortSetup::GetValues(std::vector<std::string>& values)
             continue;
         }
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

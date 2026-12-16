@@ -198,6 +198,9 @@ public:
     */
     void SetValue(CGXDLMSVariant value);
 
+    /** Set an attribute result, encoding composite values exactly once. */
+    int SetTypedValue(CGXDLMSSettings& settings, DLMS_DATA_TYPE type, CGXDLMSVariant& value);
+
     /**
     * @return Is request handled.
     */

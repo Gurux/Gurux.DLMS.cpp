@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSG3PlcMacLayerCounters.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_G3_PLC_MAC_LAYER_COUNTERS
@@ -157,7 +157,7 @@ void CGXDLMSG3PlcMacLayerCounters::SetRxDataBroadcastCount(uint32_t value)
 int CGXDLMSG3PlcMacLayerCounters::Reset(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant parameters((char)0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 1, parameters, reply);
+    return MethodRequest(client, 1, parameters, reply);
 }
 
 int CGXDLMSG3PlcMacLayerCounters::GetAttributeCount()
@@ -273,7 +273,7 @@ int CGXDLMSG3PlcMacLayerCounters::GetValue(CGXDLMSSettings& settings, CGXDLMSVal
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSG3PlcMacLayerCounters::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -289,7 +289,7 @@ int CGXDLMSG3PlcMacLayerCounters::SetValue(CGXDLMSSettings& /*settings*/, CGXDLM
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -337,7 +337,7 @@ void CGXDLMSG3PlcMacLayerCounters::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

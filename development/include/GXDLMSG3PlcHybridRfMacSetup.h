@@ -30,6 +30,7 @@
 
 #include "GXIgnore.h"
 #include "GXDLMSObject.h"
+#include "GXBitString.h"
 #include "GXDLMSCosemEnums.h"
 
 class CGXDLMSClient;
@@ -38,8 +39,7 @@ class CGXDLMSClient;
 
 /**
  * @brief COSEM interface class 161: G3PlcHybridRfMacSetup.
- * @note Composite attributes retain their decoded COSEM array/structure types.
- *       Instances own their values; callers synchronize concurrent access.
+ * @note Instances own their values. Callers synchronize concurrent access.
  */
 class CGXDLMSG3PlcHybridRfMacSetup : public CGXDLMSObject
 {
@@ -93,7 +93,7 @@ class CGXDLMSG3PlcHybridRfMacSetup : public CGXDLMSObject
     /** COSEM UINT8 value for MacUnicastSlotDurationRf. */
     unsigned char m_MacUnicastSlotDurationRf;
     /** COSEM BIT_STRING value for MacExtendedBitmapRf. */
-    std::string m_MacExtendedBitmapRf;
+    CGXBitString m_MacExtendedBitmapRf;
     /** COSEM UINT16 value for MacBeaconRandomizationWindowLengthRf. */
     unsigned short m_MacBeaconRandomizationWindowLengthRf;
     /** COSEM UINT8 value for MacAdditionalChannelScanTimeRf. */
@@ -321,7 +321,7 @@ public:
 
     /** @brief Returns MacExtendedBitmapRf (COSEM BIT_STRING).
      * @return Object-owned value; the reference expires with this instance. */
-    std::string& GetMacExtendedBitmapRf();
+    const std::string& GetMacExtendedBitmapRf() const;
     /** @brief Updates MacExtendedBitmapRf.
      * @param value BIT_STRING protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */

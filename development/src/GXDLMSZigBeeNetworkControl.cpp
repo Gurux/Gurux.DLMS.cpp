@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSZigBeeNetworkControl.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_ZIG_BEE_NETWORK_CONTROL
@@ -101,26 +101,26 @@ int CGXDLMSZigBeeNetworkControl::RegisterDevice(CGXDLMSClient* client, CGXByteBu
     parameters.Arr.push_back(argument1);
     parameters.Arr.push_back(argument2);
     parameters.Arr.push_back(argument3);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 1, parameters, reply);
+    return MethodRequest(client, 1, parameters, reply);
 }
 
 int CGXDLMSZigBeeNetworkControl::UnregisterDevice(CGXDLMSClient* client, CGXByteBuffer& data, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant argument0(data);
     CGXDLMSVariant parameters(argument0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 2, parameters, reply);
+    return MethodRequest(client, 2, parameters, reply);
 }
 
 int CGXDLMSZigBeeNetworkControl::UnregisterAllDevices(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant parameters((char)0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 3, parameters, reply);
+    return MethodRequest(client, 3, parameters, reply);
 }
 
 int CGXDLMSZigBeeNetworkControl::BackupPan(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant parameters((char)0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 4, parameters, reply);
+    return MethodRequest(client, 4, parameters, reply);
 }
 
 int CGXDLMSZigBeeNetworkControl::RestorePan(CGXDLMSClient* client, CGXByteBuffer& extendedPanId, const std::vector<CGXDLMSVariant>& devices, std::vector<CGXByteBuffer>& reply)
@@ -133,14 +133,14 @@ int CGXDLMSZigBeeNetworkControl::RestorePan(CGXDLMSClient* client, CGXByteBuffer
     parameters.vt = DLMS_DATA_TYPE_STRUCTURE;
     parameters.Arr.push_back(argument0);
     parameters.Arr.push_back(argument1);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 5, parameters, reply);
+    return MethodRequest(client, 5, parameters, reply);
 }
 
 int CGXDLMSZigBeeNetworkControl::IdentifyDevice(CGXDLMSClient* client, CGXByteBuffer& data, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant argument0(data);
     CGXDLMSVariant parameters(argument0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 6, parameters, reply);
+    return MethodRequest(client, 6, parameters, reply);
 }
 
 int CGXDLMSZigBeeNetworkControl::RemoveMirror(CGXDLMSClient* client, CGXByteBuffer& macAddress, const std::string& mirrorControl, std::vector<CGXByteBuffer>& reply)
@@ -152,32 +152,32 @@ int CGXDLMSZigBeeNetworkControl::RemoveMirror(CGXDLMSClient* client, CGXByteBuff
     parameters.vt = DLMS_DATA_TYPE_STRUCTURE;
     parameters.Arr.push_back(argument0);
     parameters.Arr.push_back(argument1);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 7, parameters, reply);
+    return MethodRequest(client, 7, parameters, reply);
 }
 
 int CGXDLMSZigBeeNetworkControl::UpdateNetworkKey(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant parameters((char)0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 8, parameters, reply);
+    return MethodRequest(client, 8, parameters, reply);
 }
 
 int CGXDLMSZigBeeNetworkControl::UpdateLinkKey(CGXDLMSClient* client, CGXByteBuffer& data, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant argument0(data);
     CGXDLMSVariant parameters(argument0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 9, parameters, reply);
+    return MethodRequest(client, 9, parameters, reply);
 }
 
 int CGXDLMSZigBeeNetworkControl::CreatePan(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant parameters((char)0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 10, parameters, reply);
+    return MethodRequest(client, 10, parameters, reply);
 }
 
 int CGXDLMSZigBeeNetworkControl::RemovePan(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant parameters((char)0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 11, parameters, reply);
+    return MethodRequest(client, 11, parameters, reply);
 }
 
 int CGXDLMSZigBeeNetworkControl::GetAttributeCount()
@@ -258,7 +258,7 @@ int CGXDLMSZigBeeNetworkControl::GetValue(CGXDLMSSettings& settings, CGXDLMSValu
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSZigBeeNetworkControl::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -274,7 +274,7 @@ int CGXDLMSZigBeeNetworkControl::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMS
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -304,7 +304,7 @@ void CGXDLMSZigBeeNetworkControl::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

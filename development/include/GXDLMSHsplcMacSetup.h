@@ -36,8 +36,7 @@
 
 /**
  * @brief COSEM interface class 140: HsplcMacSetup.
- * @note Composite attributes retain their decoded COSEM array/structure types.
- *       Instances own their values; callers synchronize concurrent access.
+ * @note Instances own their values. Callers synchronize concurrent access.
  */
 class CGXDLMSHsplcMacSetup : public CGXDLMSObject
 {

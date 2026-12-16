@@ -30,6 +30,7 @@
 
 #include "GXIgnore.h"
 #include "GXDLMSObject.h"
+#include "GXDLMSCaptureTime.h"
 #include "GXDLMSCosemEnums.h"
 
 class CGXDLMSClient;
@@ -38,8 +39,7 @@ class CGXDLMSClient;
 
 /**
  * @brief COSEM interface class 77: MBusDiagnostic.
- * @note Composite attributes retain their decoded COSEM array/structure types.
- *       Instances own their values; callers synchronize concurrent access.
+ * @note Instances own their values. Callers synchronize concurrent access.
  */
 class CGXDLMSMBusDiagnostic : public CGXDLMSObject
 {
@@ -59,7 +59,7 @@ class CGXDLMSMBusDiagnostic : public CGXDLMSObject
     /** COSEM UINT32 value for FailedReceivedFrames. */
     uint32_t m_FailedReceivedFrames;
     /** COSEM STRUCTURE value for CaptureTime. */
-    CGXDLMSVariant m_CaptureTime;
+    CGXDLMSCaptureTime m_CaptureTime;
 
 public:
     /** @brief Initializes the standard logical-name instance. */
@@ -127,11 +127,13 @@ public:
 
     /** @brief Returns CaptureTime (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetCaptureTime();
+    CGXDLMSCaptureTime& GetCaptureTime();
     /** @brief Updates CaptureTime.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetCaptureTime(const CGXDLMSVariant& value);
+    /** Copy the typed CaptureTime without constructing a protocol value. */
+    int SetCaptureTime(const CGXDLMSCaptureTime& value);
 
     /** @brief Encodes COSEM action 1: Reset; performs no I/O.
      * @param client Client used to frame the request; must not be NULL.

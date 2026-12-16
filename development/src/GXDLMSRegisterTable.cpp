@@ -26,11 +26,69 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSRegisterTable.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include <cmath>
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 #include "../include/GXDLMSObjectCollection.h"
 
 #ifndef DLMS_IGNORE_REGISTER_TABLE
+
+CGXDLMSRegisterTableDefinition::CGXDLMSRegisterTableDefinition() :
+    m_ObjectType(DLMS_OBJECT_TYPE_REGISTER),
+    m_LogicalName("0.0.0.0.255.255"),
+    m_AttributeIndex(2)
+{
+}
+
+DLMS_OBJECT_TYPE CGXDLMSRegisterTableDefinition::GetObjectType() const
+{
+    return m_ObjectType;
+}
+
+void CGXDLMSRegisterTableDefinition::SetObjectType(DLMS_OBJECT_TYPE value)
+{
+    m_ObjectType = value;
+}
+
+const std::string& CGXDLMSRegisterTableDefinition::GetLogicalName() const
+{
+    return m_LogicalName;
+}
+
+std::string& CGXDLMSRegisterTableDefinition::GetLogicalName()
+{
+    return m_LogicalName;
+}
+
+void CGXDLMSRegisterTableDefinition::SetLogicalName(const std::string& value)
+{
+    m_LogicalName = value;
+}
+
+const std::vector<unsigned char>& CGXDLMSRegisterTableDefinition::GetGroupEValues() const
+{
+    return m_GroupEValues;
+}
+
+std::vector<unsigned char>& CGXDLMSRegisterTableDefinition::GetGroupEValues()
+{
+    return m_GroupEValues;
+}
+
+void CGXDLMSRegisterTableDefinition::SetGroupEValues(const std::vector<unsigned char>& value)
+{
+    m_GroupEValues = value;
+}
+
+signed char CGXDLMSRegisterTableDefinition::GetAttributeIndex() const
+{
+    return m_AttributeIndex;
+}
+
+void CGXDLMSRegisterTableDefinition::SetAttributeIndex(signed char value)
+{
+    m_AttributeIndex = value;
+}
 
 CGXDLMSRegisterTable::CGXDLMSRegisterTable() :
     CGXDLMSObject(DLMS_OBJECT_TYPE_REGISTER_TABLE)
@@ -53,22 +111,10 @@ CGXDLMSRegisterTable::CGXDLMSRegisterTable(std::string ln, unsigned short sn) :
 
 void CGXDLMSRegisterTable::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
+    m_Scaler = 0;
+    m_Unit = 0;
     m_Version = 0;
     m_TableCellValues.clear();
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("0204120003090600000000FFFF01000F02", value);
-    if (ret == 0)
-    {
-        m_TableCellDefinition = value;
-    }
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("02020F001600", value);
-    if (ret == 0)
-    {
-        m_ScalerUnit = value;
-    }
 }
 
 std::vector<CGXDLMSVariant>& CGXDLMSRegisterTable::GetTableCellValues()
@@ -82,32 +128,81 @@ int CGXDLMSRegisterTable::SetTableCellValues(const std::vector<CGXDLMSVariant>& 
     return 0;
 }
 
-CGXDLMSVariant& CGXDLMSRegisterTable::GetTableCellDefinition()
+CGXDLMSRegisterTableDefinition& CGXDLMSRegisterTable::GetTableCellDefinition()
 {
     return m_TableCellDefinition;
 }
 
-int CGXDLMSRegisterTable::SetTableCellDefinition(const CGXDLMSVariant& value)
+int CGXDLMSRegisterTable::SetTableCellDefinition(const CGXDLMSRegisterTableDefinition& value)
 {
-    CGXDLMSSettings settings(false);
-    CGXDLMSValueEventArg e(this, 3);
-    CGXDLMSVariant copy(value);
-    e.SetValue(copy);
-    return SetValue(settings, e);
+    unsigned char ln[6];
+    if (value.GetObjectType() == DLMS_OBJECT_TYPE_NONE || value.GetAttributeIndex() < 0 ||
+        GXHelpers::SetLogicalName(value.GetLogicalName().c_str(), ln) != 0 || ln[4] != 255)
+    {
+        return DLMS_ERROR_CODE_UNMATCH_TYPE;
+    }
+    m_TableCellDefinition = value;
+    Reset();
+    return 0;
 }
 
-CGXDLMSVariant& CGXDLMSRegisterTable::GetScalerUnit()
+int CGXDLMSRegisterTable::SetTableCellDefinition(const CGXDLMSVariant& value)
 {
-    return m_ScalerUnit;
+    static const DLMS_DATA_TYPE types[] = {
+        DLMS_DATA_TYPE_UINT16, DLMS_DATA_TYPE_OCTET_STRING, DLMS_DATA_TYPE_ARRAY, DLMS_DATA_TYPE_INT8
+    };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, 4, fields);
+    if (ret != 0 || fields[0].uiVal == 0 || fields[1].GetSize() != 6 ||
+        fields[1].byteArr[4] != 255 || fields[3].ToInteger() < 0)
+    {
+        return DLMS_ERROR_CODE_UNMATCH_TYPE;
+    }
+    CGXDLMSRegisterTableDefinition definition;
+    definition.SetObjectType((DLMS_OBJECT_TYPE)fields[0].uiVal);
+    GXHelpers::GetLogicalName(fields[1].byteArr, definition.GetLogicalName());
+    definition.SetAttributeIndex(fields[3].cVal);
+    for (size_t pos = 0; pos != fields[2].Arr.size(); ++pos)
+    {
+        CGXDLMSVariant group;
+        if ((ret = Normalize(fields[2].Arr[pos], DLMS_DATA_TYPE_UINT8, group)) != 0)
+        {
+            return ret;
+        }
+        definition.GetGroupEValues().push_back(group.bVal);
+    }
+    return SetTableCellDefinition(definition);
+}
+
+double CGXDLMSRegisterTable::GetScaler()
+{
+    return std::pow(10.0, m_Scaler);
+}
+
+void CGXDLMSRegisterTable::SetScaler(double value)
+{
+    m_Scaler = (signed char)std::log10(value);
+}
+
+int CGXDLMSRegisterTable::GetUnit()
+{
+    return m_Unit;
+}
+
+void CGXDLMSRegisterTable::SetUnit(unsigned char value)
+{
+    m_Unit = value;
 }
 
 int CGXDLMSRegisterTable::SetScalerUnit(const CGXDLMSVariant& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_ScalerUnit, normalized);
+    static const DLMS_DATA_TYPE types[] = { DLMS_DATA_TYPE_INT8, DLMS_DATA_TYPE_ENUM };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, 2, fields);
     if (ret == 0)
     {
-        m_ScalerUnit = normalized;
+        m_Scaler = fields[0].cVal;
+        m_Unit = fields[1].bVal;
     }
     return ret;
 }
@@ -115,13 +210,13 @@ int CGXDLMSRegisterTable::SetScalerUnit(const CGXDLMSVariant& value)
 int CGXDLMSRegisterTable::Reset(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant parameters((char)0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 1, parameters, reply);
+    return MethodRequest(client, 1, parameters, reply);
 }
 
 int CGXDLMSRegisterTable::Capture(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant parameters((char)0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 2, parameters, reply);
+    return MethodRequest(client, 2, parameters, reply);
 }
 
 int CGXDLMSRegisterTable::GetAttributeCount()
@@ -192,17 +287,30 @@ int CGXDLMSRegisterTable::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
         value.Arr = m_TableCellValues;
         break;
     case 3:
-        value = m_TableCellDefinition;
+        value.vt = DLMS_DATA_TYPE_STRUCTURE;
+        value.Arr.resize(4);
+        value.Arr[0] = (unsigned short)m_TableCellDefinition.GetObjectType();
+        ret = GXHelpers::SetLogicalName(m_TableCellDefinition.GetLogicalName().c_str(), value.Arr[1]);
+        value.Arr[2].vt = DLMS_DATA_TYPE_ARRAY;
+        for (size_t pos = 0; pos != m_TableCellDefinition.GetGroupEValues().size(); ++pos)
+        {
+            value.Arr[2].Arr.push_back(m_TableCellDefinition.GetGroupEValues()[pos]);
+        }
+        value.Arr[3] = (char)m_TableCellDefinition.GetAttributeIndex();
         break;
     case 4:
-        value = m_ScalerUnit;
+        value.vt = DLMS_DATA_TYPE_STRUCTURE;
+        value.Arr.resize(2);
+        value.Arr[0] = (char)m_Scaler;
+        value.Arr[1].vt = DLMS_DATA_TYPE_ENUM;
+        value.Arr[1].bVal = m_Unit;
         break;
     }
     if (ret != 0)
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSRegisterTable::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -218,7 +326,7 @@ int CGXDLMSRegisterTable::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEv
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -229,34 +337,9 @@ int CGXDLMSRegisterTable::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEv
         m_TableCellValues = value.Arr;
         break;
     case 3:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_TableCellDefinition, value)) != 0)
-        {
-            return ret;
-        }
-        if (value.Arr[0].ToInteger() <= 0 || value.Arr[1].GetSize() != 6 ||
-            value.Arr[1].byteArr[4] != 255 || value.Arr[3].ToInteger() < 0)
-        {
-            return DLMS_ERROR_CODE_UNMATCH_TYPE;
-        }
-        for (unsigned int pos = 0; pos != value.Arr[2].Arr.size(); ++pos)
-        {
-            CGXDLMSVariant group;
-            if ((ret = CGXDLMSCosemCodec::Normalize(value.Arr[2].Arr[pos], DLMS_DATA_TYPE_UINT8, group)) != 0)
-            {
-                return ret;
-            }
-            value.Arr[2].Arr[pos] = group;
-        }
-        m_TableCellDefinition = value;
-        Reset();
-        break;
+        return SetTableCellDefinition(value);
     case 4:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_ScalerUnit, value)) != 0)
-        {
-            return ret;
-        }
-        m_ScalerUnit = value;
-        break;
+        return SetScalerUnit(value);
     }
     return 0;
 }
@@ -271,7 +354,7 @@ void CGXDLMSRegisterTable::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }
@@ -290,33 +373,25 @@ void CGXDLMSRegisterTable::Reset()
 int CGXDLMSRegisterTable::ReadCell(CGXDLMSSettings& settings, CGXDLMSObject* target,
     int index, CGXDLMSVariant& value)
 {
-    return CGXDLMSCosemCodec::ReadAttribute(settings, target, index, value);
+    return CGXDLMSObject::ReadAttribute(settings, target, index, value);
 }
 
 int CGXDLMSRegisterTable::Capture(CGXDLMSSettings& settings)
 {
-    if (m_TableCellDefinition.vt != DLMS_DATA_TYPE_STRUCTURE || m_TableCellDefinition.Arr.size() != 4 ||
-        m_TableCellDefinition.Arr[0].vt != DLMS_DATA_TYPE_UINT16 || m_TableCellDefinition.Arr[0].uiVal == 0 ||
-        m_TableCellDefinition.Arr[1].vt != DLMS_DATA_TYPE_OCTET_STRING || m_TableCellDefinition.Arr[1].GetSize() != 6 ||
-        m_TableCellDefinition.Arr[1].byteArr[4] != 255 || m_TableCellDefinition.Arr[2].vt != DLMS_DATA_TYPE_ARRAY ||
-        m_TableCellDefinition.Arr[3].ToInteger() < 0)
+    unsigned char logicalName[6];
+    if (m_TableCellDefinition.GetObjectType() == DLMS_OBJECT_TYPE_NONE ||
+        GXHelpers::SetLogicalName(m_TableCellDefinition.GetLogicalName().c_str(), logicalName) != 0 ||
+        logicalName[4] != 255 || m_TableCellDefinition.GetAttributeIndex() < 0)
     {
         return DLMS_ERROR_CODE_UNMATCH_TYPE;
     }
-    unsigned char logicalName[6];
-    memcpy(logicalName, m_TableCellDefinition.Arr[1].byteArr, 6);
-    int attribute = m_TableCellDefinition.Arr[3].ToInteger();
+    int attribute = m_TableCellDefinition.GetAttributeIndex();
     std::vector<CGXDLMSVariant> values;
-    for (unsigned int index = 0; index != m_TableCellDefinition.Arr[2].Arr.size(); ++index)
+    for (size_t index = 0; index != m_TableCellDefinition.GetGroupEValues().size(); ++index)
     {
-        CGXDLMSVariant& group = m_TableCellDefinition.Arr[2].Arr[index];
-        if (group.vt != DLMS_DATA_TYPE_UINT8)
-        {
-            return DLMS_ERROR_CODE_UNMATCH_TYPE;
-        }
-        logicalName[4] = group.bVal;
+        logicalName[4] = m_TableCellDefinition.GetGroupEValues()[index];
         CGXDLMSObject* target = settings.GetObjects().FindByLN(
-            (DLMS_OBJECT_TYPE)m_TableCellDefinition.Arr[0].uiVal, logicalName);
+            m_TableCellDefinition.GetObjectType(), logicalName);
         if (target == NULL || target == this)
         {
             return DLMS_ERROR_CODE_UNDEFINED_OBJECT;

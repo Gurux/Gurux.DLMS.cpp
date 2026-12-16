@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSDataProtection.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_DATA_PROTECTION
@@ -121,17 +121,17 @@ void CGXDLMSDataProtection::SetRequiredProtection(DLMS_REQUIRED_PROTECTION value
 
 int CGXDLMSDataProtection::GetProtectedAttributes(CGXDLMSClient* client, CGXDLMSVariant& parameters, std::vector<CGXByteBuffer>& reply)
 {
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 1, parameters, reply);
+    return MethodRequest(client, 1, parameters, reply);
 }
 
 int CGXDLMSDataProtection::SetProtectedAttributes(CGXDLMSClient* client, CGXDLMSVariant& parameters, std::vector<CGXByteBuffer>& reply)
 {
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 2, parameters, reply);
+    return MethodRequest(client, 2, parameters, reply);
 }
 
 int CGXDLMSDataProtection::InvokeProtectedMethod(CGXDLMSClient* client, CGXDLMSVariant& parameters, std::vector<CGXByteBuffer>& reply)
 {
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 3, parameters, reply);
+    return MethodRequest(client, 3, parameters, reply);
 }
 
 int CGXDLMSDataProtection::GetAttributeCount()
@@ -227,7 +227,7 @@ int CGXDLMSDataProtection::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEvent
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSDataProtection::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -243,7 +243,7 @@ int CGXDLMSDataProtection::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueE
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -283,7 +283,7 @@ void CGXDLMSDataProtection::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

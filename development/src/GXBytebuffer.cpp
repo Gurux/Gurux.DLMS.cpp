@@ -73,7 +73,7 @@ unsigned long CGXByteBuffer::Available()
     return m_Size - m_Position;
 }
 
-unsigned long CGXByteBuffer::GetSize()
+unsigned long CGXByteBuffer::GetSize() const
 {
     return m_Size;
 }

@@ -26,10 +26,235 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSLteMonitoring.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_LTE_MONITORING
+
+CGXLteNetworkParameters::CGXLteNetworkParameters() :
+    m_T3402(0),
+    m_T3412(0),
+    m_T3412ext2(0),
+    m_T3324(0),
+    m_TeDRX(0),
+    m_TPTW(0),
+    m_QRxlevMin(0),
+    m_QRxlevMinCE(0),
+    m_QRxLevMinCE1(0)
+{
+}
+
+unsigned short CGXLteNetworkParameters::GetT3402() const
+{
+    return m_T3402;
+}
+
+void CGXLteNetworkParameters::SetT3402(unsigned short value)
+{
+    m_T3402 = value;
+}
+
+unsigned short CGXLteNetworkParameters::GetT3412() const
+{
+    return m_T3412;
+}
+
+void CGXLteNetworkParameters::SetT3412(unsigned short value)
+{
+    m_T3412 = value;
+}
+
+unsigned int CGXLteNetworkParameters::GetT3412ext2() const
+{
+    return m_T3412ext2;
+}
+
+void CGXLteNetworkParameters::SetT3412ext2(unsigned int value)
+{
+    m_T3412ext2 = value;
+}
+
+unsigned short CGXLteNetworkParameters::GetT3324() const
+{
+    return m_T3324;
+}
+
+void CGXLteNetworkParameters::SetT3324(unsigned short value)
+{
+    m_T3324 = value;
+}
+
+unsigned int CGXLteNetworkParameters::GetTeDRX() const
+{
+    return m_TeDRX;
+}
+
+void CGXLteNetworkParameters::SetTeDRX(unsigned int value)
+{
+    m_TeDRX = value;
+}
+
+unsigned short CGXLteNetworkParameters::GetTPTW() const
+{
+    return m_TPTW;
+}
+
+void CGXLteNetworkParameters::SetTPTW(unsigned short value)
+{
+    m_TPTW = value;
+}
+
+signed char CGXLteNetworkParameters::GetQRxlevMin() const
+{
+    return m_QRxlevMin;
+}
+
+void CGXLteNetworkParameters::SetQRxlevMin(signed char value)
+{
+    m_QRxlevMin = value;
+}
+
+signed char CGXLteNetworkParameters::GetQRxlevMinCE() const
+{
+    return m_QRxlevMinCE;
+}
+
+void CGXLteNetworkParameters::SetQRxlevMinCE(signed char value)
+{
+    m_QRxlevMinCE = value;
+}
+
+signed char CGXLteNetworkParameters::GetQRxLevMinCE1() const
+{
+    return m_QRxLevMinCE1;
+}
+
+void CGXLteNetworkParameters::SetQRxLevMinCE1(signed char value)
+{
+    m_QRxLevMinCE1 = value;
+}
+
+CGXLteQualityOfService::CGXLteQualityOfService() :
+    m_SignalQuality(0),
+    m_SignalLevel(0),
+    m_SignalToNoiseRatio(0),
+    m_CoverageEnhancement(0)
+{
+}
+
+signed char CGXLteQualityOfService::GetSignalQuality() const
+{
+    return m_SignalQuality;
+}
+
+void CGXLteQualityOfService::SetSignalQuality(signed char value)
+{
+    m_SignalQuality = value;
+}
+
+signed char CGXLteQualityOfService::GetSignalLevel() const
+{
+    return m_SignalLevel;
+}
+
+void CGXLteQualityOfService::SetSignalLevel(signed char value)
+{
+    m_SignalLevel = value;
+}
+
+signed char CGXLteQualityOfService::GetSignalToNoiseRatio() const
+{
+    return m_SignalToNoiseRatio;
+}
+
+void CGXLteQualityOfService::SetSignalToNoiseRatio(signed char value)
+{
+    m_SignalToNoiseRatio = value;
+}
+
+unsigned char CGXLteQualityOfService::GetCoverageEnhancement() const
+{
+    return m_CoverageEnhancement;
+}
+
+void CGXLteQualityOfService::SetCoverageEnhancement(unsigned char value)
+{
+    m_CoverageEnhancement = value;
+}
+
+static int ToVariant(const CGXLteNetworkParameters& data, CGXDLMSVariant& value)
+{
+    value.Clear();
+    value.vt = DLMS_DATA_TYPE_STRUCTURE;
+    value.Arr.resize(9);
+    value.Arr[0] = data.GetT3402();
+    value.Arr[1] = data.GetT3412();
+    value.Arr[2] = data.GetT3412ext2();
+    value.Arr[3] = data.GetT3324();
+    value.Arr[4] = data.GetTeDRX();
+    value.Arr[5] = data.GetTPTW();
+    value.Arr[6] = (char)data.GetQRxlevMin();
+    value.Arr[7] = (char)data.GetQRxlevMinCE();
+    value.Arr[8] = (char)data.GetQRxLevMinCE1();
+    return 0;
+}
+
+int CGXDLMSLteMonitoring::Assign(CGXLteNetworkParameters& data, const CGXDLMSVariant& value)
+{
+    static const DLMS_DATA_TYPE types[] = {
+        DLMS_DATA_TYPE_UINT16, DLMS_DATA_TYPE_UINT16, DLMS_DATA_TYPE_UINT32,
+        DLMS_DATA_TYPE_UINT16, DLMS_DATA_TYPE_UINT32, DLMS_DATA_TYPE_UINT16,
+        DLMS_DATA_TYPE_INT8, DLMS_DATA_TYPE_INT8, DLMS_DATA_TYPE_INT8
+    };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, sizeof(types) / sizeof(types[0]), fields);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    data.SetT3402(fields[0].uiVal);
+    data.SetT3412(fields[1].uiVal);
+    data.SetT3412ext2((unsigned int)fields[2].ulVal);
+    data.SetT3324(fields[3].uiVal);
+    data.SetTeDRX((unsigned int)fields[4].ulVal);
+    data.SetTPTW(fields[5].uiVal);
+    data.SetQRxlevMin(fields[6].cVal);
+    data.SetQRxlevMinCE(fields[7].cVal);
+    data.SetQRxLevMinCE1(fields[8].cVal);
+    return 0;
+}
+
+static int ToVariant(const CGXLteQualityOfService& data, CGXDLMSVariant& value)
+{
+    value.Clear();
+    value.vt = DLMS_DATA_TYPE_STRUCTURE;
+    value.Arr.resize(4);
+    value.Arr[0] = (char)data.GetSignalQuality();
+    value.Arr[1] = (char)data.GetSignalLevel();
+    value.Arr[2] = (char)data.GetSignalToNoiseRatio();
+    value.Arr[3].vt = DLMS_DATA_TYPE_ENUM;
+    value.Arr[3].bVal = data.GetCoverageEnhancement();
+    return 0;
+}
+
+int CGXDLMSLteMonitoring::Assign(CGXLteQualityOfService& data, const CGXDLMSVariant& value)
+{
+    static const DLMS_DATA_TYPE types[] = {
+        DLMS_DATA_TYPE_INT8, DLMS_DATA_TYPE_INT8, DLMS_DATA_TYPE_INT8,
+        DLMS_DATA_TYPE_ENUM
+    };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, sizeof(types) / sizeof(types[0]), fields);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    data.SetSignalQuality(fields[0].cVal);
+    data.SetSignalLevel(fields[1].cVal);
+    data.SetSignalToNoiseRatio(fields[2].cVal);
+    data.SetCoverageEnhancement(fields[3].bVal);
+    return 0;
+}
 
 CGXDLMSLteMonitoring::CGXDLMSLteMonitoring() :
     CGXDLMSObject(DLMS_OBJECT_TYPE_LTE_MONITORING)
@@ -52,53 +277,39 @@ CGXDLMSLteMonitoring::CGXDLMSLteMonitoring(std::string ln, unsigned short sn) :
 
 void CGXDLMSLteMonitoring::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
     m_Version = 1;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("0209120000120000060000000012000006000000001200000F000F000F00", value);
-    if (ret == 0)
-    {
-        m_NetworkParameters = value;
-    }
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("02040F000F000F001600", value);
-    if (ret == 0)
-    {
-        m_QualityOfService = value;
-    }
 }
 
-CGXDLMSVariant& CGXDLMSLteMonitoring::GetNetworkParameters()
+CGXLteNetworkParameters& CGXDLMSLteMonitoring::GetNetworkParameters()
 {
     return m_NetworkParameters;
 }
 
-int CGXDLMSLteMonitoring::SetNetworkParameters(const CGXDLMSVariant& value)
+int CGXDLMSLteMonitoring::SetNetworkParameters(const CGXLteNetworkParameters& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_NetworkParameters, normalized);
-    if (ret == 0)
-    {
-        m_NetworkParameters = normalized;
-    }
-    return ret;
+    m_NetworkParameters = value;
+    return 0;
 }
 
-CGXDLMSVariant& CGXDLMSLteMonitoring::GetQualityOfService()
+int CGXDLMSLteMonitoring::SetNetworkParameters(const CGXDLMSVariant& value)
+{
+    return Assign(m_NetworkParameters, value);
+}
+
+CGXLteQualityOfService& CGXDLMSLteMonitoring::GetQualityOfService()
 {
     return m_QualityOfService;
 }
 
+int CGXDLMSLteMonitoring::SetQualityOfService(const CGXLteQualityOfService& value)
+{
+    m_QualityOfService = value;
+    return 0;
+}
+
 int CGXDLMSLteMonitoring::SetQualityOfService(const CGXDLMSVariant& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_QualityOfService, normalized);
-    if (ret == 0)
-    {
-        m_QualityOfService = normalized;
-    }
-    return ret;
+    return Assign(m_QualityOfService, value);
 }
 
 int CGXDLMSLteMonitoring::GetAttributeCount()
@@ -162,18 +373,14 @@ int CGXDLMSLteMonitoring::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
 {
     if (m_Version == 0 && e.GetIndex() == 2)
     {
-        if (m_NetworkParameters.Arr.size() != 9 || m_QualityOfService.Arr.size() != 4)
-        {
-            return DLMS_ERROR_CODE_UNMATCH_TYPE;
-        }
         CGXDLMSVariant legacy;
         legacy.vt = DLMS_DATA_TYPE_STRUCTURE;
-        legacy.Arr.push_back(m_NetworkParameters.Arr[0]);
-        legacy.Arr.push_back(m_NetworkParameters.Arr[1]);
-        legacy.Arr.push_back(CGXDLMSVariant((unsigned char)m_QualityOfService.Arr[0].ToInteger()));
-        legacy.Arr.push_back(CGXDLMSVariant((unsigned char)m_QualityOfService.Arr[1].ToInteger()));
-        legacy.Arr.push_back(m_NetworkParameters.Arr[7]);
-        return CGXDLMSCosemCodec::ReturnValue(settings, e, DLMS_DATA_TYPE_STRUCTURE, legacy);
+        legacy.Arr.push_back(m_NetworkParameters.GetT3402());
+        legacy.Arr.push_back(m_NetworkParameters.GetT3412());
+        legacy.Arr.push_back((unsigned char)m_QualityOfService.GetSignalQuality());
+        legacy.Arr.push_back((unsigned char)m_QualityOfService.GetSignalLevel());
+        legacy.Arr.push_back((char)m_NetworkParameters.GetQRxlevMinCE());
+        return e.SetTypedValue(settings, DLMS_DATA_TYPE_STRUCTURE, legacy);
     }
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -188,33 +395,38 @@ int CGXDLMSLteMonitoring::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
         ret = GetLogicalName(this, value);
         break;
     case 2:
-        value = m_NetworkParameters;
+        ret = ToVariant(m_NetworkParameters, value);
         break;
     case 3:
-        value = m_QualityOfService;
+        ret = ToVariant(m_QualityOfService, value);
         break;
     }
     if (ret != 0)
-{
-    return ret;
-}
-return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    {
+        return ret;
+    }
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSLteMonitoring::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
     if (m_Version == 0 && e.GetIndex() == 2)
     {
-        if (e.GetValue().vt != DLMS_DATA_TYPE_STRUCTURE || e.GetValue().Arr.size() != 5)
+        static const DLMS_DATA_TYPE types[] = {
+            DLMS_DATA_TYPE_UINT16, DLMS_DATA_TYPE_UINT16, DLMS_DATA_TYPE_UINT8,
+            DLMS_DATA_TYPE_UINT8, DLMS_DATA_TYPE_INT8
+        };
+        std::vector<CGXDLMSVariant> fields;
+        int ret = GetFields(e.GetValue(), types, 5, fields);
+        if (ret != 0)
         {
-            return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            return ret;
         }
-        m_NetworkParameters.Arr[0] = e.GetValue().Arr[0];
-        m_NetworkParameters.Arr[1] = e.GetValue().Arr[1];
-        m_QualityOfService.Arr[0] = (char)e.GetValue().Arr[2].ToInteger();
-        m_QualityOfService.Arr[1] = (char)e.GetValue().Arr[3].ToInteger();
-        // Keep the legacy fifth field in the same slot used by GetValue.
-        m_NetworkParameters.Arr[7] = e.GetValue().Arr[4];
+        m_NetworkParameters.SetT3402(fields[0].uiVal);
+        m_NetworkParameters.SetT3412(fields[1].uiVal);
+        m_QualityOfService.SetSignalQuality((signed char)fields[2].bVal);
+        m_QualityOfService.SetSignalLevel((signed char)fields[3].bVal);
+        m_NetworkParameters.SetQRxlevMinCE(fields[4].cVal);
         return 0;
     }
     DLMS_DATA_TYPE type;
@@ -228,7 +440,7 @@ int CGXDLMSLteMonitoring::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEv
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -236,19 +448,9 @@ int CGXDLMSLteMonitoring::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEv
     switch (e.GetIndex())
     {
     case 2:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_NetworkParameters, value)) != 0)
-        {
-            return ret;
-        }
-        m_NetworkParameters = value;
-        break;
+        return SetNetworkParameters(value);
     case 3:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_QualityOfService, value)) != 0)
-        {
-            return ret;
-        }
-        m_QualityOfService = value;
-        break;
+        return SetQualityOfService(value);
     }
     return 0;
 }
@@ -263,7 +465,7 @@ void CGXDLMSLteMonitoring::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

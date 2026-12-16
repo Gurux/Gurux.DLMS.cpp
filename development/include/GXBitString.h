@@ -37,7 +37,7 @@
 
 #include <string>
 /**
-* Date object. Time part is ignored.
+* DLMS bit string in wire order.
 */
 class CGXBitString
 {
@@ -53,7 +53,7 @@ public:
     CGXBitString(std::string value);
 
     //Convert bit string to string.
-    std::string& ToString();
+    const std::string& ToString() const;
 
     //Convert bit string to Integer.
     int ToInteger(int& value);

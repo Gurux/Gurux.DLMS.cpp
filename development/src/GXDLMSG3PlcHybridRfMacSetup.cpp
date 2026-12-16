@@ -26,10 +26,17 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSG3PlcHybridRfMacSetup.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_SETUP
+
+static const DLMS_DATA_TYPE PosFields[] = {
+    DLMS_DATA_TYPE_UINT16, DLMS_DATA_TYPE_UINT8, DLMS_DATA_TYPE_UINT8,
+    DLMS_DATA_TYPE_UINT8, DLMS_DATA_TYPE_UINT8, DLMS_DATA_TYPE_UINT8,
+    DLMS_DATA_TYPE_UINT8, DLMS_DATA_TYPE_UINT16, DLMS_DATA_TYPE_UINT8,
+    DLMS_DATA_TYPE_UINT8, DLMS_DATA_TYPE_UINT8, DLMS_DATA_TYPE_UINT8
+};
 
 CGXDLMSG3PlcHybridRfMacSetup::CGXDLMSG3PlcHybridRfMacSetup() :
     CGXDLMSObject(DLMS_OBJECT_TYPE_G3_PLC_HYBRID_RF_MAC_SETUP)
@@ -52,8 +59,6 @@ CGXDLMSG3PlcHybridRfMacSetup::CGXDLMSG3PlcHybridRfMacSetup(std::string ln, unsig
 
 void CGXDLMSG3PlcHybridRfMacSetup::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
     m_Version = 1;
     m_MacMaxBeRf = (unsigned char)8;
     m_MacMaxCsmaBackoffsRf = (unsigned char)4;
@@ -79,12 +84,7 @@ void CGXDLMSG3PlcHybridRfMacSetup::Initialize()
     m_MacBroadcastIntervalDurationRf = (unsigned short)400;
     m_MacBroadcastSlotDurationRf = (unsigned char)100;
     m_MacUnicastSlotDurationRf = (unsigned char)100;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("048181FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF80", value);
-    if (ret == 0)
-    {
-        m_MacExtendedBitmapRf = value.strVal;
-    }
+    m_MacExtendedBitmapRf = CGXBitString(std::string(129, '1'));
     m_MacBeaconRandomizationWindowLengthRf = (unsigned short)12000;
     m_MacAdditionalChannelScanTimeRf = (unsigned char)50;
     m_MacMaxCcaAttemptsRetriesRf = (unsigned char)15;
@@ -170,8 +170,7 @@ int CGXDLMSG3PlcHybridRfMacSetup::SetMacPosTableRf(const std::vector<CGXDLMSVari
     CGXDLMSVariant records;
     records.vt = DLMS_DATA_TYPE_ARRAY;
     records.Arr = value;
-    return CGXDLMSCosemCodec::NormalizeArray(records,
-        m_Version == 0 ? "0207120000110011001100110011001100" : "020c1200001100110011001100110011001200001100110011001100", m_MacPosTableRf);
+    return GetRows(records, PosFields, m_Version == 0 ? 7 : 12, m_MacPosTableRf);
 }
 
 unsigned char CGXDLMSG3PlcHybridRfMacSetup::GetMacOperatingModeRf()
@@ -344,14 +343,14 @@ void CGXDLMSG3PlcHybridRfMacSetup::SetMacUnicastSlotDurationRf(unsigned char val
     m_MacUnicastSlotDurationRf = value;
 }
 
-std::string& CGXDLMSG3PlcHybridRfMacSetup::GetMacExtendedBitmapRf()
+const std::string& CGXDLMSG3PlcHybridRfMacSetup::GetMacExtendedBitmapRf() const
 {
-    return m_MacExtendedBitmapRf;
+    return m_MacExtendedBitmapRf.ToString();
 }
 
 int CGXDLMSG3PlcHybridRfMacSetup::SetMacExtendedBitmapRf(const std::string& value)
 {
-    m_MacExtendedBitmapRf = value;
+    m_MacExtendedBitmapRf = CGXBitString(value);
     return 0;
 }
 
@@ -479,7 +478,7 @@ int CGXDLMSG3PlcHybridRfMacSetup::GetPosTableEntry(CGXDLMSClient* client, unsign
 {
     CGXDLMSVariant argument0(shortAddress);
     CGXDLMSVariant parameters(argument0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 1, parameters, reply);
+    return MethodRequest(client, 1, parameters, reply);
 }
 
 int CGXDLMSG3PlcHybridRfMacSetup::GetAttributeCount()
@@ -660,7 +659,7 @@ int CGXDLMSG3PlcHybridRfMacSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSVal
         {
             bits.strVal += (ttl & (1u << bit)) != 0 ? '1' : '0';
         }
-        return CGXDLMSCosemCodec::ReturnValue(settings, e, DLMS_DATA_TYPE_BIT_STRING, bits);
+        return e.SetTypedValue(settings, DLMS_DATA_TYPE_BIT_STRING, bits);
     }
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
@@ -712,8 +711,7 @@ int CGXDLMSG3PlcHybridRfMacSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSVal
                 row.Arr.push_back(CGXDLMSVariant((unsigned char)0));
             }
         }
-        ret = CGXDLMSCosemCodec::NormalizeArray(value,
-            m_Version == 0 ? "0207120000110011001100110011001100" : "020c1200001100110011001100110011001200001100110011001100", value.Arr);
+        ret = GetRows(value, PosFields, m_Version == 0 ? 7 : 12, value.Arr);
         break;
     case 9:
         value = m_MacOperatingModeRf;
@@ -768,7 +766,7 @@ int CGXDLMSG3PlcHybridRfMacSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSVal
         value = m_MacUnicastSlotDurationRf;
         break;
     case 26:
-        value = m_MacExtendedBitmapRf;
+        value = m_MacExtendedBitmapRf.ToString();
         value.vt = DLMS_DATA_TYPE_BIT_STRING;
         break;
     case 27:
@@ -812,7 +810,7 @@ int CGXDLMSG3PlcHybridRfMacSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSVal
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSG3PlcHybridRfMacSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -849,7 +847,7 @@ int CGXDLMSG3PlcHybridRfMacSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLM
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -928,7 +926,7 @@ int CGXDLMSG3PlcHybridRfMacSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLM
         m_MacUnicastSlotDurationRf = (unsigned char)value.bVal;
         break;
     case 26:
-        m_MacExtendedBitmapRf = value.strVal;
+        m_MacExtendedBitmapRf = CGXBitString(value.strVal);
         break;
     case 27:
         m_MacBeaconRandomizationWindowLengthRf = (unsigned short)value.uiVal;
@@ -980,7 +978,7 @@ void CGXDLMSG3PlcHybridRfMacSetup::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }
@@ -999,13 +997,13 @@ int CGXDLMSG3PlcHybridRfMacSetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValue
         return 0;
     }
     CGXDLMSVariant address;
-    if (CGXDLMSCosemCodec::Normalize(e.GetParameters(), DLMS_DATA_TYPE_UINT16, address) != 0)
+    if (Normalize(e.GetParameters(), DLMS_DATA_TYPE_UINT16, address) != 0)
     {
         e.SetError(DLMS_ERROR_CODE_UNMATCH_TYPE);
         return 0;
     }
     CGXDLMSVariant snapshot;
-    int ret = CGXDLMSCosemCodec::ReadAttribute(settings, this, 8, snapshot);
+    int ret = CGXDLMSObject::ReadAttribute(settings, this, 8, snapshot);
     if (ret != 0)
     {
         e.SetError((DLMS_ERROR_CODE)ret);
@@ -1026,7 +1024,7 @@ int CGXDLMSG3PlcHybridRfMacSetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValue
             result.Arr.push_back(*it);
         }
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, DLMS_DATA_TYPE_ARRAY, result);
+    return e.SetTypedValue(settings, DLMS_DATA_TYPE_ARRAY, result);
 }
 
 #endif //DLMS_IGNORE_G3_PLC_HYBRID_RF_MAC_SETUP

@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSIsoIec14908Diagnostic.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_ISO_IEC_14908_DIAGNOSTIC
@@ -147,7 +147,7 @@ void CGXDLMSIsoIec14908Diagnostic::SetFrequencyInvalid(unsigned short value)
 int CGXDLMSIsoIec14908Diagnostic::Reset(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant parameters((char)0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 1, parameters, reply);
+    return MethodRequest(client, 1, parameters, reply);
 }
 
 int CGXDLMSIsoIec14908Diagnostic::GetAttributeCount()
@@ -270,7 +270,7 @@ int CGXDLMSIsoIec14908Diagnostic::GetValue(CGXDLMSSettings& settings, CGXDLMSVal
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSIsoIec14908Diagnostic::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -286,7 +286,7 @@ int CGXDLMSIsoIec14908Diagnostic::SetValue(CGXDLMSSettings& /*settings*/, CGXDLM
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -331,7 +331,7 @@ void CGXDLMSIsoIec14908Diagnostic::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }
@@ -354,7 +354,7 @@ int CGXDLMSIsoIec14908Diagnostic::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSV
         e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
         return 0;
     }
-    if (!CGXDLMSCosemCodec::IsResetParameter(e.GetParameters()))
+    if (!IsResetParameter(e.GetParameters()))
     {
         e.SetError(DLMS_ERROR_CODE_UNMATCH_TYPE);
         return 0;

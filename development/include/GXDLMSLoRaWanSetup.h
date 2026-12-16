@@ -36,13 +36,61 @@ class CGXDLMSClient;
 
 #ifndef DLMS_IGNORE_LORA_WAN_SETUP
 
+class CGXLoRaWanDeviceOperation
+{
+    unsigned short m_TotalJoinRequestCounter;
+    unsigned short m_TimeSinceLastJoinRequest;
+    unsigned short m_TimeSinceLastJoinAccept;
+
+public:
+    CGXLoRaWanDeviceOperation();
+
+    unsigned short GetTotalJoinRequestCounter() const;
+    void SetTotalJoinRequestCounter(unsigned short value);
+
+    unsigned short GetTimeSinceLastJoinRequest() const;
+    void SetTimeSinceLastJoinRequest(unsigned short value);
+
+    unsigned short GetTimeSinceLastJoinAccept() const;
+    void SetTimeSinceLastJoinAccept(unsigned short value);
+};
+
+class CGXLoRaWanModemVersions
+{
+    CGXByteBuffer m_HardwareVersion;
+    CGXByteBuffer m_SoftwareVersion;
+    CGXByteBuffer m_RegionalParametersVersion;
+    CGXByteBuffer m_ProtocolVersion;
+
+public:
+    CGXLoRaWanModemVersions();
+
+    const CGXByteBuffer& GetHardwareVersion() const;
+    CGXByteBuffer& GetHardwareVersion();
+    void SetHardwareVersion(const CGXByteBuffer& value);
+
+    const CGXByteBuffer& GetSoftwareVersion() const;
+    CGXByteBuffer& GetSoftwareVersion();
+    void SetSoftwareVersion(const CGXByteBuffer& value);
+
+    const CGXByteBuffer& GetRegionalParametersVersion() const;
+    CGXByteBuffer& GetRegionalParametersVersion();
+    void SetRegionalParametersVersion(const CGXByteBuffer& value);
+
+    const CGXByteBuffer& GetProtocolVersion() const;
+    CGXByteBuffer& GetProtocolVersion();
+    void SetProtocolVersion(const CGXByteBuffer& value);
+};
+
 /**
  * @brief COSEM interface class 128: LoRaWanSetup.
- * @note Composite attributes retain their decoded COSEM array/structure types.
- *       Instances own their values; callers synchronize concurrent access.
+ * @note Instances own their values. Callers synchronize concurrent access.
  */
 class CGXDLMSLoRaWanSetup : public CGXDLMSObject
 {
+    static int Assign(CGXLoRaWanDeviceOperation& data, const CGXDLMSVariant& value);
+    static int Assign(CGXLoRaWanModemVersions& data, const CGXDLMSVariant& value);
+
     void Initialize();
     /** COSEM ENUM value for Class. */
     DLMS_LORA_WAN_CLASS m_Class;
@@ -55,9 +103,9 @@ class CGXDLMSLoRaWanSetup : public CGXDLMSObject
     /** COSEM ENUM value for RegionalParameters. */
     DLMS_LORA_WAN_REGION m_RegionalParameters;
     /** COSEM STRUCTURE value for DeviceOperation. */
-    CGXDLMSVariant m_DeviceOperation;
+    CGXLoRaWanDeviceOperation m_DeviceOperation;
     /** COSEM STRUCTURE value for ModemVersions. */
-    CGXDLMSVariant m_ModemVersions;
+    CGXLoRaWanModemVersions m_ModemVersions;
     /** COSEM UINT32 value for DeviceAddress. */
     uint32_t m_DeviceAddress;
     /** COSEM ENUM value for JoinStrategy. */
@@ -115,19 +163,23 @@ public:
 
     /** @brief Returns DeviceOperation (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetDeviceOperation();
+    CGXLoRaWanDeviceOperation& GetDeviceOperation();
     /** @brief Updates DeviceOperation.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetDeviceOperation(const CGXDLMSVariant& value);
+    /** Copy the typed DeviceOperation without constructing a protocol value. */
+    int SetDeviceOperation(const CGXLoRaWanDeviceOperation& value);
 
     /** @brief Returns ModemVersions (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetModemVersions();
+    CGXLoRaWanModemVersions& GetModemVersions();
     /** @brief Updates ModemVersions.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetModemVersions(const CGXDLMSVariant& value);
+    /** Copy the typed ModemVersions without constructing a protocol value. */
+    int SetModemVersions(const CGXLoRaWanModemVersions& value);
 
     /** @brief Returns DeviceAddress (COSEM UINT32).
      * @return Current protocol value. */

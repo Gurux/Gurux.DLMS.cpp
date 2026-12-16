@@ -641,6 +641,10 @@ CGXDLMSVariant::CGXDLMSVariant(const CGXDLMSVariant& value)
 
 CGXDLMSVariant& CGXDLMSVariant::operator=(const CGXDLMSVariant& value)
 {
+    if (this == &value)
+    {
+        return *this;
+    }
     Clear();
     //If Octect String, copy byte buffer.
     if (value.vt == DLMS_DATA_TYPE_OCTET_STRING)

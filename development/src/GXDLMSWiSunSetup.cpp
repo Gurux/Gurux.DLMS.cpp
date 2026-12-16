@@ -26,10 +26,114 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSWiSunSetup.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_WI_SUN_SETUP
+
+CGXWiSunChannelPlan::CGXWiSunChannelPlan() :
+    m_RegulatoryDomainIdentifier(0),
+    m_OperatingClassDesignator(0)
+{
+}
+
+unsigned char CGXWiSunChannelPlan::GetRegulatoryDomainIdentifier() const
+{
+    return m_RegulatoryDomainIdentifier;
+}
+
+void CGXWiSunChannelPlan::SetRegulatoryDomainIdentifier(unsigned char value)
+{
+    m_RegulatoryDomainIdentifier = value;
+}
+
+unsigned char CGXWiSunChannelPlan::GetOperatingClassDesignator() const
+{
+    return m_OperatingClassDesignator;
+}
+
+void CGXWiSunChannelPlan::SetOperatingClassDesignator(unsigned char value)
+{
+    m_OperatingClassDesignator = value;
+}
+
+CGXWiSunChannelExclusions::CGXWiSunChannelExclusions() :
+    m_NumberOfChannels(0)
+{
+}
+
+unsigned short CGXWiSunChannelExclusions::GetNumberOfChannels() const
+{
+    return m_NumberOfChannels;
+}
+
+void CGXWiSunChannelExclusions::SetNumberOfChannels(unsigned short value)
+{
+    m_NumberOfChannels = value;
+}
+
+const CGXBitString& CGXWiSunChannelExclusions::GetExcludedChannels() const
+{
+    return m_ExcludedChannels;
+}
+
+void CGXWiSunChannelExclusions::SetExcludedChannels(const CGXBitString& value)
+{
+    m_ExcludedChannels = value;
+}
+
+static int ToVariant(const CGXWiSunChannelPlan& data, CGXDLMSVariant& value)
+{
+    value.Clear();
+    value.vt = DLMS_DATA_TYPE_STRUCTURE;
+    value.Arr.resize(2);
+    value.Arr[0] = data.GetRegulatoryDomainIdentifier();
+    value.Arr[1] = data.GetOperatingClassDesignator();
+    return 0;
+}
+
+int CGXDLMSWiSunSetup::Assign(CGXWiSunChannelPlan& data, const CGXDLMSVariant& value)
+{
+    static const DLMS_DATA_TYPE types[] = {
+        DLMS_DATA_TYPE_UINT8, DLMS_DATA_TYPE_UINT8
+    };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, sizeof(types) / sizeof(types[0]), fields);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    data.SetRegulatoryDomainIdentifier(fields[0].bVal);
+    data.SetOperatingClassDesignator(fields[1].bVal);
+    return 0;
+}
+
+static int ToVariant(const CGXWiSunChannelExclusions& data, CGXDLMSVariant& value)
+{
+    value.Clear();
+    value.vt = DLMS_DATA_TYPE_STRUCTURE;
+    value.Arr.resize(2);
+    value.Arr[0] = data.GetNumberOfChannels();
+    value.Arr[1].vt = DLMS_DATA_TYPE_BIT_STRING;
+    value.Arr[1].strVal = data.GetExcludedChannels().ToString();
+    return 0;
+}
+
+int CGXDLMSWiSunSetup::Assign(CGXWiSunChannelExclusions& data, const CGXDLMSVariant& value)
+{
+    static const DLMS_DATA_TYPE types[] = {
+        DLMS_DATA_TYPE_UINT16, DLMS_DATA_TYPE_BIT_STRING
+    };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, sizeof(types) / sizeof(types[0]), fields);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    data.SetNumberOfChannels(fields[0].uiVal);
+    data.SetExcludedChannels(CGXBitString(fields[1].strVal));
+    return 0;
+}
 
 CGXDLMSWiSunSetup::CGXDLMSWiSunSetup() :
     CGXDLMSObject(DLMS_OBJECT_TYPE_WI_SUN_SETUP)
@@ -52,8 +156,6 @@ CGXDLMSWiSunSetup::CGXDLMSWiSunSetup(std::string ln, unsigned short sn) :
 
 void CGXDLMSWiSunSetup::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
     m_Version = 0;
     m_NetworkName.Clear();
     m_RoutingMethod = (DLMS_WI_SUN_ROUTING_METHOD)1;
@@ -64,21 +166,9 @@ void CGXDLMSWiSunSetup::Initialize()
     m_DataMessageMaximumInterval = (unsigned char)3;
     m_DefaultDioIntervalMinimum = (unsigned char)0;
     m_DefaultDioIntervalDoublings = (unsigned char)0;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("020211001100", value);
-    if (ret == 0)
-    {
-        m_ChannelPlan = value;
-    }
     m_ChannelFunction = (DLMS_WI_SUN_CHANNEL_FUNCTION)0;
     m_ExcludedChannels.Clear();
     m_JoinState = (DLMS_WI_SUN_JOIN_STATE)0;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("02021200000400", value);
-    if (ret == 0)
-    {
-        m_RegulatoryChannelExclusions = value;
-    }
 }
 
 CGXByteBuffer& CGXDLMSWiSunSetup::GetNetworkName()
@@ -177,20 +267,20 @@ void CGXDLMSWiSunSetup::SetDefaultDioIntervalDoublings(unsigned char value)
     m_DefaultDioIntervalDoublings = value;
 }
 
-CGXDLMSVariant& CGXDLMSWiSunSetup::GetChannelPlan()
+CGXWiSunChannelPlan& CGXDLMSWiSunSetup::GetChannelPlan()
 {
     return m_ChannelPlan;
 }
 
+int CGXDLMSWiSunSetup::SetChannelPlan(const CGXWiSunChannelPlan& value)
+{
+    m_ChannelPlan = value;
+    return 0;
+}
+
 int CGXDLMSWiSunSetup::SetChannelPlan(const CGXDLMSVariant& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_ChannelPlan, normalized);
-    if (ret == 0)
-    {
-        m_ChannelPlan = normalized;
-    }
-    return ret;
+    return Assign(m_ChannelPlan, value);
 }
 
 DLMS_WI_SUN_CHANNEL_FUNCTION CGXDLMSWiSunSetup::GetChannelFunction()
@@ -224,26 +314,26 @@ void CGXDLMSWiSunSetup::SetJoinState(DLMS_WI_SUN_JOIN_STATE value)
     m_JoinState = value;
 }
 
-CGXDLMSVariant& CGXDLMSWiSunSetup::GetRegulatoryChannelExclusions()
+CGXWiSunChannelExclusions& CGXDLMSWiSunSetup::GetRegulatoryChannelExclusions()
 {
     return m_RegulatoryChannelExclusions;
 }
 
+int CGXDLMSWiSunSetup::SetRegulatoryChannelExclusions(const CGXWiSunChannelExclusions& value)
+{
+    m_RegulatoryChannelExclusions = value;
+    return 0;
+}
+
 int CGXDLMSWiSunSetup::SetRegulatoryChannelExclusions(const CGXDLMSVariant& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_RegulatoryChannelExclusions, normalized);
-    if (ret == 0)
-    {
-        m_RegulatoryChannelExclusions = normalized;
-    }
-    return ret;
+    return Assign(m_RegulatoryChannelExclusions, value);
 }
 
 int CGXDLMSWiSunSetup::ResetJoinState(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant parameters((char)0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 1, parameters, reply);
+    return MethodRequest(client, 1, parameters, reply);
 }
 
 int CGXDLMSWiSunSetup::GetAttributeCount()
@@ -371,7 +461,7 @@ int CGXDLMSWiSunSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg&
         value = m_DefaultDioIntervalDoublings;
         break;
     case 11:
-        value = m_ChannelPlan;
+        ret = ToVariant(m_ChannelPlan, value);
         break;
     case 12:
         value = (unsigned char)m_ChannelFunction;
@@ -385,14 +475,14 @@ int CGXDLMSWiSunSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg&
         value.vt = DLMS_DATA_TYPE_ENUM;
         break;
     case 15:
-        value = m_RegulatoryChannelExclusions;
+        ret = ToVariant(m_RegulatoryChannelExclusions, value);
         break;
     }
     if (ret != 0)
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSWiSunSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -433,7 +523,7 @@ int CGXDLMSWiSunSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEvent
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -472,12 +562,7 @@ int CGXDLMSWiSunSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEvent
         m_DefaultDioIntervalDoublings = (unsigned char)value.bVal;
         break;
     case 11:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_ChannelPlan, value)) != 0)
-        {
-            return ret;
-        }
-        m_ChannelPlan = value;
-        break;
+        return SetChannelPlan(value);
     case 12:
         m_ChannelFunction = (DLMS_WI_SUN_CHANNEL_FUNCTION)value.bVal;
         break;
@@ -488,12 +573,7 @@ int CGXDLMSWiSunSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEvent
         m_JoinState = (DLMS_WI_SUN_JOIN_STATE)value.bVal;
         break;
     case 15:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_RegulatoryChannelExclusions, value)) != 0)
-        {
-            return ret;
-        }
-        m_RegulatoryChannelExclusions = value;
-        break;
+        return SetRegulatoryChannelExclusions(value);
     }
     return 0;
 }
@@ -508,7 +588,7 @@ void CGXDLMSWiSunSetup::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }
@@ -526,7 +606,7 @@ int CGXDLMSWiSunSetup::Invoke(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventAr
         e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
         return 0;
     }
-    if (!CGXDLMSCosemCodec::IsResetParameter(e.GetParameters()))
+    if (!IsResetParameter(e.GetParameters()))
     {
         e.SetError(DLMS_ERROR_CODE_UNMATCH_TYPE);
         return 0;

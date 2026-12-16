@@ -26,10 +26,366 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSCoAPDiagnostic.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_COAP_DIAGNOSTIC
+
+CGXCoapMessagesCounter::CGXCoapMessagesCounter() :
+    m_Tx(0),
+    m_Rx(0),
+    m_TxResend(0),
+    m_TxReset(0),
+    m_RxReset(0),
+    m_TxAck(0),
+    m_RxAck(0),
+    m_RxDrop(0),
+    m_TxNonPiggybacked(0),
+    m_MaxRtxExceeded(0)
+{
+}
+
+unsigned int CGXCoapMessagesCounter::GetTx() const
+{
+    return m_Tx;
+}
+
+void CGXCoapMessagesCounter::SetTx(unsigned int value)
+{
+    m_Tx = value;
+}
+
+unsigned int CGXCoapMessagesCounter::GetRx() const
+{
+    return m_Rx;
+}
+
+void CGXCoapMessagesCounter::SetRx(unsigned int value)
+{
+    m_Rx = value;
+}
+
+unsigned int CGXCoapMessagesCounter::GetTxResend() const
+{
+    return m_TxResend;
+}
+
+void CGXCoapMessagesCounter::SetTxResend(unsigned int value)
+{
+    m_TxResend = value;
+}
+
+unsigned int CGXCoapMessagesCounter::GetTxReset() const
+{
+    return m_TxReset;
+}
+
+void CGXCoapMessagesCounter::SetTxReset(unsigned int value)
+{
+    m_TxReset = value;
+}
+
+unsigned int CGXCoapMessagesCounter::GetRxReset() const
+{
+    return m_RxReset;
+}
+
+void CGXCoapMessagesCounter::SetRxReset(unsigned int value)
+{
+    m_RxReset = value;
+}
+
+unsigned int CGXCoapMessagesCounter::GetTxAck() const
+{
+    return m_TxAck;
+}
+
+void CGXCoapMessagesCounter::SetTxAck(unsigned int value)
+{
+    m_TxAck = value;
+}
+
+unsigned int CGXCoapMessagesCounter::GetRxAck() const
+{
+    return m_RxAck;
+}
+
+void CGXCoapMessagesCounter::SetRxAck(unsigned int value)
+{
+    m_RxAck = value;
+}
+
+unsigned int CGXCoapMessagesCounter::GetRxDrop() const
+{
+    return m_RxDrop;
+}
+
+void CGXCoapMessagesCounter::SetRxDrop(unsigned int value)
+{
+    m_RxDrop = value;
+}
+
+unsigned int CGXCoapMessagesCounter::GetTxNonPiggybacked() const
+{
+    return m_TxNonPiggybacked;
+}
+
+void CGXCoapMessagesCounter::SetTxNonPiggybacked(unsigned int value)
+{
+    m_TxNonPiggybacked = value;
+}
+
+unsigned int CGXCoapMessagesCounter::GetMaxRtxExceeded() const
+{
+    return m_MaxRtxExceeded;
+}
+
+void CGXCoapMessagesCounter::SetMaxRtxExceeded(unsigned int value)
+{
+    m_MaxRtxExceeded = value;
+}
+
+CGXCoapRequestResponseCounter::CGXCoapRequestResponseCounter() :
+    m_RxRequests(0),
+    m_TxRequests(0),
+    m_RxResponse(0),
+    m_TxResponse(0),
+    m_TxClientError(0),
+    m_RxClientError(0),
+    m_TxServerError(0),
+    m_RxServerError(0)
+{
+}
+
+unsigned int CGXCoapRequestResponseCounter::GetRxRequests() const
+{
+    return m_RxRequests;
+}
+
+void CGXCoapRequestResponseCounter::SetRxRequests(unsigned int value)
+{
+    m_RxRequests = value;
+}
+
+unsigned int CGXCoapRequestResponseCounter::GetTxRequests() const
+{
+    return m_TxRequests;
+}
+
+void CGXCoapRequestResponseCounter::SetTxRequests(unsigned int value)
+{
+    m_TxRequests = value;
+}
+
+unsigned int CGXCoapRequestResponseCounter::GetRxResponse() const
+{
+    return m_RxResponse;
+}
+
+void CGXCoapRequestResponseCounter::SetRxResponse(unsigned int value)
+{
+    m_RxResponse = value;
+}
+
+unsigned int CGXCoapRequestResponseCounter::GetTxResponse() const
+{
+    return m_TxResponse;
+}
+
+void CGXCoapRequestResponseCounter::SetTxResponse(unsigned int value)
+{
+    m_TxResponse = value;
+}
+
+unsigned int CGXCoapRequestResponseCounter::GetTxClientError() const
+{
+    return m_TxClientError;
+}
+
+void CGXCoapRequestResponseCounter::SetTxClientError(unsigned int value)
+{
+    m_TxClientError = value;
+}
+
+unsigned int CGXCoapRequestResponseCounter::GetRxClientError() const
+{
+    return m_RxClientError;
+}
+
+void CGXCoapRequestResponseCounter::SetRxClientError(unsigned int value)
+{
+    m_RxClientError = value;
+}
+
+unsigned int CGXCoapRequestResponseCounter::GetTxServerError() const
+{
+    return m_TxServerError;
+}
+
+void CGXCoapRequestResponseCounter::SetTxServerError(unsigned int value)
+{
+    m_TxServerError = value;
+}
+
+unsigned int CGXCoapRequestResponseCounter::GetRxServerError() const
+{
+    return m_RxServerError;
+}
+
+void CGXCoapRequestResponseCounter::SetRxServerError(unsigned int value)
+{
+    m_RxServerError = value;
+}
+
+CGXCoapBtCounter::CGXCoapBtCounter() :
+    m_BlockWiseTransferStarted(0),
+    m_BlockWiseTransferCompleted(0),
+    m_BlockWiseTransferTimeout(0)
+{
+}
+
+unsigned int CGXCoapBtCounter::GetBlockWiseTransferStarted() const
+{
+    return m_BlockWiseTransferStarted;
+}
+
+void CGXCoapBtCounter::SetBlockWiseTransferStarted(unsigned int value)
+{
+    m_BlockWiseTransferStarted = value;
+}
+
+unsigned int CGXCoapBtCounter::GetBlockWiseTransferCompleted() const
+{
+    return m_BlockWiseTransferCompleted;
+}
+
+void CGXCoapBtCounter::SetBlockWiseTransferCompleted(unsigned int value)
+{
+    m_BlockWiseTransferCompleted = value;
+}
+
+unsigned int CGXCoapBtCounter::GetBlockWiseTransferTimeout() const
+{
+    return m_BlockWiseTransferTimeout;
+}
+
+void CGXCoapBtCounter::SetBlockWiseTransferTimeout(unsigned int value)
+{
+    m_BlockWiseTransferTimeout = value;
+}
+
+static int ToVariant(const CGXCoapMessagesCounter& counter, CGXDLMSVariant& value)
+{
+    value.Clear();
+    value.vt = DLMS_DATA_TYPE_STRUCTURE;
+    value.Arr.resize(10);
+    value.Arr[0] = counter.GetTx();
+    value.Arr[1] = counter.GetRx();
+    value.Arr[2] = counter.GetTxResend();
+    value.Arr[3] = counter.GetTxReset();
+    value.Arr[4] = counter.GetRxReset();
+    value.Arr[5] = counter.GetTxAck();
+    value.Arr[6] = counter.GetRxAck();
+    value.Arr[7] = counter.GetRxDrop();
+    value.Arr[8] = counter.GetTxNonPiggybacked();
+    value.Arr[9] = counter.GetMaxRtxExceeded();
+    return 0;
+}
+
+int CGXDLMSCoAPDiagnostic::Assign(CGXCoapMessagesCounter& counter, const CGXDLMSVariant& value)
+{
+    static const DLMS_DATA_TYPE types[] = {
+        DLMS_DATA_TYPE_UINT32, DLMS_DATA_TYPE_UINT32, DLMS_DATA_TYPE_UINT32,
+        DLMS_DATA_TYPE_UINT32, DLMS_DATA_TYPE_UINT32, DLMS_DATA_TYPE_UINT32,
+        DLMS_DATA_TYPE_UINT32, DLMS_DATA_TYPE_UINT32, DLMS_DATA_TYPE_UINT32,
+        DLMS_DATA_TYPE_UINT32
+    };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, sizeof(types) / sizeof(types[0]), fields);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    counter.SetTx((unsigned int)fields[0].ulVal);
+    counter.SetRx((unsigned int)fields[1].ulVal);
+    counter.SetTxResend((unsigned int)fields[2].ulVal);
+    counter.SetTxReset((unsigned int)fields[3].ulVal);
+    counter.SetRxReset((unsigned int)fields[4].ulVal);
+    counter.SetTxAck((unsigned int)fields[5].ulVal);
+    counter.SetRxAck((unsigned int)fields[6].ulVal);
+    counter.SetRxDrop((unsigned int)fields[7].ulVal);
+    counter.SetTxNonPiggybacked((unsigned int)fields[8].ulVal);
+    counter.SetMaxRtxExceeded((unsigned int)fields[9].ulVal);
+    return 0;
+}
+
+static int ToVariant(const CGXCoapRequestResponseCounter& counter, CGXDLMSVariant& value)
+{
+    value.Clear();
+    value.vt = DLMS_DATA_TYPE_STRUCTURE;
+    value.Arr.resize(8);
+    value.Arr[0] = counter.GetRxRequests();
+    value.Arr[1] = counter.GetTxRequests();
+    value.Arr[2] = counter.GetRxResponse();
+    value.Arr[3] = counter.GetTxResponse();
+    value.Arr[4] = counter.GetTxClientError();
+    value.Arr[5] = counter.GetRxClientError();
+    value.Arr[6] = counter.GetTxServerError();
+    value.Arr[7] = counter.GetRxServerError();
+    return 0;
+}
+
+int CGXDLMSCoAPDiagnostic::Assign(CGXCoapRequestResponseCounter& counter, const CGXDLMSVariant& value)
+{
+    static const DLMS_DATA_TYPE types[] = {
+        DLMS_DATA_TYPE_UINT32, DLMS_DATA_TYPE_UINT32, DLMS_DATA_TYPE_UINT32,
+        DLMS_DATA_TYPE_UINT32, DLMS_DATA_TYPE_UINT32, DLMS_DATA_TYPE_UINT32,
+        DLMS_DATA_TYPE_UINT32, DLMS_DATA_TYPE_UINT32
+    };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, sizeof(types) / sizeof(types[0]), fields);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    counter.SetRxRequests((unsigned int)fields[0].ulVal);
+    counter.SetTxRequests((unsigned int)fields[1].ulVal);
+    counter.SetRxResponse((unsigned int)fields[2].ulVal);
+    counter.SetTxResponse((unsigned int)fields[3].ulVal);
+    counter.SetTxClientError((unsigned int)fields[4].ulVal);
+    counter.SetRxClientError((unsigned int)fields[5].ulVal);
+    counter.SetTxServerError((unsigned int)fields[6].ulVal);
+    counter.SetRxServerError((unsigned int)fields[7].ulVal);
+    return 0;
+}
+
+static int ToVariant(const CGXCoapBtCounter& counter, CGXDLMSVariant& value)
+{
+    value.Clear();
+    value.vt = DLMS_DATA_TYPE_STRUCTURE;
+    value.Arr.resize(3);
+    value.Arr[0] = counter.GetBlockWiseTransferStarted();
+    value.Arr[1] = counter.GetBlockWiseTransferCompleted();
+    value.Arr[2] = counter.GetBlockWiseTransferTimeout();
+    return 0;
+}
+
+int CGXDLMSCoAPDiagnostic::Assign(CGXCoapBtCounter& counter, const CGXDLMSVariant& value)
+{
+    static const DLMS_DATA_TYPE types[] = {
+        DLMS_DATA_TYPE_UINT32, DLMS_DATA_TYPE_UINT32, DLMS_DATA_TYPE_UINT32
+    };
+    std::vector<CGXDLMSVariant> fields;
+    int ret = GetFields(value, types, sizeof(types) / sizeof(types[0]), fields);
+    if (ret != 0)
+    {
+        return ret;
+    }
+    counter.SetBlockWiseTransferStarted((unsigned int)fields[0].ulVal);
+    counter.SetBlockWiseTransferCompleted((unsigned int)fields[1].ulVal);
+    counter.SetBlockWiseTransferTimeout((unsigned int)fields[2].ulVal);
+    return 0;
+}
 
 CGXDLMSCoAPDiagnostic::CGXDLMSCoAPDiagnostic() :
     CGXDLMSObject(DLMS_OBJECT_TYPE_COAP_DIAGNOSTIC)
@@ -52,103 +408,77 @@ CGXDLMSCoAPDiagnostic::CGXDLMSCoAPDiagnostic(std::string ln, unsigned short sn) 
 
 void CGXDLMSCoAPDiagnostic::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
     m_Version = 0;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("020A0600000000060000000006000000000600000000060000000006000000000600000000060000000006000000000600000000", value);
-    if (ret == 0)
-    {
-        m_MessagesCounter = value;
-    }
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("020806000000000600000000060000000006000000000600000000060000000006000000000600000000", value);
-    if (ret == 0)
-    {
-        m_RequestResponseCounter = value;
-    }
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("0203060000000006000000000600000000", value);
-    if (ret == 0)
-    {
-        m_BtCounter = value;
-    }
-    m_CaptureTime.Clear();
-    m_CaptureTime.vt = DLMS_DATA_TYPE_STRUCTURE;
-    m_CaptureTime.Arr.push_back(CGXDLMSVariant((unsigned char)0));
-    CGXDateTime timestamp;
-    timestamp.SetSkip((DATETIME_SKIPS)0x3FF);
-    m_CaptureTime.Arr.push_back(CGXDLMSVariant(timestamp));
 }
 
-CGXDLMSVariant& CGXDLMSCoAPDiagnostic::GetMessagesCounter()
+CGXCoapMessagesCounter& CGXDLMSCoAPDiagnostic::GetMessagesCounter()
 {
     return m_MessagesCounter;
 }
 
-int CGXDLMSCoAPDiagnostic::SetMessagesCounter(const CGXDLMSVariant& value)
+int CGXDLMSCoAPDiagnostic::SetMessagesCounter(const CGXCoapMessagesCounter& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_MessagesCounter, normalized);
-    if (ret == 0)
-    {
-        m_MessagesCounter = normalized;
-    }
-    return ret;
+    m_MessagesCounter = value;
+    return 0;
 }
 
-CGXDLMSVariant& CGXDLMSCoAPDiagnostic::GetRequestResponseCounter()
+int CGXDLMSCoAPDiagnostic::SetMessagesCounter(const CGXDLMSVariant& value)
+{
+    return Assign(m_MessagesCounter, value);
+}
+
+CGXCoapRequestResponseCounter& CGXDLMSCoAPDiagnostic::GetRequestResponseCounter()
 {
     return m_RequestResponseCounter;
 }
 
-int CGXDLMSCoAPDiagnostic::SetRequestResponseCounter(const CGXDLMSVariant& value)
+int CGXDLMSCoAPDiagnostic::SetRequestResponseCounter(const CGXCoapRequestResponseCounter& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_RequestResponseCounter, normalized);
-    if (ret == 0)
-    {
-        m_RequestResponseCounter = normalized;
-    }
-    return ret;
+    m_RequestResponseCounter = value;
+    return 0;
 }
 
-CGXDLMSVariant& CGXDLMSCoAPDiagnostic::GetBtCounter()
+int CGXDLMSCoAPDiagnostic::SetRequestResponseCounter(const CGXDLMSVariant& value)
+{
+    return Assign(m_RequestResponseCounter, value);
+}
+
+CGXCoapBtCounter& CGXDLMSCoAPDiagnostic::GetBtCounter()
 {
     return m_BtCounter;
 }
 
-int CGXDLMSCoAPDiagnostic::SetBtCounter(const CGXDLMSVariant& value)
+int CGXDLMSCoAPDiagnostic::SetBtCounter(const CGXCoapBtCounter& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_BtCounter, normalized);
-    if (ret == 0)
-    {
-        m_BtCounter = normalized;
-    }
-    return ret;
+    m_BtCounter = value;
+    return 0;
 }
 
-CGXDLMSVariant& CGXDLMSCoAPDiagnostic::GetCaptureTime()
+int CGXDLMSCoAPDiagnostic::SetBtCounter(const CGXDLMSVariant& value)
+{
+    return Assign(m_BtCounter, value);
+}
+
+CGXDLMSCaptureTime& CGXDLMSCoAPDiagnostic::GetCaptureTime()
 {
     return m_CaptureTime;
 }
 
+int CGXDLMSCoAPDiagnostic::SetCaptureTime(const CGXDLMSCaptureTime& value)
+{
+    m_CaptureTime = value;
+    return 0;
+}
+
 int CGXDLMSCoAPDiagnostic::SetCaptureTime(const CGXDLMSVariant& value)
 {
-    CGXDLMSVariant normalized;
-    int ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_CaptureTime, normalized);
-    if (ret == 0)
-    {
-        m_CaptureTime = normalized;
-    }
-    return ret;
+    return AssignCaptureTime(m_CaptureTime, value);
 }
 
 int CGXDLMSCoAPDiagnostic::Reset(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant parameters((char)0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 1, parameters, reply);
+    return MethodRequest(client, 1, parameters, reply);
 }
 
 int CGXDLMSCoAPDiagnostic::GetAttributeCount()
@@ -218,23 +548,23 @@ int CGXDLMSCoAPDiagnostic::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEvent
         ret = GetLogicalName(this, value);
         break;
     case 2:
-        value = m_MessagesCounter;
+        ret = ToVariant(m_MessagesCounter, value);
         break;
     case 3:
-        value = m_RequestResponseCounter;
+        ret = ToVariant(m_RequestResponseCounter, value);
         break;
     case 4:
-        value = m_BtCounter;
+        ret = ToVariant(m_BtCounter, value);
         break;
     case 5:
-        value = m_CaptureTime;
+        ret = m_CaptureTime.ToVariant(value);
         break;
     }
     if (ret != 0)
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSCoAPDiagnostic::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -250,7 +580,7 @@ int CGXDLMSCoAPDiagnostic::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueE
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -258,33 +588,13 @@ int CGXDLMSCoAPDiagnostic::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueE
     switch (e.GetIndex())
     {
     case 2:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_MessagesCounter, value)) != 0)
-        {
-            return ret;
-        }
-        m_MessagesCounter = value;
-        break;
+        return SetMessagesCounter(value);
     case 3:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_RequestResponseCounter, value)) != 0)
-        {
-            return ret;
-        }
-        m_RequestResponseCounter = value;
-        break;
+        return SetRequestResponseCounter(value);
     case 4:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_BtCounter, value)) != 0)
-        {
-            return ret;
-        }
-        m_BtCounter = value;
-        break;
+        return SetBtCounter(value);
     case 5:
-        if ((ret = CGXDLMSCosemCodec::NormalizeStructure(value, m_CaptureTime, value)) != 0)
-        {
-            return ret;
-        }
-        m_CaptureTime = value;
-        break;
+        return SetCaptureTime(value);
     }
     return 0;
 }
@@ -299,7 +609,7 @@ void CGXDLMSCoAPDiagnostic::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

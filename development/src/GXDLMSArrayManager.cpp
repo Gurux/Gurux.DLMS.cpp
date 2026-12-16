@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSArrayManager.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 #include "../include/GXDLMSObjectCollection.h"
 #ifndef DLMS_IGNORE_PROFILE_GENERIC
@@ -75,7 +75,7 @@ int CGXDLMSArrayManager::NumberOfEntries(CGXDLMSClient* client, unsigned char id
 {
     CGXDLMSVariant argument0(id);
     CGXDLMSVariant parameters(argument0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 1, parameters, reply);
+    return MethodRequest(client, 1, parameters, reply);
 }
 
 int CGXDLMSArrayManager::RetrieveEntries(CGXDLMSClient* client, unsigned char id, unsigned short from, unsigned short to, std::vector<CGXByteBuffer>& reply)
@@ -91,7 +91,7 @@ int CGXDLMSArrayManager::RetrieveEntries(CGXDLMSClient* client, unsigned char id
     parameters.vt = DLMS_DATA_TYPE_STRUCTURE;
     parameters.Arr.push_back(argument0);
     parameters.Arr.push_back(range);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 2, parameters, reply);
+    return MethodRequest(client, 2, parameters, reply);
 }
 
 int CGXDLMSArrayManager::InsertEntry(CGXDLMSClient* client, unsigned char id, unsigned short index, CGXDLMSVariant& entry, std::vector<CGXByteBuffer>& reply)
@@ -107,7 +107,7 @@ int CGXDLMSArrayManager::InsertEntry(CGXDLMSClient* client, unsigned char id, un
     parameters.vt = DLMS_DATA_TYPE_STRUCTURE;
     parameters.Arr.push_back(argument0);
     parameters.Arr.push_back(range);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 3, parameters, reply);
+    return MethodRequest(client, 3, parameters, reply);
 }
 
 int CGXDLMSArrayManager::UpdateEntry(CGXDLMSClient* client, unsigned char id, unsigned short index, CGXDLMSVariant& entry, std::vector<CGXByteBuffer>& reply)
@@ -123,7 +123,7 @@ int CGXDLMSArrayManager::UpdateEntry(CGXDLMSClient* client, unsigned char id, un
     parameters.vt = DLMS_DATA_TYPE_STRUCTURE;
     parameters.Arr.push_back(argument0);
     parameters.Arr.push_back(range);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 4, parameters, reply);
+    return MethodRequest(client, 4, parameters, reply);
 }
 
 int CGXDLMSArrayManager::RemoveEntries(CGXDLMSClient* client, unsigned char id, unsigned short from, unsigned short to, std::vector<CGXByteBuffer>& reply)
@@ -139,7 +139,7 @@ int CGXDLMSArrayManager::RemoveEntries(CGXDLMSClient* client, unsigned char id, 
     parameters.vt = DLMS_DATA_TYPE_STRUCTURE;
     parameters.Arr.push_back(argument0);
     parameters.Arr.push_back(range);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 5, parameters, reply);
+    return MethodRequest(client, 5, parameters, reply);
 }
 
 int CGXDLMSArrayManager::GetAttributeCount()
@@ -208,7 +208,7 @@ int CGXDLMSArrayManager::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventAr
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSArrayManager::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -224,7 +224,7 @@ int CGXDLMSArrayManager::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEve
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -248,7 +248,7 @@ void CGXDLMSArrayManager::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }
@@ -325,11 +325,11 @@ int CGXDLMSArrayManager::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg&
     if (e.GetIndex() == 1 && target->GetObjectType() == DLMS_OBJECT_TYPE_PROFILE_GENERIC && attribute == 2)
     {
         CGXDLMSVariant count((uint32_t)((CGXDLMSProfileGeneric*)target)->GetEntriesInUse());
-        return CGXDLMSCosemCodec::ReturnValue(settings, e, DLMS_DATA_TYPE_UINT32, count);
+        return e.SetTypedValue(settings, DLMS_DATA_TYPE_UINT32, count);
     }
 #endif
     CGXDLMSVariant array;
-    int ret = CGXDLMSCosemCodec::ReadAttribute(settings, target, attribute, array);
+    int ret = CGXDLMSObject::ReadAttribute(settings, target, attribute, array);
     if (ret != 0 || array.vt != DLMS_DATA_TYPE_ARRAY)
     {
         e.SetError(ret == 0 ? DLMS_ERROR_CODE_UNMATCH_TYPE : (DLMS_ERROR_CODE)ret);
@@ -350,7 +350,7 @@ int CGXDLMSArrayManager::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg&
         {
             count = (uint32_t)array.Arr.size();
         }
-        return CGXDLMSCosemCodec::ReturnValue(settings, e, count.vt, count);
+        return e.SetTypedValue(settings, count.vt, count);
     }
     if (range->Arr[0].vt != DLMS_DATA_TYPE_UINT16)
     {
@@ -381,7 +381,7 @@ int CGXDLMSArrayManager::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg&
             CGXDLMSVariant selected;
             selected.vt = DLMS_DATA_TYPE_ARRAY;
             selected.Arr.assign(array.Arr.begin() + first - 1, array.Arr.begin() + last);
-            return CGXDLMSCosemCodec::ReturnValue(settings, e, DLMS_DATA_TYPE_ARRAY, selected);
+            return e.SetTypedValue(settings, DLMS_DATA_TYPE_ARRAY, selected);
         }
         array.Arr.erase(array.Arr.begin() + first - 1, array.Arr.begin() + last);
     }

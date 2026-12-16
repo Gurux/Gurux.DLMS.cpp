@@ -28,7 +28,7 @@
 #include "../include/GXHelpers.h"
 #include <string>
 #include "../include/GXIgnore.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #ifndef DLMS_IGNORE_TARIFF_PLAN
 #include "../include/GXDLMSTariffPlan.h"
 #endif
@@ -2924,7 +2924,7 @@ static int SaveArrayManager(CGXXmlWriter* writer, CGXDLMSArrayManager* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -2948,7 +2948,7 @@ static int SaveAttestation(CGXXmlWriter* writer, CGXDLMSAttestation* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -2972,7 +2972,7 @@ static int SaveCoAPDiagnostic(CGXXmlWriter* writer, CGXDLMSCoAPDiagnostic* objec
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -2996,7 +2996,7 @@ static int SaveCoAPSetup(CGXXmlWriter* writer, CGXDLMSCoAPSetup* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3032,7 +3032,7 @@ static int SaveDataProtection(CGXXmlWriter* writer, CGXDLMSDataProtection* objec
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3056,7 +3056,7 @@ static int SaveFunctionControl(CGXXmlWriter* writer, CGXDLMSFunctionControl* obj
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3080,7 +3080,7 @@ static int SaveG3Plc6LoWPan(CGXXmlWriter* writer, CGXDLMSG3Plc6LoWPan* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3104,7 +3104,7 @@ static int SaveG3PlcHybrid6LoWPANAdaptationLayerSetup(CGXXmlWriter* writer, CGXD
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3128,7 +3128,7 @@ static int SaveG3PlcHybridRfMacLayerCounters(CGXXmlWriter* writer, CGXDLMSG3PlcH
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3152,7 +3152,7 @@ static int SaveG3PlcHybridRfMacSetup(CGXXmlWriter* writer, CGXDLMSG3PlcHybridRfM
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3176,7 +3176,7 @@ static int SaveG3PlcMacLayerCounters(CGXXmlWriter* writer, CGXDLMSG3PlcMacLayerC
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3200,7 +3200,7 @@ static int SaveG3PlcMacSetup(CGXXmlWriter* writer, CGXDLMSG3PlcMacSetup* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3224,7 +3224,7 @@ static int SaveHsplcCpasSetup(CGXXmlWriter* writer, CGXDLMSHsplcCpasSetup* objec
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3248,7 +3248,7 @@ static int SaveHsplcHdlcSsasSetup(CGXXmlWriter* writer, CGXDLMSHsplcHdlcSsasSetu
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3272,7 +3272,7 @@ static int SaveHsplcIpSsasSetup(CGXXmlWriter* writer, CGXDLMSHsplcIpSsasSetup* o
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3296,7 +3296,7 @@ static int SaveHsplcMacSetup(CGXXmlWriter* writer, CGXDLMSHsplcMacSetup* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3320,7 +3320,7 @@ static int SaveIec61334432LlcSetup(CGXXmlWriter* writer, CGXDLMSIec61334432LlcSe
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3344,7 +3344,7 @@ static int SaveIEC6205541Attributes(CGXXmlWriter* writer, CGXDLMSIEC6205541Attri
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3368,7 +3368,7 @@ static int SaveIsoIec14908Diagnostic(CGXXmlWriter* writer, CGXDLMSIsoIec14908Dia
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3392,7 +3392,7 @@ static int SaveIsoIec14908Identification(CGXXmlWriter* writer, CGXDLMSIsoIec1490
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3416,7 +3416,7 @@ static int SaveIsoIec14908ProtocolSetup(CGXXmlWriter* writer, CGXDLMSIsoIec14908
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3440,7 +3440,7 @@ static int SaveIsoIec14908Status(CGXXmlWriter* writer, CGXDLMSIsoIec14908Status*
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3464,7 +3464,7 @@ static int SaveLoRaWanDiagnostic(CGXXmlWriter* writer, CGXDLMSLoRaWanDiagnostic*
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3488,7 +3488,7 @@ static int SaveLoRaWanSetup(CGXXmlWriter* writer, CGXDLMSLoRaWanSetup* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3512,7 +3512,7 @@ static int SaveLteMonitoring(CGXXmlWriter* writer, CGXDLMSLteMonitoring* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3536,7 +3536,7 @@ static int SaveMBusDiagnostic(CGXXmlWriter* writer, CGXDLMSMBusDiagnostic* objec
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3560,7 +3560,7 @@ static int SaveMBusPortSetup(CGXXmlWriter* writer, CGXDLMSMBusPortSetup* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3597,7 +3597,7 @@ static int SaveMeasurementDataMonitoring(CGXXmlWriter* writer, CGXDLMSMeasuremen
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3621,7 +3621,7 @@ static int SaveMplDiagnostic(CGXXmlWriter* writer, CGXDLMSMplDiagnostic* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3645,7 +3645,7 @@ static int SaveRegisterTable(CGXXmlWriter* writer, CGXDLMSRegisterTable* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3669,7 +3669,7 @@ static int SaveRplDiagnostic(CGXXmlWriter* writer, CGXDLMSRplDiagnostic* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3693,7 +3693,7 @@ static int SaveSchcLpwanDiagnostic(CGXXmlWriter* writer, CGXDLMSSchcLpwanDiagnos
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3717,7 +3717,7 @@ static int SaveSchcLpwanSetup(CGXXmlWriter* writer, CGXDLMSSchcLpwanSetup* objec
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3754,7 +3754,7 @@ static int SaveSensorManager(CGXXmlWriter* writer, CGXDLMSSensorManager* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3778,7 +3778,7 @@ static int SaveSmtpSetup(CGXXmlWriter* writer, CGXDLMSSmtpSetup* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3802,7 +3802,7 @@ static int SaveStatusMapping(CGXXmlWriter* writer, CGXDLMSStatusMapping* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3826,7 +3826,7 @@ static int SaveWirelessModeQchannel(CGXXmlWriter* writer, CGXDLMSWirelessModeQch
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3850,7 +3850,7 @@ static int SaveWiSunDiagnostic(CGXXmlWriter* writer, CGXDLMSWiSunDiagnostic* obj
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3874,7 +3874,7 @@ static int SaveWiSunSetup(CGXXmlWriter* writer, CGXDLMSWiSunSetup* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3898,7 +3898,7 @@ static int SaveZigBeeNetworkControl(CGXXmlWriter* writer, CGXDLMSZigBeeNetworkCo
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3922,7 +3922,7 @@ static int SaveZigBeeSasApsFragmentation(CGXXmlWriter* writer, CGXDLMSZigBeeSasA
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3946,7 +3946,7 @@ static int SaveZigBeeSasJoin(CGXXmlWriter* writer, CGXDLMSZigBeeSasJoin* object)
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3970,7 +3970,7 @@ static int SaveZigBeeSasStartup(CGXXmlWriter* writer, CGXDLMSZigBeeSasStartup* o
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -3994,7 +3994,7 @@ static int SaveZigBeeTunnelSetup(CGXXmlWriter* writer, CGXDLMSZigBeeTunnelSetup*
     for (int index = 2; index <= object->GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        int ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        int ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0)
         {
             return ret;
@@ -4023,7 +4023,7 @@ static int SaveTariffPlan(CGXXmlWriter* writer, CGXDLMSTariffPlan* object)
     for (int index = 3; index <= 5; ++index)
     {
         CGXDLMSVariant value;
-        ret = CGXDLMSCosemCodec::ReadAttribute(settings, object, index, value);
+        ret = CGXDLMSObject::ReadAttribute(settings, object, index, value);
         if (ret != 0 || (ret = SaveCosemValue(writer, names[index - 2], value)) != 0)
         {
             return ret;

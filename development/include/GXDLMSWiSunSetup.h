@@ -30,19 +30,52 @@
 
 #include "GXIgnore.h"
 #include "GXDLMSObject.h"
+#include "GXBitString.h"
 #include "GXDLMSCosemEnums.h"
 
 class CGXDLMSClient;
 
 #ifndef DLMS_IGNORE_WI_SUN_SETUP
 
+class CGXWiSunChannelPlan
+{
+    unsigned char m_RegulatoryDomainIdentifier;
+    unsigned char m_OperatingClassDesignator;
+
+public:
+    CGXWiSunChannelPlan();
+
+    unsigned char GetRegulatoryDomainIdentifier() const;
+    void SetRegulatoryDomainIdentifier(unsigned char value);
+
+    unsigned char GetOperatingClassDesignator() const;
+    void SetOperatingClassDesignator(unsigned char value);
+};
+
+class CGXWiSunChannelExclusions
+{
+    unsigned short m_NumberOfChannels;
+    CGXBitString m_ExcludedChannels;
+
+public:
+    CGXWiSunChannelExclusions();
+
+    unsigned short GetNumberOfChannels() const;
+    void SetNumberOfChannels(unsigned short value);
+
+    const CGXBitString& GetExcludedChannels() const;
+    void SetExcludedChannels(const CGXBitString& value);
+};
+
 /**
  * @brief COSEM interface class 95: WiSunSetup.
- * @note Composite attributes retain their decoded COSEM array/structure types.
- *       Instances own their values; callers synchronize concurrent access.
+ * @note Instances own their values. Callers synchronize concurrent access.
  */
 class CGXDLMSWiSunSetup : public CGXDLMSObject
 {
+    static int Assign(CGXWiSunChannelPlan& data, const CGXDLMSVariant& value);
+    static int Assign(CGXWiSunChannelExclusions& data, const CGXDLMSVariant& value);
+
     void Initialize();
     /** COSEM OCTET_STRING value for NetworkName. */
     CGXByteBuffer m_NetworkName;
@@ -63,7 +96,7 @@ class CGXDLMSWiSunSetup : public CGXDLMSObject
     /** COSEM UINT8 value for DefaultDioIntervalDoublings. */
     unsigned char m_DefaultDioIntervalDoublings;
     /** COSEM STRUCTURE value for ChannelPlan. */
-    CGXDLMSVariant m_ChannelPlan;
+    CGXWiSunChannelPlan m_ChannelPlan;
     /** COSEM ENUM value for ChannelFunction. */
     DLMS_WI_SUN_CHANNEL_FUNCTION m_ChannelFunction;
     /** COSEM NONE value for ExcludedChannels. */
@@ -71,7 +104,7 @@ class CGXDLMSWiSunSetup : public CGXDLMSObject
     /** COSEM ENUM value for JoinState. */
     DLMS_WI_SUN_JOIN_STATE m_JoinState;
     /** COSEM STRUCTURE value for RegulatoryChannelExclusions. */
-    CGXDLMSVariant m_RegulatoryChannelExclusions;
+    CGXWiSunChannelExclusions m_RegulatoryChannelExclusions;
 
 public:
     /** @brief Initializes the standard logical-name instance. */
@@ -155,11 +188,13 @@ public:
 
     /** @brief Returns ChannelPlan (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetChannelPlan();
+    CGXWiSunChannelPlan& GetChannelPlan();
     /** @brief Updates ChannelPlan.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetChannelPlan(const CGXDLMSVariant& value);
+    /** Copy the typed ChannelPlan without constructing a protocol value. */
+    int SetChannelPlan(const CGXWiSunChannelPlan& value);
 
     /** @brief Returns ChannelFunction (COSEM ENUM).
      * @return Current protocol value. */
@@ -187,11 +222,13 @@ public:
 
     /** @brief Returns RegulatoryChannelExclusions (COSEM STRUCTURE).
      * @return Object-owned value; the reference expires with this instance. */
-    CGXDLMSVariant& GetRegulatoryChannelExclusions();
+    CGXWiSunChannelExclusions& GetRegulatoryChannelExclusions();
     /** @brief Updates RegulatoryChannelExclusions.
      * @param value STRUCTURE protocol value.
      * @return Zero on success, or a DLMS validation/allocation error. */
     int SetRegulatoryChannelExclusions(const CGXDLMSVariant& value);
+    /** Copy the typed RegulatoryChannelExclusions without constructing a protocol value. */
+    int SetRegulatoryChannelExclusions(const CGXWiSunChannelExclusions& value);
 
     /** @brief Encodes COSEM action 1: ResetJoinState; performs no I/O.
      * @param client Client used to frame the request; must not be NULL.

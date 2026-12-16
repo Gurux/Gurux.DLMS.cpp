@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSG3PlcMacSetup.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_G3_PLC_MAC_SETUP
@@ -52,20 +52,12 @@ CGXDLMSG3PlcMacSetup::CGXDLMSG3PlcMacSetup(std::string ln, unsigned short sn) :
 
 void CGXDLMSG3PlcMacSetup::Initialize()
 {
-    CGXDLMSVariant value;
-    int ret;
     m_Version = 3;
     m_ShortAddress = (unsigned short)65535;
     m_RcCoord = (unsigned short)65535;
     m_PANId = (unsigned short)65535;
     m_KeyTable.clear();
     m_FrameCounter = (uint32_t)0;
-    value.Clear();
-    ret = CGXDLMSCosemCodec::Decode("0400", value);
-    if (ret == 0)
-    {
-        m_ToneMask = value.strVal;
-    }
     m_TmrTtl = (unsigned char)2;
     m_MaxFrameRetries = (unsigned char)5;
     m_NeighbourTableEntryTtl = (unsigned char)255;
@@ -138,14 +130,14 @@ void CGXDLMSG3PlcMacSetup::SetFrameCounter(uint32_t value)
     m_FrameCounter = value;
 }
 
-std::string& CGXDLMSG3PlcMacSetup::GetToneMask()
+const std::string& CGXDLMSG3PlcMacSetup::GetToneMask() const
 {
-    return m_ToneMask;
+    return m_ToneMask.ToString();
 }
 
 int CGXDLMSG3PlcMacSetup::SetToneMask(const std::string& value)
 {
-    m_ToneMask = value;
+    m_ToneMask = CGXBitString(value);
     return 0;
 }
 
@@ -345,14 +337,14 @@ int CGXDLMSG3PlcMacSetup::GetNeighbourTableEntry(CGXDLMSClient* client, unsigned
 {
     CGXDLMSVariant argument0(address);
     CGXDLMSVariant parameters(argument0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 1, parameters, reply);
+    return MethodRequest(client, 1, parameters, reply);
 }
 
 int CGXDLMSG3PlcMacSetup::GetPosTableEntry(CGXDLMSClient* client, unsigned short address, std::vector<CGXByteBuffer>& reply)
 {
     CGXDLMSVariant argument0(address);
     CGXDLMSVariant parameters(argument0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 2, parameters, reply);
+    return MethodRequest(client, 2, parameters, reply);
 }
 
 int CGXDLMSG3PlcMacSetup::GetAttributeCount()
@@ -530,7 +522,7 @@ int CGXDLMSG3PlcMacSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
         value = m_FrameCounter;
         break;
     case 7:
-        value = m_ToneMask;
+        value = m_ToneMask.ToString();
         value.vt = DLMS_DATA_TYPE_BIT_STRING;
         break;
     case 8:
@@ -594,10 +586,10 @@ int CGXDLMSG3PlcMacSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
         break;
     }
     if (ret != 0)
-{
-    return ret;
-}
-return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    {
+        return ret;
+    }
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSG3PlcMacSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -613,7 +605,7 @@ int CGXDLMSG3PlcMacSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEv
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -636,7 +628,7 @@ int CGXDLMSG3PlcMacSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEv
         m_FrameCounter = (uint32_t)value.ulVal;
         break;
     case 7:
-        m_ToneMask = value.strVal;
+        m_ToneMask = CGXBitString(value.strVal);
         break;
     case 8:
         m_TmrTtl = (unsigned char)value.bVal;
@@ -709,7 +701,7 @@ void CGXDLMSG3PlcMacSetup::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }
@@ -728,7 +720,7 @@ int CGXDLMSG3PlcMacSetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg
         return 0;
     }
     CGXDLMSVariant address;
-    if (CGXDLMSCosemCodec::Normalize(e.GetParameters(), DLMS_DATA_TYPE_UINT16, address) != 0)
+    if (Normalize(e.GetParameters(), DLMS_DATA_TYPE_UINT16, address) != 0)
     {
         e.SetError(DLMS_ERROR_CODE_UNMATCH_TYPE);
         return 0;
@@ -748,7 +740,7 @@ int CGXDLMSG3PlcMacSetup::Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg
             result.Arr.push_back(*it);
         }
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, DLMS_DATA_TYPE_ARRAY, result);
+    return e.SetTypedValue(settings, DLMS_DATA_TYPE_ARRAY, result);
 }
 
 #endif //DLMS_IGNORE_G3_PLC_MAC_SETUP

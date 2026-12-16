@@ -147,7 +147,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\src\GXDLMSTariffPlan.cpp" />
-    <ClCompile Include="..\src\GXDLMSCosemCodec.cpp" />
+    <ClCompile Include="..\src\GXDLMSCaptureTime.cpp" />
     <ClCompile Include="..\src\GXDLMSZigBeeTunnelSetup.cpp" />
     <ClCompile Include="..\src\GXDLMSZigBeeSasStartup.cpp" />
     <ClCompile Include="..\src\GXDLMSZigBeeSasJoin.cpp" />
@@ -347,7 +347,7 @@
   <ItemGroup>
     <ClInclude Include="..\include\GXDLMSTariffPlan.h" />
     <ClInclude Include="..\include\GXDLMSCosemEnums.h" />
-    <ClInclude Include="..\include\GXDLMSCosemCodec.h" />
+    <ClInclude Include="..\include\GXDLMSCaptureTime.h" />
     <ClInclude Include="..\include\GXDLMSZigBeeTunnelSetup.h" />
     <ClInclude Include="..\include\GXDLMSZigBeeSasStartup.h" />
     <ClInclude Include="..\include\GXDLMSZigBeeSasJoin.h" />

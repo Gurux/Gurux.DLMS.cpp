@@ -26,7 +26,7 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSFunctionControl.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_FUNCTION_CONTROL
@@ -93,7 +93,7 @@ int CGXDLMSFunctionControl::SetFunctionStatus(CGXDLMSClient* client, const std::
     argument0.vt = DLMS_DATA_TYPE_ARRAY;
     argument0.Arr = functions;
     CGXDLMSVariant parameters(argument0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 1, parameters, reply);
+    return MethodRequest(client, 1, parameters, reply);
 }
 
 int CGXDLMSFunctionControl::AddFunction(CGXDLMSClient* client, const std::string& name, const std::vector<CGXDLMSVariant>& functions, std::vector<CGXByteBuffer>& reply)
@@ -107,7 +107,7 @@ int CGXDLMSFunctionControl::AddFunction(CGXDLMSClient* client, const std::string
     parameters.vt = DLMS_DATA_TYPE_STRUCTURE;
     parameters.Arr.push_back(argument0);
     parameters.Arr.push_back(argument1);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 2, parameters, reply);
+    return MethodRequest(client, 2, parameters, reply);
 }
 
 int CGXDLMSFunctionControl::RemoveFunction(CGXDLMSClient* client, const std::string& name, std::vector<CGXByteBuffer>& reply)
@@ -115,7 +115,7 @@ int CGXDLMSFunctionControl::RemoveFunction(CGXDLMSClient* client, const std::str
     CGXDLMSVariant argument0;
     argument0.Add((const unsigned char*)name.c_str(), (int)name.size());
     CGXDLMSVariant parameters(argument0);
-    return CGXDLMSCosemCodec::MethodRequest(client, this, 3, parameters, reply);
+    return MethodRequest(client, 3, parameters, reply);
 }
 
 int CGXDLMSFunctionControl::GetAttributeCount()
@@ -191,7 +191,7 @@ int CGXDLMSFunctionControl::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEven
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSFunctionControl::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -207,7 +207,7 @@ int CGXDLMSFunctionControl::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValue
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -234,7 +234,7 @@ void CGXDLMSFunctionControl::GetValues(std::vector<std::string>& values)
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }

@@ -26,10 +26,25 @@
 // --------------------------------------------------------------------------
 
 #include "../include/GXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup.h"
-#include "../include/GXDLMSCosemCodec.h"
+#include "../include/GXDLMSSettings.h"
 #include "../include/GXDLMSClient.h"
 
 #ifndef DLMS_IGNORE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP
+
+static const DLMS_DATA_TYPE RoutingFields[] = {
+    DLMS_DATA_TYPE_UINT16, DLMS_DATA_TYPE_UINT16, DLMS_DATA_TYPE_UINT16,
+    DLMS_DATA_TYPE_UINT8, DLMS_DATA_TYPE_UINT8, DLMS_DATA_TYPE_UINT16,
+    DLMS_DATA_TYPE_ENUM, DLMS_DATA_TYPE_BOOLEAN
+};
+
+static const DLMS_DATA_TYPE BlacklistFields[] = {
+    DLMS_DATA_TYPE_UINT16, DLMS_DATA_TYPE_UINT16, DLMS_DATA_TYPE_ENUM
+};
+
+static const DLMS_DATA_TYPE ConfigurationFields[] = {
+    DLMS_DATA_TYPE_UINT8, DLMS_DATA_TYPE_UINT8, DLMS_DATA_TYPE_UINT8,
+    DLMS_DATA_TYPE_UINT8
+};
 
 CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup() :
     CGXDLMSObject(DLMS_OBJECT_TYPE_G3_PLC_HYBRID_6LOWPAN_ADAPTATION_LAYER_SETUP)
@@ -83,8 +98,7 @@ int CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::SetAdpRoutingTable(const std:
     CGXDLMSVariant records;
     records.vt = DLMS_DATA_TYPE_ARRAY;
     records.Arr = value;
-    return CGXDLMSCosemCodec::NormalizeArray(records,
-        m_Version == 0 ? "0207120000120000120000110011001200001600" : "02081200001200001200001100110012000016000300", m_AdpRoutingTable);
+    return GetRows(records, RoutingFields, m_Version == 0 ? 7 : 8, m_AdpRoutingTable);
 }
 
 std::vector<CGXDLMSVariant>& CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::GetAdpBlacklistTable()
@@ -97,8 +111,7 @@ int CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::SetAdpBlacklistTable(const st
     CGXDLMSVariant records;
     records.vt = DLMS_DATA_TYPE_ARRAY;
     records.Arr = value;
-    return CGXDLMSCosemCodec::NormalizeArray(records,
-        "02031200001200001600", m_AdpBlacklistTable);
+    return GetRows(records, BlacklistFields, 3, m_AdpBlacklistTable);
 }
 
 unsigned char CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::GetAdpLowLqiValueRf()
@@ -131,8 +144,7 @@ int CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::SetAdpRoutingConfigurationRf(
     CGXDLMSVariant records;
     records.vt = DLMS_DATA_TYPE_ARRAY;
     records.Arr = value;
-    return CGXDLMSCosemCodec::NormalizeArray(records,
-        "02041100110011001100", m_AdpRoutingConfigurationRf);
+    return GetRows(records, ConfigurationFields, 4, m_AdpRoutingConfigurationRf);
 }
 
 bool CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::GetAdpUseBackupMedia()
@@ -400,14 +412,12 @@ int CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::GetValue(CGXDLMSSettings& set
                 row.Arr.push_back(CGXDLMSVariant((bool)0));
             }
         }
-        ret = CGXDLMSCosemCodec::NormalizeArray(value,
-            m_Version == 0 ? "0207120000120000120000110011001200001600" : "02081200001200001200001100110012000016000300", value.Arr);
+        ret = GetRows(value, RoutingFields, m_Version == 0 ? 7 : 8, value.Arr);
         break;
     case 3:
         value.vt = DLMS_DATA_TYPE_ARRAY;
         value.Arr = m_AdpBlacklistTable;
-        ret = CGXDLMSCosemCodec::NormalizeArray(value,
-            "02031200001200001600", value.Arr);
+        ret = GetRows(value, BlacklistFields, 3, value.Arr);
         break;
     case 4:
         value = m_AdpLowLqiValueRf;
@@ -418,8 +428,7 @@ int CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::GetValue(CGXDLMSSettings& set
     case 6:
         value.vt = DLMS_DATA_TYPE_ARRAY;
         value.Arr = m_AdpRoutingConfigurationRf;
-        ret = CGXDLMSCosemCodec::NormalizeArray(value,
-            "02041100110011001100", value.Arr);
+        ret = GetRows(value, ConfigurationFields, 4, value.Arr);
         break;
     case 7:
         value = m_AdpUseBackupMedia;
@@ -465,7 +474,7 @@ int CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::GetValue(CGXDLMSSettings& set
     {
         return ret;
     }
-    return CGXDLMSCosemCodec::ReturnValue(settings, e, type, value);
+    return e.SetTypedValue(settings, type, value);
 }
 
 int CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
@@ -481,7 +490,7 @@ int CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::SetValue(CGXDLMSSettings& /*s
         return SetLogicalName(this, e.GetValue());
     }
     CGXDLMSVariant value;
-    ret = CGXDLMSCosemCodec::Normalize(e.GetValue(), type, value);
+    ret = Normalize(e.GetValue(), type, value);
     if (ret != 0)
     {
         return ret;
@@ -553,7 +562,7 @@ void CGXDLMSG3PlcHybrid6LoWPANAdaptationLayerSetup::GetValues(std::vector<std::s
     for (int index = 2; index <= GetAttributeCount(); ++index)
     {
         CGXDLMSVariant value;
-        if (CGXDLMSCosemCodec::ReadAttribute(settings, this, index, value) == 0)
+        if (CGXDLMSObject::ReadAttribute(settings, this, index, value) == 0)
         {
             values.push_back(value.ToString());
         }
