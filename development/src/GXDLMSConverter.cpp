@@ -1343,7 +1343,7 @@ const char* CGXDLMSConverter::ToString(DLMS_OBJECT_TYPE type)
     case DLMS_OBJECT_TYPE_IEC_62055_41_ATTRIBUTES:
         return "GXDLMSIEC6205541Attributes";
     case DLMS_OBJECT_TYPE_IEC_61334_4_32_LLC_SETUP:
-        return "GXDLMSIec61334432LlcSetup";
+        return "GXDLMSIec61334_4_32LlcSetup";
     case DLMS_OBJECT_TYPE_HS_PLC_MAC_SETUP:
         return "GXDLMSHsplcMacSetup";
     case DLMS_OBJECT_TYPE_HS_PLC_IP_SSAS_SETUP:
@@ -1421,8 +1421,10 @@ const char* CGXDLMSConverter::ToString(DLMS_OBJECT_TYPE type)
     case DLMS_OBJECT_TYPE_IEC_LOCAL_PORT_SETUP:
         str = "GXDLMSIecLocalPortSetup";
         break;
+    case DLMS_OBJECT_TYPE_COMMUNICATION_PORT_PROTECTION:
+        return "GXDLMSCommunicationPortProtection";
     case DLMS_OBJECT_TYPE_IEC_TWISTED_PAIR_SETUP:
-        str = "GXDLMSIEC_TWISTED_PAIR_SETUP";
+        str = "GXDLMSIecTwistedPairSetup";
         break;
     case DLMS_OBJECT_TYPE_IP4_SETUP:
         str = "GXDLMSIp4Setup";
@@ -1612,6 +1614,14 @@ const char* CGXDLMSConverter::ToString(DLMS_OBJECT_TYPE type)
 
 DLMS_OBJECT_TYPE CGXDLMSConverter::ValueOfObjectType(const char* value)
 {
+    if (strcmp(value, "GXDLMSCommunicationPortProtection") == 0)
+        return DLMS_OBJECT_TYPE_COMMUNICATION_PORT_PROTECTION;
+    if (strcmp(value, "GXDLMSNtpSetup") == 0)
+        return DLMS_OBJECT_TYPE_NTP_SETUP;
+    if (strcmp(value, "GXDLMSIecTwistedPairSetup") == 0)
+        return DLMS_OBJECT_TYPE_IEC_TWISTED_PAIR_SETUP;
+    if (strcmp(value, "GXDLMSIec61334_4_32LlcSetup") == 0)
+        return DLMS_OBJECT_TYPE_IEC_61334_4_32_LLC_SETUP;
     if (strcmp(value, "GXDLMSTariffPlan") == 0)
     {
         return DLMS_OBJECT_TYPE_TARIFF_PLAN;

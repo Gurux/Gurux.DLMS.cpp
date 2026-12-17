@@ -36,8 +36,77 @@
 #include "../include/GXDLMSPushSetup.h"
 #include "../include/GXDLMSClient.h"
 #include "../include/GXDLMSObjectFactory.h"
+#include "../include/GXDLMS.h"
+#include <cmath>
 #include <sstream>
 #ifndef DLMS_IGNORE_PUSH_SETUP
+#include "GXMonotonicClock.h"
+
+bool CGXDLMSPushSetup::HandlePushConfirmation(CGXReplyData& data)
+{
+    if (!ConfirmationPending() || !data.IsComplete() ||
+        data.GetMoreData() != DLMS_DATA_REQUEST_TYPES_NONE ||
+        data.GetCommand() != DLMS_COMMAND_DATA_NOTIFICATION_CONFIRM ||
+        (data.GetInvokeId() & 0x40FFFFFF) != (m_PendingId & 0x40FFFFFF) ||
+        (m_Protected && data.GetCipheredCommand() == DLMS_COMMAND_NONE))
+        return false;
+    m_LastConfirmationDateTime = CGXDateTime::Now();
+    m_PendingBody.clear();
+    return true;
+}
+
+int CGXDLMSPushSetup::ConfirmedFrames(CGXDLMSSettings& settings, struct tm* date, CGXByteBuffer* body,
+    unsigned int timeout, std::vector<CGXByteBuffer>& frames)
+{
+    frames.clear();
+    bool secured = settings.GetCipher() && settings.GetCipher()->GetSecurity() != DLMS_SECURITY_NONE;
+    CGXByteBuffer copy;
+    if (body)
+    {
+        if (ConfirmationPending() || !settings.GetUseLogicalNameReferencing())
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        m_PendingId = (settings.GetLongInvokeID() & 0xFFFFFF) |
+            (settings.GetPriority() == DLMS_PRIORITY_HIGH ? 0xC0000000UL : 0x40000000UL);
+        m_HasDate = date != NULL;
+        if (date) m_PendingDate = *date;
+        m_Protected = secured;
+        m_Retries = 0;
+        copy.Set(body->GetData(), body->GetSize());
+    }
+    else
+    {
+        double elapsed = (GXMonotonicMilliseconds() - m_Sent) / 1000.0;
+        if (!ConfirmationPending() || elapsed < timeout) return 0;
+        if (m_Retries >= (unsigned int)m_NumberOfRetries)
+        {
+            m_PendingBody.clear();
+            return 0;
+        }
+        double delay = m_RepetitionDelay2.GetMin();
+        for (unsigned int i = 0; i != m_Retries && delay < m_RepetitionDelay2.GetMax(); ++i)
+            delay *= m_RepetitionDelay2.GetExponent() / 100.0;
+        if (delay > m_RepetitionDelay2.GetMax()) delay = m_RepetitionDelay2.GetMax();
+        if (elapsed < timeout + std::ceil(delay)) return 0;
+        if (m_Protected != secured) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        copy.Set(&m_PendingBody[0], (unsigned long)m_PendingBody.size());
+    }
+    CGXDLMSLNParameters p(&settings, m_PendingId, DLMS_COMMAND_DATA_NOTIFICATION, 0,
+        NULL, &copy, 0xff, DLMS_COMMAND_NONE);
+    p.SetTime(m_HasDate ? &m_PendingDate : NULL);
+    int ret = CGXDLMS::GetLnMessages(p, frames);
+    if (!ret)
+    {
+        if (body)
+        {
+            m_PendingBody.assign(body->GetData(), body->GetData() + body->GetSize());
+            settings.SetLongInvokeID((settings.GetLongInvokeID() + 1) & 0xFFFFFF);
+        }
+        else ++m_Retries;
+        m_Sent = GXMonotonicMilliseconds();
+    }
+    return ret;
+}
+
 //Constructor.
 CGXDLMSPushSetup::CGXDLMSPushSetup() :
     CGXDLMSObject(DLMS_OBJECT_TYPE_PUSH_SETUP, "0.7.25.9.0.255", 0)
@@ -54,6 +123,14 @@ CGXDLMSPushSetup::CGXDLMSPushSetup(std::string ln, unsigned short sn) :
 
 void CGXDLMSPushSetup::InitAttributes()
 {
+    m_PushOperationMethod = DLMS_PUSH_OPERATION_METHOD_UNCONFIRMED_FAILURE;
+    m_PendingId = 0;
+    m_HasDate = m_Protected = false;
+    m_Retries = 0;
+    m_Sent = 0;
+    m_RepetitionDelay2.SetMin(0);
+    m_RepetitionDelay2.SetMax(0);
+    m_RepetitionDelay2.SetExponent(0);
     m_RandomisationStartInterval = m_NumberOfRetries = m_RepetitionDelay = 0;
     GXHelpers::SetLogicalName("0.7.25.9.0.255", m_LN);
     m_Service = DLMS_SERVICE_TYPE_TCP;

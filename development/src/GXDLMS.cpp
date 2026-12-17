@@ -633,6 +633,7 @@ static unsigned char GetDedMessage(DLMS_COMMAND command)
     case DLMS_COMMAND_METHOD_RESPONSE:
         cmd = DLMS_COMMAND_DED_METHOD_RESPONSE;
         break;
+    case DLMS_COMMAND_DATA_NOTIFICATION_CONFIRM:
     case DLMS_COMMAND_DATA_NOTIFICATION:
         cmd = DLMS_COMMAND_GENERAL_DED_CIPHERING;
         break;
@@ -689,6 +690,7 @@ static unsigned char GetGloMessage(DLMS_COMMAND command)
     case DLMS_COMMAND_METHOD_RESPONSE:
         cmd = DLMS_COMMAND_GLO_METHOD_RESPONSE;
         break;
+    case DLMS_COMMAND_DATA_NOTIFICATION_CONFIRM:
     case DLMS_COMMAND_DATA_NOTIFICATION:
         cmd = DLMS_COMMAND_GENERAL_GLO_CIPHERING;
         break;
@@ -938,6 +940,7 @@ int CGXDLMS::GetLNPdu(
         }
 
         if (p.GetCommand() == DLMS_COMMAND_EVENT_NOTIFICATION ||
+            p.GetCommand() == DLMS_COMMAND_DATA_NOTIFICATION_CONFIRM ||
             p.GetCommand() == DLMS_COMMAND_DATA_NOTIFICATION ||
             p.GetCommand() == DLMS_COMMAND_ACCESS_REQUEST ||
             p.GetCommand() == DLMS_COMMAND_ACCESS_RESPONSE)
@@ -2513,6 +2516,7 @@ int CGXDLMS::HandleDataNotification(
     {
         return ret;
     }
+    reply.SetInvokeId((long)invokeId);
     // Get date time.
     CGXDataInfo info;
     reply.SetTime(NULL);
@@ -2978,7 +2982,8 @@ int CGXDLMS::HandleGloDedRequest(CGXDLMSSettings& settings,
                 return ret;
             }
             data.SetCommand((DLMS_COMMAND)ch);
-            if (data.GetCommand() == DLMS_COMMAND_DATA_NOTIFICATION ||
+            if (data.GetCommand() == DLMS_COMMAND_DATA_NOTIFICATION_CONFIRM ||
+                data.GetCommand() == DLMS_COMMAND_DATA_NOTIFICATION ||
                 data.GetCommand() == DLMS_COMMAND_INFORMATION_REPORT)
             {
                 data.SetCommand(DLMS_COMMAND_NONE);
@@ -3290,6 +3295,20 @@ int CGXDLMS::GetPdu(
                 ret = HandleGloDedResponse(settings, data, index);
             }
             break;
+        case DLMS_COMMAND_DATA_NOTIFICATION_CONFIRM:
+            if (data.GetMoreData() == DLMS_DATA_REQUEST_TYPES_NONE)
+            {
+                unsigned long id;
+                unsigned char size;
+                if (data.GetData().GetUInt32(&id) || data.GetData().GetUInt8(&size) ||
+                    (size != 0 && size != 12) || data.GetData().Available() != size)
+                {
+                    return DLMS_ERROR_CODE_INVALID_PARAMETER;
+                }
+                data.SetInvokeId((long)id);
+                data.GetData().SetPosition(data.GetData().GetSize());
+            }
+            break;
         case DLMS_COMMAND_DATA_NOTIFICATION:
             ret = HandleDataNotification(settings, data);
             // Client handles this.
@@ -3534,6 +3553,8 @@ int CGXDLMS::GetData(CGXDLMSSettings& settings,
         case DLMS_COMMAND_DED_EVENT_NOTIFICATION:
             isNotify = true;
             notify->SetCommand(data.GetCommand());
+            notify->SetInvokeId(data.GetInvokeId());
+            notify->SetCipheredCommand(data.GetCipheredCommand());
             data.SetCommand(DLMS_COMMAND_NONE);
             notify->SetTime(data.GetTime());
             data.SetTime(0);

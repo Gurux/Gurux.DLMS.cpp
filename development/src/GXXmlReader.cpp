@@ -62,6 +62,48 @@ bool CGXXmlReader::IsEOF()
     return false;
 }
 
+bool CGXXmlReader::ReadField(std::string& xml)
+{
+    std::vector<std::string> stack;
+    std::string tag = m_Name;
+    xml.clear();
+    for (;;)
+    {
+        if (tag.empty() || tag[0] == '!' || tag[0] == '?')
+            return false;
+        xml += "<" + tag + ">";
+        if (tag[0] == '/')
+        {
+            if (stack.empty() || stack.back() != tag.substr(1))
+                return false;
+            stack.pop_back();
+        }
+        else if (tag[tag.size() - 1] != '/')
+            stack.push_back(tag.substr(0, tag.find_first_of(" \t")));
+        if (stack.empty())
+            return true;
+        tag.clear();
+        bool inside = false;
+        for (;;)
+        {
+            if (IsEOF())
+                return false;
+            char ch = m_Buffer[m_Index++];
+            if (ch == '<')
+            {
+                if (inside) return false;
+                inside = true;
+            }
+            else if (!inside)
+                xml += ch;
+            else if (ch == '>')
+                break;
+            else
+                tag += ch;
+        }
+    }
+}
+
 bool CGXXmlReader::Read()
 {
     if (m_Index < m_Size)
@@ -99,21 +141,23 @@ bool CGXXmlReader::IsStartElement()
 
 std::string& CGXXmlReader::GetText()
 {
-    char tag[256];
-#if _MSC_VER > 1000
-    strcpy_s(tag, sizeof(tag), "</");
-    strcat_s(tag, m_Name.c_str());
-    strcat_s(tag, ">");
-#else
-    strcpy(tag, "</");
-    strcat(tag, m_Name.c_str());
-    strcat(tag, ">");
-#endif
-    char* s = strstr(m_Buffer + m_Index, tag);
-    m_Value.append(m_Buffer + m_Index, s);
-    m_Index = (int)(s - m_Buffer);
-    Read();
-    GetNext();
+    std::string name = m_Name.substr(0, m_Name.find_first_of(" /\t"));
+    std::string tag = "</" + name + ">";
+    m_Value.clear();
+    if (!m_Name.empty() && m_Name[m_Name.size() - 1] == '/')
+        return m_Value;
+    while (!IsEOF())
+    {
+        m_Value.append(m_Buffer + m_Index);
+        size_t end = m_Value.find(tag);
+        if (end != std::string::npos)
+        {
+            m_Index = m_Size - (int)(m_Value.size() - end - tag.size());
+            m_Value.resize(end);
+            break;
+        }
+        m_Index = m_Size;
+    }
     return m_Value;
 }
 

@@ -189,6 +189,11 @@ int CGXDLMSNotify::GenerateDataNotificationMessages(
 }
 
 #ifndef DLMS_IGNORE_PUSH_SETUP
+int CGXDLMSNotify::RetryPush(CGXDLMSPushSetup* push, unsigned int timeoutSeconds, std::vector<CGXByteBuffer>& frames)
+{
+    return push ? push->ConfirmedFrames(m_Settings, NULL, NULL, timeoutSeconds, frames) : DLMS_ERROR_CODE_INVALID_PARAMETER;
+}
+
 int CGXDLMSNotify::GeneratePushSetupMessages(
     struct tm* date,
     CGXDLMSPushSetup* push,
@@ -205,7 +210,13 @@ int CGXDLMSNotify::GeneratePushSetupMessages(
     {
         AddData(it->first, it->second.GetAttributeIndex(), buff);
     }
-    return GenerateDataNotificationMessages(date, buff, reply);
+    if (push->GetVersion() >= 2 && push->GetPushOperationMethod() == DLMS_PUSH_OPERATION_METHOD_CONFIRMED)
+        return push->ConfirmedFrames(m_Settings, date, &buff, 0, reply);
+    DLMS_SERVICE_CLASS previous = m_Settings.GetServiceClass();
+    m_Settings.SetServiceClass(DLMS_SERVICE_CLASS_UN_CONFIRMED);
+    int ret = GenerateDataNotificationMessages(date, buff, reply);
+    m_Settings.SetServiceClass(previous);
+    return ret;
 }
 #endif //DLMS_IGNORE_PUSH_SETUP
 

@@ -36,11 +36,20 @@
 #define GXDLMSOBJECTCOLLECTION_H
 
 #include <vector>
+#include <map>
 #include "GXDLMSObject.h"
 #include "GXXmlWriterSettings.h"
 
 class CGXDLMSObjectCollection : public std::vector<CGXDLMSObject*>
 {
+    struct XmlFields
+    {
+        std::string name;
+        std::string access;
+        std::string extra;
+        std::vector<std::string> initial;
+    };
+    std::map<CGXDLMSObject*, XmlFields> m_XmlFields;
 public:
     ~CGXDLMSObjectCollection();
 

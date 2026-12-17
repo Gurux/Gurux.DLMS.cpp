@@ -1,36 +1,29 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
+// This file is part of Gurux Device Framework.
 //
-// Filename:        $HeadURL$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// This software is available under either of the following licenses:
 //
-// Copyright (c) Gurux Ltd
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//---------------------------------------------------------------------------
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-//  DESCRIPTION
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// This file is a part of Gurux Device Framework.
+// Commercial licensing: https://www.gurux.fi/
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General License
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General License for more details.
-//
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General License v2.
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
 
 #ifndef GXDLMSSERVER_H
 #define GXDLMSSERVER_H
@@ -39,6 +32,8 @@
 #include "GXDLMSLongTransaction.h"
 #include "GXReplyData.h"
 #include "GXDLMSSettings.h"
+#include <limits.h>
+#include <time.h>
 #include "GXSNInfo.h"
 #include "GXDLMSSNParameters.h"
 #include "GXDLMSLNParameters.h"
@@ -61,6 +56,8 @@ class CGXDLMSServer
     friend class CGXDLMSLNCommandHandler;
     friend class CGXDLMSSNCommandHandler;
 private:
+    int ScheduledAction(CGXDLMSObject* target, int index, bool action, CGXDLMSVariant value);
+    void ScheduledScript(std::string name, int selector, const tm& current);
     void InitServer(bool logicalNameReferencing, DLMS_INTERFACE_TYPE type);
 
     unsigned long m_DataReceived;
@@ -371,6 +368,15 @@ protected:
 
     int HandleRequest(CGXServerReply& sr);
 public:
+    /**
+     * Execute due server operations and check the monotonic inactivity timer.
+     * Call serially with request processing. Callbacks run synchronously and
+     * must leave scheduled objects alive. Individual action failures are local.
+     * @param now Meter wall clock in Unix seconds, in [0, 0xFFFFFFFF).
+     * @param delay Seconds until the next run, or ULONG_MAX if none is known.
+     * @return Zero on success or DLMS_ERROR_CODE_INVALID_PARAMETER for invalid time.
+     */
+    int Run(time_t now, unsigned long& delay);
 #ifdef USE_COMPRESSION
     void SetCompression(IGXCompression* value) { m_Settings.SetCompression(value); }
     IGXCompression* GetCompression() const { return m_Settings.GetCompression(); }
@@ -675,6 +681,8 @@ public:
         std::vector<CGXByteBuffer>& reply);
 
 #ifndef DLMS_IGNORE_PUSH_SETUP
+    int RetryPush(CGXDLMSPushSetup* push, unsigned int timeoutSeconds, std::vector<CGXByteBuffer>& frames);
+
     int GeneratePushSetupMessages(
         struct tm* date,
         CGXDLMSPushSetup* push,

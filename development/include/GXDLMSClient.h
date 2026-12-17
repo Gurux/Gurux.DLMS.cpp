@@ -341,6 +341,9 @@ public:
         CGXByteBuffer& reply);
 
     /////////////////////////////////////////////////////////////////////////////
+    // Acknowledge a complete confirmed data notification (Push Setup v2).
+    int DataNotificationConfirm(CGXReplyData& notify, std::vector<CGXByteBuffer>& packets);
+
     // Returns ReceiverReady query as byte array.
     /////////////////////////////////////////////////////////////////////////////
     // reply: Reply data.

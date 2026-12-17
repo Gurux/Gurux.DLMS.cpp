@@ -1094,6 +1094,21 @@ int CGXDLMSClient::ParseApplicationAssociationResponse(
     return 0;
 }
 
+int CGXDLMSClient::DataNotificationConfirm(CGXReplyData& notify, std::vector<CGXByteBuffer>& packets)
+{
+    if (!m_Settings.GetUseLogicalNameReferencing() || !notify.IsComplete() ||
+        notify.GetMoreData() != DLMS_DATA_REQUEST_TYPES_NONE ||
+        notify.GetCommand() != DLMS_COMMAND_DATA_NOTIFICATION || !(notify.GetInvokeId() & 0x40000000) ||
+        (notify.GetCipheredCommand() != DLMS_COMMAND_NONE &&
+        (m_Settings.GetCipher() == NULL || m_Settings.GetCipher()->GetSecurity() == DLMS_SECURITY_NONE)))
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    CGXDLMSLNParameters p(&m_Settings, notify.GetInvokeId() & 0x40FFFFFF,
+        DLMS_COMMAND_DATA_NOTIFICATION_CONFIRM, 0, NULL, NULL, 0xff, DLMS_COMMAND_NONE);
+    return CGXDLMS::GetLnMessages(p, packets);
+}
+
 int CGXDLMSClient::ReceiverReady(
     CGXReplyData& reply,
     CGXByteBuffer& packets)

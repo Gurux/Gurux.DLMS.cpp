@@ -62,6 +62,9 @@ public:
 
     bool IsEOF();
 
+    // Consume a complete field, including nested array and structure elements.
+    bool ReadField(std::string& xml);
+
     bool Read();
 
     bool IsStartElement();

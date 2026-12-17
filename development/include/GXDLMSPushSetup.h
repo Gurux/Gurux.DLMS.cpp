@@ -37,6 +37,7 @@
 
 #include "GXIgnore.h"
 #ifndef DLMS_IGNORE_PUSH_SETUP
+class CGXReplyData;
 #include "GXDLMSObject.h"
 #include "GXDLMSPushObject.h"
 #include "GXDLMSCaptureObject.h"
@@ -95,6 +96,12 @@ private:
 
     /*Push operation method.*/
     DLMS_PUSH_OPERATION_METHOD m_PushOperationMethod;
+    std::vector<unsigned char> m_PendingBody;
+    unsigned long m_PendingId;
+    struct tm m_PendingDate;
+    bool m_HasDate, m_Protected;
+    unsigned int m_Retries;
+    unsigned long m_Sent;
 
     /*Push confirmation parameter.*/
     CGXPushConfirmationParameter m_ConfirmationParameters;
@@ -103,6 +110,15 @@ private:
     CGXDateTime m_LastConfirmationDateTime;
 
 public:
+    bool ConfirmationPending() const { return !m_PendingBody.empty(); }
+    void SetPushOperationMethod(DLMS_PUSH_OPERATION_METHOD value) { m_PushOperationMethod = value; }
+    DLMS_PUSH_OPERATION_METHOD GetPushOperationMethod() const { return m_PushOperationMethod; }
+    CGXRepetitionDelay& GetRepetitionDelay2() { return m_RepetitionDelay2; }
+    CGXDateTime& GetLastConfirmationDateTime() { return m_LastConfirmationDateTime; }
+    bool HandlePushConfirmation(CGXReplyData& data);
+    int ConfirmedFrames(CGXDLMSSettings& settings, struct tm* date, CGXByteBuffer* body,
+        unsigned int timeout, std::vector<CGXByteBuffer>& frames);
+
     //Constructor.
     CGXDLMSPushSetup();
 

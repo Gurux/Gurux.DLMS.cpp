@@ -39,23 +39,7 @@
 #include "../include/GXDLMSLNCommandHandler.h"
 #include "../include/GXDLMSSNCommandHandler.h"
 
-#ifdef _WIN32
-#include <windows.h>
-#else
-#include <time.h>
-#endif
-
-// Monotonic milliseconds. Subtract unsigned timestamps before converting to seconds.
-static unsigned long time_elapsed()
-{
-#ifdef _WIN32
-    return GetTickCount();
-#else
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (unsigned long)ts.tv_sec * 1000UL + ts.tv_nsec / 1000000UL;
-#endif
-}
+#include "GXMonotonicClock.h"
 
 /** Select the negotiated transport for data, control and error responses.
  * Buffers remain caller-owned; the selected encoder consumes sent input bytes.
@@ -1196,7 +1180,7 @@ int CGXDLMSServer::HandleRequest(
         CGXDLMS::UseHdlc(m_Settings.GetInterfaceType()) &&
         m_Hdlc != NULL && m_Hdlc->GetInterCharachterTimeout() != 0)
     {
-        unsigned long now = time_elapsed();
+        unsigned long now = GXMonotonicMilliseconds();
         if (now - m_FrameReceived >= static_cast<unsigned long>(m_Hdlc->GetInterCharachterTimeout()))
         {
             m_ReceivedData.Clear();
@@ -1272,10 +1256,21 @@ int CGXDLMSServer::HandleRequest(
     // If client want next frame.
     if ((m_Info.GetMoreData() & DLMS_DATA_REQUEST_TYPES_FRAME) == DLMS_DATA_REQUEST_TYPES_FRAME)
     {
-        m_DataReceived = time_elapsed();
+        m_DataReceived = GXMonotonicMilliseconds();
         return FrameServerReply(m_Settings, DLMS_COMMAND_NONE, m_Settings.GetReceiverReady(), &m_ReplyData, reply);
     }
     // Update command if m_Transaction and next frame is asked.
+#ifndef DLMS_IGNORE_PUSH_SETUP
+    if (m_Info.GetCommand() == DLMS_COMMAND_DATA_NOTIFICATION_CONFIRM &&
+        m_Info.GetMoreData() == DLMS_DATA_REQUEST_TYPES_NONE)
+    {
+        for (CGXDLMSObjectCollection::iterator it = GetItems().begin(); it != GetItems().end(); ++it)
+            if ((*it)->GetObjectType() == DLMS_OBJECT_TYPE_PUSH_SETUP &&
+                static_cast<CGXDLMSPushSetup*>(*it)->HandlePushConfirmation(m_Info)) break;
+        m_Info.Clear();
+        return 0;
+    }
+#endif
     if (m_Info.GetCommand() == DLMS_COMMAND_NONE)
     {
         if (m_Transaction != NULL)
@@ -1284,7 +1279,7 @@ int CGXDLMSServer::HandleRequest(
         }
         else if (m_ReplyData.GetSize() == 0)
         {
-            m_DataReceived = time_elapsed();
+            m_DataReceived = GXMonotonicMilliseconds();
             return FrameServerReply(m_Settings, DLMS_COMMAND_NONE, m_Settings.GetKeepAlive(), NULL, reply);
         }
     }
@@ -1294,7 +1289,7 @@ int CGXDLMSServer::HandleRequest(
     {
         if (m_Info.GetCommand() != DLMS_COMMAND_SNRM)
         {
-            unsigned long elapsed = (time_elapsed() - m_DataReceived) / 1000UL;
+            unsigned long elapsed = (GXMonotonicMilliseconds() - m_DataReceived) / 1000UL;
             // If inactivity time out is elapsed.
             if (elapsed >= static_cast<unsigned long>(m_Hdlc->GetInactivityTimeout()))
             {
@@ -1310,7 +1305,7 @@ int CGXDLMSServer::HandleRequest(
     {
         if (m_Info.GetCommand() != DLMS_COMMAND_AARQ)
         {
-            unsigned long elapsed = (time_elapsed() - m_DataReceived) / 1000UL;
+            unsigned long elapsed = (GXMonotonicMilliseconds() - m_DataReceived) / 1000UL;
             // If inactivity time out is elapsed.
             if (elapsed >= static_cast<unsigned long>(m_Wrapper->GetInactivityTimeout()))
             {
@@ -1337,7 +1332,7 @@ int CGXDLMSServer::HandleRequest(
         m_ReceivedData.SetSize(0);
     }
     m_Info.Clear();
-    m_DataReceived = time_elapsed();
+    m_DataReceived = GXMonotonicMilliseconds();
     return ret;
 }
 
@@ -1415,6 +1410,11 @@ int CGXDLMSServer::GenerateDataNotificationMessages(
 }
 
 #ifndef DLMS_IGNORE_PUSH_SETUP
+int CGXDLMSServer::RetryPush(CGXDLMSPushSetup* push, unsigned int timeoutSeconds, std::vector<CGXByteBuffer>& frames)
+{
+    return push ? push->ConfirmedFrames(m_Settings, NULL, NULL, timeoutSeconds, frames) : DLMS_ERROR_CODE_INVALID_PARAMETER;
+}
+
 int CGXDLMSServer::GeneratePushSetupMessages(
     struct tm* date,
     CGXDLMSPushSetup* push,
@@ -1431,7 +1431,13 @@ int CGXDLMSServer::GeneratePushSetupMessages(
     {
         AddData(it->first, it->second.GetAttributeIndex(), buff);
     }
-    return GenerateDataNotificationMessages(date, buff, reply);
+    if (push->GetVersion() >= 2 && push->GetPushOperationMethod() == DLMS_PUSH_OPERATION_METHOD_CONFIRMED)
+        return push->ConfirmedFrames(m_Settings, date, &buff, 0, reply);
+    DLMS_SERVICE_CLASS previous = m_Settings.GetServiceClass();
+    m_Settings.SetServiceClass(DLMS_SERVICE_CLASS_UN_CONFIRMED);
+    int ret = GenerateDataNotificationMessages(date, buff, reply);
+    m_Settings.SetServiceClass(previous);
+    return ret;
 }
 #endif //DLMS_IGNORE_PUSH_SETUP
 
@@ -1483,4 +1489,367 @@ void CGXDLMSServer::SetDateTimeSkips(DATETIME_SKIPS value)
 DATETIME_SKIPS CGXDLMSServer::GetDateTimeSkips()
 {
     return m_Settings.GetDateTimeSkips();
+}
+
+#include "../include/GXDLMSActionSchedule.h"
+#include "../include/GXDLMSActivityCalendar.h"
+#include "../include/GXDLMSSpecialDaysTable.h"
+#include "../include/GXDLMSScriptTable.h"
+#include "../include/GXDLMSAutoConnect.h"
+
+namespace
+{
+    const unsigned long NoEvent = 0xFFFFFFFFUL;
+
+    static void Earlier(unsigned long& next, unsigned long now, unsigned long delay)
+    {
+        if (delay < next - now)
+        {
+            next = now + delay;
+        }
+    }
+
+    static int CompareSchedule(CGXDateTime& value, const tm& now, bool dateOnly = false)
+    {
+        tm& t = value.GetValue();
+        int skip = value.GetSkip();
+        int day = t.tm_mday;
+        if (value.GetExtra() & (DATE_TIME_EXTRA_INFO_LAST_DAY | DATE_TIME_EXTRA_INFO_LAST_DAY2))
+        {
+            day = CGXDateTime::DaysInMonth(now.tm_year + 1900, (short)now.tm_mon);
+            if (value.GetExtra() & DATE_TIME_EXTRA_INFO_LAST_DAY2)
+            {
+                --day;
+            }
+        }
+        if (!(skip & DATETIME_SKIPS_YEAR) && t.tm_year != now.tm_year) return t.tm_year - now.tm_year;
+        if (!(skip & DATETIME_SKIPS_MONTH) && t.tm_mon != now.tm_mon) return t.tm_mon - now.tm_mon;
+        if (!(skip & DATETIME_SKIPS_DAY) && day != now.tm_mday) return day - now.tm_mday;
+        if (dateOnly) return 0;
+        if (!(skip & DATETIME_SKIPS_HOUR) && t.tm_hour != now.tm_hour) return t.tm_hour - now.tm_hour;
+        if (!(skip & DATETIME_SKIPS_MINUTE) && t.tm_min != now.tm_min) return t.tm_min - now.tm_min;
+        if (!(skip & DATETIME_SKIPS_SECOND)) return t.tm_sec - now.tm_sec;
+        return 0;
+    }
+
+    static bool MeterTime(unsigned long seconds, tm& result)
+    {
+        time_t value = (time_t)seconds;
+#ifdef _MSC_VER
+        return gmtime_s(&result, &value) == 0;
+#else
+        return gmtime_r(&value, &result) != NULL;
+#endif
+    }
+
+    // Advance whole days and minutes, never scan a long interval second by second.
+    static void ScheduleNext(CGXDateTime& value, unsigned long now, unsigned long& next)
+    {
+        tm day;
+        tm& t = value.GetValue();
+        int skip = value.GetSkip();
+        unsigned long at = now + 1;
+        while (at < next && MeterTime(at, day))
+        {
+            if (!(skip & DATETIME_SKIPS_YEAR) && day.tm_year > t.tm_year) return;
+            unsigned long midnight = at - at % 86400;
+            if (CompareSchedule(value, day, true) == 0)
+            {
+                for (int h = day.tm_hour; h < 24; ++h)
+                {
+                    if (!(skip & DATETIME_SKIPS_HOUR) && h != t.tm_hour) continue;
+                    for (int m = h == day.tm_hour ? day.tm_min : 0; m < 60; ++m)
+                    {
+                        if (!(skip & DATETIME_SKIPS_MINUTE) && m != t.tm_min) continue;
+                        int first = h == day.tm_hour && m == day.tm_min ? day.tm_sec : 0;
+                        int s = (skip & DATETIME_SKIPS_SECOND) ? first : t.tm_sec;
+                        if (s >= first && s < 60)
+                        {
+                            Earlier(next, now, midnight + h * 3600 + m * 60 + s - now);
+                            return;
+                        }
+                    }
+                }
+            }
+            if (NoEvent - midnight <= 86400) return;
+            at = midnight + 86400;
+        }
+    }
+
+    typedef std::vector<std::pair<CGXDateTime, CGXDateTime> > Windows;
+
+    static bool InWindow(Windows& windows, const tm& now, bool includeEnd)
+    {
+        for (size_t i = 0; i < windows.size(); ++i)
+        {
+            if (CompareSchedule(windows[i].first, now) <= 0 &&
+                CompareSchedule(windows[i].second, now) >= (includeEnd ? 0 : 1)) return true;
+        }
+        return false;
+    }
+
+#ifndef DLMS_IGNORE_ACTIVITY_CALENDAR
+    // Own the copies until all tables are ready. The temporary then releases
+    // the old active tables while the passive calendar stays unchanged.
+    static void ActivateCalendar(CGXDLMSActivityCalendar& calendar)
+    {
+        CGXDLMSActivityCalendar copy;
+        std::vector<CGXDLMSSeasonProfile*>& seasons = calendar.GetSeasonProfilePassive();
+        std::vector<CGXDLMSWeekProfile*>& weeks = calendar.GetWeekProfileTablePassive();
+        std::vector<CGXDLMSDayProfile*>& days = calendar.GetDayProfileTablePassive();
+        copy.GetSeasonProfileActive().reserve(seasons.size());
+        copy.GetWeekProfileTableActive().reserve(weeks.size());
+        copy.GetDayProfileTableActive().reserve(days.size());
+        for (size_t i = 0; i < seasons.size(); ++i)
+        {
+            copy.GetSeasonProfileActive().push_back(new CGXDLMSSeasonProfile(*seasons[i]));
+        }
+        for (size_t i = 0; i < weeks.size(); ++i)
+        {
+            copy.GetWeekProfileTableActive().push_back(new CGXDLMSWeekProfile(*weeks[i]));
+        }
+        for (size_t i = 0; i < days.size(); ++i)
+        {
+            CGXDLMSDayProfile* day = new CGXDLMSDayProfile();
+            copy.GetDayProfileTableActive().push_back(day);
+            day->SetDayId(days[i]->GetDayId());
+            std::vector<CGXDLMSDayProfileAction*>& actions = days[i]->GetDaySchedules();
+            day->GetDaySchedules().reserve(actions.size());
+            for (size_t j = 0; j < actions.size(); ++j)
+            {
+                day->GetDaySchedules().push_back(new CGXDLMSDayProfileAction(*actions[j]));
+            }
+        }
+        calendar.SetCalendarNameActive(calendar.GetCalendarNamePassive());
+        calendar.GetSeasonProfileActive().swap(copy.GetSeasonProfileActive());
+        calendar.GetWeekProfileTableActive().swap(copy.GetWeekProfileTableActive());
+        calendar.GetDayProfileTableActive().swap(copy.GetDayProfileTableActive());
+    }
+
+    static int CalendarDay(CGXDLMSObjectCollection& items, CGXDLMSActivityCalendar& calendar, const tm& now)
+    {
+#ifndef DLMS_IGNORE_SPECIAL_DAYS_TABLE
+        for (size_t i = 0; i < items.size(); ++i)
+        {
+            if (items[i]->GetObjectType() != DLMS_OBJECT_TYPE_SPECIAL_DAYS_TABLE) continue;
+            std::vector<CGXDLMSSpecialDay*>& days = static_cast<CGXDLMSSpecialDaysTable*>(items[i])->GetEntries();
+            for (size_t j = 0; j < days.size(); ++j)
+            {
+                if (CompareSchedule(days[j]->GetDate(), now, true) == 0) return days[j]->GetDayId();
+            }
+        }
+#endif
+        std::vector<CGXDLMSSeasonProfile*>& seasons = calendar.GetSeasonProfileActive();
+        CGXDLMSSeasonProfile* active = NULL;
+        for (size_t i = 0; i < seasons.size(); ++i)
+        {
+            if ((seasons[i]->GetStart().GetSkip() & 0x77) == 0x77) continue;
+            if (CompareSchedule(seasons[i]->GetStart(), now, true) <= 0) active = seasons[i];
+        }
+        if (seasons.empty()) return -1;
+        if (!active) active = seasons.back();
+        std::vector<CGXDLMSWeekProfile*>& weeks = calendar.GetWeekProfileTableActive();
+        for (size_t i = 0; i < weeks.size(); ++i)
+        {
+            CGXDLMSWeekProfile& week = *weeks[i];
+            if (week.GetName() == active->GetWeekName().ToString())
+            {
+                const int ids[] = { week.GetSunday(), week.GetMonday(), week.GetTuesday(),
+                    week.GetWednesday(), week.GetThursday(), week.GetFriday(), week.GetSaturday() };
+                return ids[now.tm_wday];
+            }
+        }
+        return -1;
+    }
+#endif
+}
+
+int CGXDLMSServer::ScheduledAction(CGXDLMSObject* target, int index, bool action, CGXDLMSVariant value)
+{
+    CGXDLMSValueEventArg e(this, target, index);
+    e.SetAction(action);
+    std::vector<CGXDLMSValueEventArg*> args(1, &e);
+    int ret = 0;
+    if (action)
+    {
+        e.SetParameters(value);
+        PreAction(args);
+        if (!e.GetHandled() && !e.GetError())
+        {
+#ifndef DLMS_IGNORE_ACTIVITY_CALENDAR
+            if (target->GetObjectType() == DLMS_OBJECT_TYPE_ACTIVITY_CALENDAR && index == 1)
+            {
+                ActivateCalendar(*static_cast<CGXDLMSActivityCalendar*>(target));
+            }
+            else
+#endif
+            {
+                ret = target->Invoke(m_Settings, e);
+            }
+            PostAction(args);
+        }
+    }
+    else
+    {
+        e.SetValue(value);
+        PreWrite(args);
+        if (!e.GetHandled() && !e.GetError())
+        {
+            ret = target->SetValue(m_Settings, e);
+            PostWrite(args);
+        }
+    }
+    return ret ? ret : e.GetError();
+}
+
+void CGXDLMSServer::ScheduledScript(std::string name, int selector, const tm& current)
+{
+#ifndef DLMS_IGNORE_SCRIPT_TABLE
+    CGXDLMSScriptTable* table = static_cast<CGXDLMSScriptTable*>(
+        GetItems().FindByLN(DLMS_OBJECT_TYPE_SCRIPT_TABLE, name));
+    if (!table) return;
+    for (size_t i = 0; i < table->GetScripts().size(); ++i)
+    {
+        CGXDLMSScript& script = *table->GetScripts()[i];
+        if (script.GetID() != selector) continue;
+        for (size_t j = 0; j < script.GetActions().size(); ++j)
+        {
+            CGXDLMSScriptAction& a = *script.GetActions()[j];
+            std::string ln = a.GetLogicalName();
+            CGXDLMSObject* target = GetItems().FindByLN(a.GetObjectType(), ln);
+            if (!target) break;
+#ifndef DLMS_IGNORE_PUSH_SETUP
+            if (target->GetObjectType() == DLMS_OBJECT_TYPE_PUSH_SETUP)
+            {
+                Windows& windows = static_cast<CGXDLMSPushSetup*>(target)->GetCommunicationWindow();
+                if (!windows.empty() && !InWindow(windows, current, false)) continue;
+            }
+#endif
+            if (ScheduledAction(target, a.GetIndex(), a.GetType() == SCRIPT_ACTION_TYPE_EXECUTE,
+                a.GetParameter()) != 0) break;
+        }
+    }
+#endif
+}
+
+int CGXDLMSServer::Run(time_t now, unsigned long& delay)
+{
+    delay = ULONG_MAX;
+    const unsigned long seconds = static_cast<unsigned long>(now);
+    if (now < 0 || seconds >= NoEvent || static_cast<time_t>(seconds) != now) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    unsigned long next = NoEvent;
+    tm current;
+    if (!MeterTime(seconds, current)) return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    CGXDLMSObjectCollection& items = GetItems();
+#ifndef DLMS_IGNORE_PROFILE_GENERIC
+    for (size_t i = 0; i < items.size(); ++i)
+    {
+        if (items[i]->GetObjectType() != DLMS_OBJECT_TYPE_PROFILE_GENERIC) continue;
+        int period = static_cast<CGXDLMSProfileGeneric*>(items[i])->GetCapturePeriod();
+        if (period > 0)
+        {
+            Earlier(next, seconds, period - seconds % period);
+            if (seconds % period == 0) ScheduledAction(items[i], 2, true, CGXDLMSVariant());
+        }
+    }
+#endif
+#ifndef DLMS_IGNORE_ACTION_SCHEDULE
+    for (size_t i = 0; i < items.size(); ++i)
+    {
+        if (items[i]->GetObjectType() != DLMS_OBJECT_TYPE_ACTION_SCHEDULE) continue;
+        CGXDLMSActionSchedule& schedule = *static_cast<CGXDLMSActionSchedule*>(items[i]);
+        std::vector<CGXDateTime>& times = schedule.GetExecutionTime();
+        for (size_t j = 0; j < times.size(); ++j)
+        {
+            ScheduleNext(times[j], seconds, next);
+            // Attribute numbers start at one. Reserve key zero for the last scheduled run.
+            if (CompareSchedule(times[j], current) == 0 && schedule.m_ReadTimes[0] < now)
+            {
+                schedule.m_ReadTimes[0] = now;
+                ScheduledScript(schedule.GetExecutedScriptLogicalName(), schedule.GetExecutedScriptSelector(), current);
+            }
+        }
+    }
+#endif
+#ifndef DLMS_IGNORE_ACTIVITY_CALENDAR
+    for (size_t i = 0; i < items.size(); ++i)
+    {
+        if (items[i]->GetObjectType() != DLMS_OBJECT_TYPE_ACTIVITY_CALENDAR) continue;
+        CGXDLMSActivityCalendar& calendar = *static_cast<CGXDLMSActivityCalendar*>(items[i]);
+        CGXDateTime& activation = calendar.GetTime();
+        if ((activation.GetSkip() & 0x77) != 0x77)
+        {
+            ScheduleNext(activation, seconds, next);
+            if (CompareSchedule(activation, current) == 0)
+            {
+                ScheduledAction(&calendar, 1, true, CGXDLMSVariant());
+            }
+        }
+        int id = CalendarDay(items, calendar, current);
+        std::vector<CGXDLMSDayProfile*>& days = calendar.GetDayProfileTableActive();
+        for (size_t j = 0; j < days.size(); ++j)
+        {
+            std::vector<CGXDLMSDayProfileAction*>& actions = days[j]->GetDaySchedules();
+            for (size_t k = 0; k < actions.size(); ++k)
+            {
+                CGXDLMSDayProfileAction& a = *actions[k];
+                ScheduleNext(a.GetStartTime(), seconds, next);
+                if (days[j]->GetDayId() == id && CompareSchedule(a.GetStartTime(), current) == 0)
+                {
+                    ScheduledScript(a.GetScriptLogicalName(), a.GetScriptSelector(), current);
+                }
+            }
+        }
+    }
+#endif
+#ifndef DLMS_IGNORE_AUTO_CONNECT
+    for (size_t i = 0; i < items.size(); ++i)
+    {
+        if (items[i]->GetObjectType() != DLMS_OBJECT_TYPE_AUTO_CONNECT) continue;
+        Windows& windows = static_cast<CGXDLMSAutoConnect*>(items[i])->GetCallingWindow();
+        for (size_t j = 0; j < windows.size(); ++j)
+        {
+            ScheduleNext(windows[j].first, seconds, next);
+        }
+        if (InWindow(windows, current, true) && items[i]->m_ReadTimes[0] < now)
+        {
+            items[i]->m_ReadTimes[0] = now;
+            ScheduledAction(items[i], 1, true, CGXDLMSVariant());
+        }
+    }
+#endif
+    if ((m_Settings.GetConnected() & DLMS_CONNECTION_STATE_DLMS) ||
+        m_Settings.GetPreEstablishedSystemTitle().GetSize() != 0)
+    {
+        unsigned long timeout = 0;
+#ifndef DLMS_IGNORE_IEC_HDLC_SETUP
+        if (CGXDLMS::UseHdlc(m_Settings.GetInterfaceType()) && m_Hdlc)
+        {
+            timeout = m_Hdlc->GetInactivityTimeout();
+        }
+#endif
+#ifndef DLMS_IGNORE_TCP_UDP_SETUP
+        if (m_Settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_WRAPPER && m_Wrapper)
+        {
+            timeout = m_Wrapper->GetInactivityTimeout();
+        }
+#endif
+        if (timeout)
+        {
+            unsigned long elapsed = (GXMonotonicMilliseconds() - m_DataReceived) / 1000UL;
+            if (elapsed >= timeout)
+            {
+                CGXDLMSConnectionEventArgs args;
+                args.SetServerAddress(m_Settings.GetServerAddress());
+                Disconnected(args);
+                Reset();
+            }
+            else
+            {
+                Earlier(next, seconds, timeout - elapsed);
+            }
+        }
+    }
+    if (next != NoEvent) delay = next - seconds;
+    return 0;
 }

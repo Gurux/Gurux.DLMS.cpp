@@ -230,6 +230,8 @@ public:
      *            Target Push object.
      * @return Generated data notification message(s).
      */
+    int RetryPush(CGXDLMSPushSetup* push, unsigned int timeoutSeconds, std::vector<CGXByteBuffer>& frames);
+
     int GeneratePushSetupMessages(
         struct tm* date,
         CGXDLMSPushSetup* push,
