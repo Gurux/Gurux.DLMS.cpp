@@ -1,37 +1,29 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
+// This file is part of Gurux Device Framework.
 //
-// Filename:        $HeadURL$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// This software is available under either of the following licenses:
 //
-// Copyright (c) Gurux Ltd
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//---------------------------------------------------------------------------
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-//  DESCRIPTION
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// This file is a part of Gurux Device Framework.
+// Commercial licensing: https://www.gurux.fi/
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General Public License for more details.
-//
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2.
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
-
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
 
 #if defined(_WIN32) || defined(_WIN64)//Windows includes
 #include <tchar.h>
@@ -65,7 +57,7 @@ void ListenerThread(void* pVoid)
 {
     CGXByteBuffer reply;
     // Client used to parse received data.
-    CGXDLMSClient cl(true, -1, -1, DLMS_AUTHENTICATION_NONE, NULL, DLMS_INTERFACE_TYPE_WRAPPER);
+    CGXDLMSClient cl(true, 0, 0, DLMS_AUTHENTICATION_NONE, NULL, DLMS_INTERFACE_TYPE_WRAPPER);
     CGXDLMSPushListener* server = (CGXDLMSPushListener*)pVoid;
 
     sockaddr_in add = { 0 };
@@ -158,7 +150,7 @@ void ListenerThread(void* pVoid)
                     break;
                 }
                 bb.SetSize(bb.GetSize() + ret);
-                if ((ret = cl.GetData(bb, data, notify)) != 0 && ret != DLMS_ERROR_CODE_FALSE)
+                if ((ret = cl.GetData(bb, notify)) != 0 && ret != DLMS_ERROR_CODE_FALSE)
                 {
                     bb.SetSize(0);
 #if defined(_WIN32) || defined(_WIN64)//If Windows
@@ -169,8 +161,6 @@ void ListenerThread(void* pVoid)
                     socket = -1;
 #endif
                 }
-                bb.SetSize(0);
-
                 // If all data is received.
                 if (notify.IsComplete())
                 {
@@ -180,6 +170,31 @@ void ListenerThread(void* pVoid)
                         std::vector<std::pair<CGXDLMSObject*, CGXDLMSCaptureObject> > result;
                         if (push.GetPushValues(&cl, notify.GetValue().Arr, result) == 0)
                         {
+                            if (notify.GetCommand() == DLMS_COMMAND_DATA_NOTIFICATION &&
+                                (notify.GetInvokeId() & 0x40000000))
+                            {
+                                std::vector<CGXByteBuffer> frames;
+                                ret = cl.DataNotificationConfirm(notify, frames);
+                                for (size_t i = 0; !ret && i < frames.size(); ++i)
+                                {
+                                    CGXByteBuffer& frame = frames[i];
+                                    for (unsigned long offset = 0; offset < frame.GetSize();)
+                                    {
+                                        int sent = send(socket, (const char*)frame.GetData() + offset,
+                                                        (int)(frame.GetSize() - offset), 0);
+                                        if (sent <= 0)
+                                        {
+                                            ret = DLMS_ERROR_CODE_SEND_FAILED;
+                                            break;
+                                        }
+                                        offset += sent;
+                                    }
+                                }
+                                if (ret)
+                                {
+                                    printf("Push confirmation failed (%d)\n", ret);
+                                }
+                            }
                             for (std::vector<std::pair<CGXDLMSObject*, CGXDLMSCaptureObject> >::iterator it = result.begin(); it != result.end(); ++it)
                             {                            
                                 std::vector<std::string> values;

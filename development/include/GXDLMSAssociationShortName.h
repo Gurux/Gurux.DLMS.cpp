@@ -1,36 +1,29 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
+// This file is part of Gurux Device Framework.
 //
-// Filename:        $HeadURL$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// This software is available under either of the following licenses:
 //
-// Copyright (c) Gurux Ltd
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//---------------------------------------------------------------------------
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-//  DESCRIPTION
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// This file is a part of Gurux Device Framework.
+// Commercial licensing: https://www.gurux.fi/
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General Public License for more details.
-//
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2.
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
 
 #ifndef GXDLMSASSOCIATIONSHORTNAME_H
 #define GXDLMSASSOCIATIONSHORTNAME_H
@@ -38,6 +31,7 @@
 #include "GXIgnore.h"
 #ifndef DLMS_IGNORE_ASSOCIATION_SHORT_NAME
 #include "GXDLMSObject.h"
+#include "GXDLMSObjectCollection.h"
 
 /**
 Online help:
@@ -53,8 +47,14 @@ class CGXDLMSAssociationShortName : public CGXDLMSObject
     void UpdateAccessRights(CGXDLMSVariant& buff);
 
 public:
-    //Constructor.
+    /** @brief Creates the default association at short address 0xFA00. */
     CGXDLMSAssociationShortName();
+
+    /**
+     * @brief Creates an association with a short address of zero.
+     * @param ln Six-part OBIS logical name of the association.
+     */
+    explicit CGXDLMSAssociationShortName(std::string ln);
 
     CGXDLMSObjectCollection& GetObjectList();
 

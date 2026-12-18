@@ -137,7 +137,7 @@ int CGXAPDU::GenerateApplicationContextName(
             settings.GetAuthentication() == DLMS_AUTHENTICATION_HIGH_SHA256 ||
             settings.GetAuthentication() == DLMS_AUTHENTICATION_HIGH_ECDSA))
     {
-        if (cipher->GetSystemTitle().GetSize() == 0)
+        if (cipher == NULL || cipher->GetSystemTitle().GetSize() == 0)
         {
             return DLMS_ERROR_CODE_INVALID_PARAMETER;
         }
@@ -163,7 +163,7 @@ int CGXAPDU::GenerateApplicationContextName(
         }
     }
     //Add CallingAEInvocationId.
-    if (!settings.IsServer() && settings.GetUserID() != 0 && settings.GetCipher()->GetSecurity() != DLMS_SECURITY_NONE)
+    if (!settings.IsServer() && settings.GetUserID() != 0 && cipher != NULL && cipher->GetSecurity() != DLMS_SECURITY_NONE)
     {
         data.SetUInt8(BER_TYPE_CONTEXT | BER_TYPE_CONSTRUCTED | PDU_TYPE_CALLING_AE_INVOCATION_ID);
         //LEN

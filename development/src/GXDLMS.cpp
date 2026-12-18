@@ -3138,6 +3138,8 @@ int CGXDLMS::HandleGeneralCiphering(
     return 0;
 }
 
+static int ParseExceptionResponse(CGXDLMSSettings* settings, CGXReplyData& data);
+
 int CGXDLMS::GetPdu(
     CGXDLMSSettings& settings,
     CGXReplyData& data)
@@ -3248,7 +3250,7 @@ int CGXDLMS::GetPdu(
             ret = HandleConfirmedServiceError(data);
             break;
         case DLMS_COMMAND_EXCEPTION_RESPONSE:
-            ret = HandleExceptionResponse(data);
+            ret = ParseExceptionResponse(&settings, data);
             break;
         case DLMS_COMMAND_GET_REQUEST:
         case DLMS_COMMAND_READ_REQUEST:
@@ -5127,6 +5129,11 @@ int CGXDLMS::HandleConfirmedServiceError(CGXReplyData& data)
 
 int CGXDLMS::HandleExceptionResponse(CGXReplyData& data)
 {
+    return ParseExceptionResponse(NULL, data);
+}
+
+static int ParseExceptionResponse(CGXDLMSSettings* settings, CGXReplyData& data)
+{
     int ret;
     unsigned char ch;
     DLMS_EXCEPTION_SERVICE_ERROR error;
@@ -5134,9 +5141,7 @@ int CGXDLMS::HandleExceptionResponse(CGXReplyData& data)
     {
         return ret;
     }
-#ifndef DLMS_IGNORE_XML_TRANSLATOR
     DLMS_EXCEPTION_STATE_ERROR state = (DLMS_EXCEPTION_STATE_ERROR)ch;
-#endif //DLMS_IGNORE_XML_TRANSLATOR
     if ((ret = data.GetData().GetUInt8(&ch)) != 0)
     {
         return ret;
@@ -5171,6 +5176,13 @@ int CGXDLMS::HandleExceptionResponse(CGXReplyData& data)
     else
 #endif //DLMS_IGNORE_XML_TRANSLATOR
     {
+        // A service error alone does not imply loss of the application association.
+        if (settings != NULL && !settings->IsServer() &&
+            state == DLMS_EXCEPTION_STATE_ERROR_SERVICE_NOT_ALLOWED &&
+            error == DLMS_EXCEPTION_SERVICE_ERROR_SERVICE_NOT_SUPPORTED)
+        {
+            settings->SetConnected((DLMS_CONNECTION_STATE)(settings->GetConnected() & ~DLMS_CONNECTION_STATE_DLMS));
+        }
         return DLMS_ERROR_TYPE_EXCEPTION_RESPONSE | value << 8 | error;
     }
     return 0;

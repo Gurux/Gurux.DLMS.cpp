@@ -116,12 +116,17 @@ void CGXDLMSAssociationShortName::UpdateAccessRights(CGXDLMSVariant& buff)
     }
 }
 
-//Constructor.
-CGXDLMSAssociationShortName::CGXDLMSAssociationShortName() : CGXDLMSObject(DLMS_OBJECT_TYPE_ASSOCIATION_SHORT_NAME)
+CGXDLMSAssociationShortName::CGXDLMSAssociationShortName() :
+    CGXDLMSObject(DLMS_OBJECT_TYPE_ASSOCIATION_SHORT_NAME, "0.0.40.0.0.255", 0xFA00)
 {
-    GXHelpers::SetLogicalName("0.0.40.0.0.255", m_LN);
     m_Secret.AddString("Gurux");
-    m_SN = 0xFA00;
+    m_Version = 2;
+}
+
+CGXDLMSAssociationShortName::CGXDLMSAssociationShortName(std::string ln) :
+    CGXDLMSObject(DLMS_OBJECT_TYPE_ASSOCIATION_SHORT_NAME, ln, 0)
+{
+    m_Secret.AddString("Gurux");
     m_Version = 2;
 }
 
