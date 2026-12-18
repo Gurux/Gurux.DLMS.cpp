@@ -340,6 +340,7 @@
     <ClCompile Include="..\src\GXTokenGatewayConfiguration.cpp" />
     <ClCompile Include="..\src\GXUnitCharge.cpp" />
     <ClCompile Include="..\src\GXx509Certificate.cpp" />
+    <ClCompile Include="..\src\GXCertificateTrust.cpp" />
     <ClCompile Include="..\src\GXXmlReader.cpp" />
     <ClCompile Include="..\src\GXXmlWriter.cpp" />
     <ClCompile Include="..\src\GXXmlWriterSettings.cpp" />
@@ -553,6 +554,7 @@
     <ClInclude Include="..\include\GXDLMSWeekProfile.h" />
     <ClInclude Include="..\include\GXEccPoint.h" />
     <ClInclude Include="..\include\GXEcdsa.h" />
+    <ClInclude Include="..\include\GXCertificateTrust.h" />
     <ClInclude Include="..\include\GXHdlcSettings.h" />
     <ClInclude Include="..\include\GXHelpers.h" />
     <ClInclude Include="..\include\GXIgnore.h" />

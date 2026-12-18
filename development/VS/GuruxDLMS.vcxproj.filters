@@ -481,6 +481,9 @@
     <ClCompile Include="..\src\GXx509Certificate.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\src\GXCertificateTrust.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\src\GXPublicKey.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -1109,6 +1112,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\GXEcdsa.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\GXCertificateTrust.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\include\GXCurve.h">

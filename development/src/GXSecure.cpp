@@ -1,36 +1,29 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
+// This file is part of Gurux Device Framework.
 //
-// Filename:        $HeadURL$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// This software is available under either of the following licenses:
 //
-// Copyright (c) Gurux Ltd
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//---------------------------------------------------------------------------
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-//  DESCRIPTION
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// This file is a part of Gurux Device Framework.
+// Commercial licensing: https://www.gurux.fi/
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
-// See the GNU General Public License for more details.
-//
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2.
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
 
 #include <stdlib.h> //rand
 #include "../include/GXSecure.h"
@@ -38,27 +31,28 @@
 #include "../include/GXDLMSSha1.h"
 #include "../include/GXDLMSSha256.h"
 #include "../include/GXEcdsa.h"
+#include "../include/GXRandom.h"
 
 int CGXSecure::GenerateChallenge(
     DLMS_AUTHENTICATION authentication,
     CGXByteBuffer& challenge)
 {
-    // Random challenge is 8 to 64 bytes.
-    // Texas Instruments accepts only 16 byte long challenge.
-    // For this reason challenge size is 16 bytes at the moment.
-    int len = 16;
-    srand((unsigned int)time(NULL));
+    // Retain the 16-byte challenge required by TI devices.
+    unsigned char bytes[64];
+    unsigned long length = 16;
     if (authentication == DLMS_AUTHENTICATION_HIGH_ECDSA)
     {
-        len = rand() % 32 + 32;
+        if (!gxSecureRandom(bytes, 1))
+        {
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        }
+        length = 32 + (bytes[0] & 31);
     }
-    unsigned char val;
-    for (int pos = 0; pos != len; ++pos)
+    if (!gxSecureRandom(bytes, length))
     {
-        val = rand();
-        challenge.SetUInt8(val);
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
     }
-    return 0;
+    return challenge.Set(bytes, length);
 }
 
 static const unsigned char WRAP_IV[] = { 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6, 0xA6 };
