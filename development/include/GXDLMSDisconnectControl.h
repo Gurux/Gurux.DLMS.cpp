@@ -89,6 +89,9 @@ public:
     // Forces the disconnect control object into the 'connected' state if
     // a direct remote reconnection is enabled(control_mode = 2, 4).
     int RemoteReconnect(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply);
+    int ManualDisconnect(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply);
+    int ManualReconnect(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply);
+    int Invoke(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e);
 
 
     // Returns amount of attributes.

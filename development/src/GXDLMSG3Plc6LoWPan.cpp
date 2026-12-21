@@ -31,9 +31,48 @@
 
 #ifndef DLMS_IGNORE_G3_PLC_6LO_WPAN
 
+void CGXDLMSG3Plc6LoWPan::InitVersion4()
+{
+    m_DelayLowLqi = CGXDLMSVariant((unsigned short)0);
+    m_DelayLowLqi.vt = DLMS_DATA_TYPE_UINT16;
+    m_DelayHighLqi = CGXDLMSVariant((unsigned short)0);
+    m_DelayHighLqi.vt = DLMS_DATA_TYPE_UINT16;
+    m_RreqJitterLowLqi = CGXDLMSVariant((unsigned char)52);
+    m_RreqJitterLowLqi.vt = DLMS_DATA_TYPE_UINT8;
+    m_RreqJitterHighLqi = CGXDLMSVariant((unsigned char)120);
+    m_RreqJitterHighLqi.vt = DLMS_DATA_TYPE_UINT8;
+    m_TrickleDataEnabled = CGXDLMSVariant((bool)0);
+    m_TrickleDataEnabled.vt = DLMS_DATA_TYPE_BOOLEAN;
+    m_TrickleLqiThresholdLow = CGXDLMSVariant((unsigned char)80);
+    m_TrickleLqiThresholdLow.vt = DLMS_DATA_TYPE_UINT8;
+    m_TrickleStep = CGXDLMSVariant((unsigned char)1);
+    m_TrickleStep.vt = DLMS_DATA_TYPE_UINT8;
+    m_TrickleImin = CGXDLMSVariant((unsigned short)1200);
+    m_TrickleImin.vt = DLMS_DATA_TYPE_UINT16;
+    m_TrickleMaxKi = CGXDLMSVariant((unsigned char)3);
+    m_TrickleMaxKi.vt = DLMS_DATA_TYPE_UINT8;
+    m_TrickleAdaptiveImin = CGXDLMSVariant((bool)1);
+    m_TrickleAdaptiveImin.vt = DLMS_DATA_TYPE_BOOLEAN;
+    m_TrickleAdaptiveKi = CGXDLMSVariant((bool)0);
+    m_TrickleAdaptiveKi.vt = DLMS_DATA_TYPE_BOOLEAN;
+    m_ClusterTrickleEnabled = CGXDLMSVariant((bool)0);
+    m_ClusterTrickleEnabled.vt = DLMS_DATA_TYPE_BOOLEAN;
+    m_ClusterMinLqi = CGXDLMSVariant((unsigned char)90);
+    m_ClusterMinLqi.vt = DLMS_DATA_TYPE_UINT8;
+    m_ClusterTrickleK = CGXDLMSVariant((unsigned char)3);
+    m_ClusterTrickleK.vt = DLMS_DATA_TYPE_UINT8;
+    m_ClusterRreqRouteCostDeviation = CGXDLMSVariant((unsigned char)4);
+    m_ClusterRreqRouteCostDeviation.vt = DLMS_DATA_TYPE_UINT8;
+    m_ClusterTrickleI = CGXDLMSVariant((unsigned short)0);
+    m_ClusterTrickleI.vt = DLMS_DATA_TYPE_UINT16;
+    m_TrickleLqiThresholdHigh = CGXDLMSVariant((unsigned char)90);
+    m_TrickleLqiThresholdHigh.vt = DLMS_DATA_TYPE_UINT8;
+}
+
 CGXDLMSG3Plc6LoWPan::CGXDLMSG3Plc6LoWPan() :
     CGXDLMSObject(DLMS_OBJECT_TYPE_G3_PLC_6LO_WPAN)
 {
+    InitVersion4();
     GXHelpers::SetLogicalName("0.0.29.2.0.255", m_LN);
     Initialize();
 }
@@ -41,12 +80,14 @@ CGXDLMSG3Plc6LoWPan::CGXDLMSG3Plc6LoWPan() :
 CGXDLMSG3Plc6LoWPan::CGXDLMSG3Plc6LoWPan(std::string ln) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_G3_PLC_6LO_WPAN, ln, 0)
 {
+    InitVersion4();
     Initialize();
 }
 
 CGXDLMSG3Plc6LoWPan::CGXDLMSG3Plc6LoWPan(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_G3_PLC_6LO_WPAN, ln, sn)
 {
+    InitVersion4();
     Initialize();
 }
 
@@ -307,6 +348,7 @@ void CGXDLMSG3Plc6LoWPan::SetHighLQI(unsigned char value)
 
 int CGXDLMSG3Plc6LoWPan::GetAttributeCount()
 {
+    if (m_Version >= 4) return 40;
     switch (m_Version)
     {
     case 0:
@@ -336,6 +378,29 @@ int CGXDLMSG3Plc6LoWPan::GetMethodCount()
 
 int CGXDLMSG3Plc6LoWPan::GetDataType(int index, DLMS_DATA_TYPE& type)
 {
+    if (m_Version >= 4)
+    {
+        switch (index)
+        {
+        case 24: type = DLMS_DATA_TYPE_UINT16; return 0;
+        case 25: type = DLMS_DATA_TYPE_UINT16; return 0;
+        case 26: type = DLMS_DATA_TYPE_UINT8; return 0;
+        case 27: type = DLMS_DATA_TYPE_UINT8; return 0;
+        case 28: type = DLMS_DATA_TYPE_BOOLEAN; return 0;
+        case 29: type = DLMS_DATA_TYPE_UINT8; return 0;
+        case 30: type = DLMS_DATA_TYPE_UINT8; return 0;
+        case 31: type = DLMS_DATA_TYPE_UINT16; return 0;
+        case 32: type = DLMS_DATA_TYPE_UINT8; return 0;
+        case 33: type = DLMS_DATA_TYPE_BOOLEAN; return 0;
+        case 34: type = DLMS_DATA_TYPE_BOOLEAN; return 0;
+        case 35: type = DLMS_DATA_TYPE_BOOLEAN; return 0;
+        case 36: type = DLMS_DATA_TYPE_UINT8; return 0;
+        case 37: type = DLMS_DATA_TYPE_UINT8; return 0;
+        case 38: type = DLMS_DATA_TYPE_UINT8; return 0;
+        case 39: type = DLMS_DATA_TYPE_UINT16; return 0;
+        case 40: type = DLMS_DATA_TYPE_UINT8; return 0;
+        }
+    }
     if (index < 1 || index > GetAttributeCount())
     {
         return DLMS_ERROR_CODE_INVALID_PARAMETER;
@@ -432,6 +497,29 @@ void CGXDLMSG3Plc6LoWPan::GetAttributeIndexToRead(bool all, std::vector<int>& at
 
 int CGXDLMSG3Plc6LoWPan::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
 {
+    if (m_Version >= 4)
+    {
+        switch (e.GetIndex())
+        {
+        case 24: e.SetValue(m_DelayLowLqi); return 0;
+        case 25: e.SetValue(m_DelayHighLqi); return 0;
+        case 26: e.SetValue(m_RreqJitterLowLqi); return 0;
+        case 27: e.SetValue(m_RreqJitterHighLqi); return 0;
+        case 28: e.SetValue(m_TrickleDataEnabled); return 0;
+        case 29: e.SetValue(m_TrickleLqiThresholdLow); return 0;
+        case 30: e.SetValue(m_TrickleStep); return 0;
+        case 31: e.SetValue(m_TrickleImin); return 0;
+        case 32: e.SetValue(m_TrickleMaxKi); return 0;
+        case 33: e.SetValue(m_TrickleAdaptiveImin); return 0;
+        case 34: e.SetValue(m_TrickleAdaptiveKi); return 0;
+        case 35: e.SetValue(m_ClusterTrickleEnabled); return 0;
+        case 36: e.SetValue(m_ClusterMinLqi); return 0;
+        case 37: e.SetValue(m_ClusterTrickleK); return 0;
+        case 38: e.SetValue(m_ClusterRreqRouteCostDeviation); return 0;
+        case 39: e.SetValue(m_ClusterTrickleI); return 0;
+        case 40: e.SetValue(m_TrickleLqiThresholdHigh); return 0;
+        }
+    }
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
     if (ret != 0)
@@ -529,6 +617,80 @@ int CGXDLMSG3Plc6LoWPan::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventAr
 
 int CGXDLMSG3Plc6LoWPan::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
+    if (m_Version >= 4)
+    {
+        switch (e.GetIndex())
+        {
+        case 24:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT16) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_DelayLowLqi = e.GetValue();
+            return 0;
+        case 25:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT16) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_DelayHighLqi = e.GetValue();
+            return 0;
+        case 26:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT8) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_RreqJitterLowLqi = e.GetValue();
+            return 0;
+        case 27:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT8) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_RreqJitterHighLqi = e.GetValue();
+            return 0;
+        case 28:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_BOOLEAN) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_TrickleDataEnabled = e.GetValue();
+            return 0;
+        case 29:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT8) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_TrickleLqiThresholdLow = e.GetValue();
+            return 0;
+        case 30:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT8) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_TrickleStep = e.GetValue();
+            return 0;
+        case 31:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT16) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_TrickleImin = e.GetValue();
+            return 0;
+        case 32:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT8) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_TrickleMaxKi = e.GetValue();
+            return 0;
+        case 33:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_BOOLEAN) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_TrickleAdaptiveImin = e.GetValue();
+            return 0;
+        case 34:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_BOOLEAN) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_TrickleAdaptiveKi = e.GetValue();
+            return 0;
+        case 35:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_BOOLEAN) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_ClusterTrickleEnabled = e.GetValue();
+            return 0;
+        case 36:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT8) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_ClusterMinLqi = e.GetValue();
+            return 0;
+        case 37:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT8) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_ClusterTrickleK = e.GetValue();
+            return 0;
+        case 38:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT8) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_ClusterRreqRouteCostDeviation = e.GetValue();
+            return 0;
+        case 39:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT16) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_ClusterTrickleI = e.GetValue();
+            return 0;
+        case 40:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT8) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_TrickleLqiThresholdHigh = e.GetValue();
+            return 0;
+        }
+    }
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
     if (ret != 0)

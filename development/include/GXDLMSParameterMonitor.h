@@ -47,6 +47,22 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSParameterMonitor
 */
 class CGXDLMSParameterMonitor : public CGXDLMSObject
 {
+private:
+    void InitVersion1();
+    CGXDLMSVariant m_ParameterListName;
+    CGXDLMSVariant m_HashAlgorithmId;
+    CGXDLMSVariant m_ParameterValueDigest;
+    CGXDLMSVariant m_ParameterValues;
+public:
+    // COSEM attribute 5, version 1 and later.
+    const CGXDLMSVariant& GetParameterListName() const { return m_ParameterListName; }
+    // COSEM attribute 6, version 1 and later.
+    const CGXDLMSVariant& GetHashAlgorithmId() const { return m_HashAlgorithmId; }
+    // COSEM attribute 7, version 1 and later.
+    const CGXDLMSVariant& GetParameterValueDigest() const { return m_ParameterValueDigest; }
+    // COSEM attribute 8, version 1 and later.
+    const CGXDLMSVariant& GetParameterValues() const { return m_ParameterValues; }
+private:
     /**
     * Changed parameter.
     */

@@ -65,6 +65,13 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSAutoAnswer
 */
 class CGXDLMSAutoAnswer : public CGXDLMSObject
 {
+private:
+    void InitVersion2();
+    CGXDLMSVariant m_AllowedCallers;
+public:
+    // COSEM attribute 7, version 2 and later.
+    const CGXDLMSVariant& GetAllowedCallers() const { return m_AllowedCallers; }
+private:
     void InitAttributes();
 
     int m_NumberOfRingsInListeningWindow, m_NumberOfRingsOutListeningWindow;

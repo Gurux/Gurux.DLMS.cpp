@@ -115,6 +115,26 @@ int CGXDLMSDisconnectControl::RemoteReconnect(CGXDLMSClient* client, std::vector
     return client->Method(this, 2, data, reply);
 }
 
+int CGXDLMSDisconnectControl::ManualDisconnect(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
+{
+    CGXDLMSVariant data((char)0);
+    if (m_Version < 2)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    return client->Method(this, 3, data, reply);
+}
+
+int CGXDLMSDisconnectControl::ManualReconnect(CGXDLMSClient* client, std::vector<CGXByteBuffer>& reply)
+{
+    CGXDLMSVariant data((char)0);
+    if (m_Version < 2)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    return client->Method(this, 4, data, reply);
+}
+
 // Returns amount of attributes.
 int CGXDLMSDisconnectControl::GetAttributeCount()
 {
@@ -122,9 +142,36 @@ int CGXDLMSDisconnectControl::GetAttributeCount()
 }
 
 // Returns amount of methods.
+int CGXDLMSDisconnectControl::Invoke(CGXDLMSSettings&, CGXDLMSValueEventArg& e)
+{
+    int action = e.GetIndex();
+    if (m_Version < 2 || action < 1 || action > 4)
+    {
+        e.SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
+        return 0;
+    }
+    int mode = m_ControlMode;
+    int next = (int)m_ControlState;
+    if (mode == 0)
+        next = 1;
+    else if (action == 1)
+        next = 0;
+    else if (action == 2 && next == 0)
+        next = (mode == 2 || mode == 4 || mode == 7) ? 1 : 2;
+    else if (action == 2 && next == 2 && mode == 7)
+        next = 1;
+    else if (action == 3 && next == 1 && (mode == 1 || mode == 2 || mode == 5))
+        next = 2;
+    else if (action == 4 && next == 2)
+        next = 1;
+    m_ControlState = (DLMS_CONTROL_STATE)next;
+    m_OutputState = next == 1;
+    return 0;
+}
+
 int CGXDLMSDisconnectControl::GetMethodCount()
 {
-    return 2;
+    return m_Version >= 2 ? 4 : 2;
 }
 
 void CGXDLMSDisconnectControl::GetValues(std::vector<std::string>& values)

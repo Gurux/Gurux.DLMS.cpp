@@ -36,15 +36,24 @@
 #include "../include/GXDLMSClient.h"
 #include <sstream>
 #ifndef DLMS_IGNORE_MBUS_CLIENT
+void CGXDLMSMBusClient::InitVersion2()
+{
+    m_ConfigurationExtension = CGXDLMSVariant((unsigned char)0);
+    m_ConfigurationExtension.vt = DLMS_DATA_TYPE_UINT8;
+    m_InvocationStatus.vt = DLMS_DATA_TYPE_ARRAY;
+}
+
 CGXDLMSMBusClient::CGXDLMSMBusClient() :
     CGXDLMSObject(DLMS_OBJECT_TYPE_MBUS_CLIENT, "", 0)
 {
+    InitVersion2();
     InitAttributes();
 }
 
 CGXDLMSMBusClient::CGXDLMSMBusClient(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_MBUS_CLIENT, ln, sn)
 {
+    InitVersion2();
     InitAttributes();
 }
 
@@ -66,6 +75,7 @@ void CGXDLMSMBusClient::InitAttributes()
 CGXDLMSMBusClient::CGXDLMSMBusClient(std::string ln) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_MBUS_CLIENT, ln, 0)
 {
+    InitVersion2();
     InitAttributes();
 }
 
@@ -195,6 +205,7 @@ void CGXDLMSMBusClient::SetEncryptionKeyStatus(DLMS_MBUS_ENCRYPTION_KEY_STATUS v
 // Returns amount of attributes.
 int CGXDLMSMBusClient::GetAttributeCount()
 {
+    if (m_Version >= 2) return 16;
     if (m_Version == 0)
     {
         return 12;
@@ -205,6 +216,7 @@ int CGXDLMSMBusClient::GetAttributeCount()
 // Returns amount of methods.
 int CGXDLMSMBusClient::GetMethodCount()
 {
+    if (m_Version >= 2) return 10;
     return 8;
 }
 
@@ -299,6 +311,28 @@ int CGXDLMSMBusClient::TransferKey(
     return client->Method(this, 8, tmp, DLMS_DATA_TYPE_ARRAY, reply);
 }
 
+int CGXDLMSMBusClient::TransferSecurityInformation(CGXDLMSClient* client,
+    CGXByteBuffer& command, std::vector<CGXByteBuffer>& reply)
+{
+    if (m_Version < 2)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    CGXDLMSVariant data(command.GetData(), command.GetSize());
+    return client->Method(this, 9, data, DLMS_DATA_TYPE_OCTET_STRING, reply);
+}
+
+int CGXDLMSMBusClient::InvocationsReset(CGXDLMSClient* client,
+    unsigned char selection, std::vector<CGXByteBuffer>& reply)
+{
+    if (m_Version < 2 || selection > 3)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    CGXDLMSVariant data((char)selection);
+    return client->Method(this, 10, data, reply);
+}
+
 void CGXDLMSMBusClient::GetValues(std::vector<std::string>& values)
 {
     values.clear();
@@ -336,6 +370,11 @@ void CGXDLMSMBusClient::GetValues(std::vector<std::string>& values)
     {
         values.push_back(CGXDLMSVariant(m_Configuration).ToString());
         values.push_back(CGXDLMSVariant(m_EncryptionKeyStatus).ToString());
+    }
+    if (m_Version >= 2)
+    {
+        values.push_back(m_ConfigurationExtension.ToString());
+        values.push_back(m_InvocationStatus.ToString());
     }
 }
 
@@ -414,10 +453,22 @@ void CGXDLMSMBusClient::GetAttributeIndexToRead(bool all, std::vector<int>& attr
             attributes.push_back(14);
         }
     }
+    for (int i = 15; i <= GetAttributeCount(); ++i)
+    {
+        if (all || CanRead(i)) attributes.push_back(i);
+    }
 }
 
 int CGXDLMSMBusClient::GetDataType(int index, DLMS_DATA_TYPE& type)
 {
+    if (m_Version >= 2)
+    {
+        switch (index)
+        {
+        case 15: type = DLMS_DATA_TYPE_UINT8; return 0;
+        case 16: type = DLMS_DATA_TYPE_ARRAY; return 0;
+        }
+    }
     if (index == 1)
     {
         type = DLMS_DATA_TYPE_OCTET_STRING;
@@ -484,6 +535,14 @@ int CGXDLMSMBusClient::GetDataType(int index, DLMS_DATA_TYPE& type)
 // Returns value of given attribute.
 int CGXDLMSMBusClient::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
+    if (m_Version >= 2)
+    {
+        switch (e.GetIndex())
+        {
+        case 15: e.SetValue(m_ConfigurationExtension); return 0;
+        case 16: e.SetValue(m_InvocationStatus); return 0;
+        }
+    }
     if (e.GetIndex() == 1)
     {
         int ret;
@@ -564,6 +623,20 @@ int CGXDLMSMBusClient::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEvent
 // Set value of given attribute.
 int CGXDLMSMBusClient::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
+    if (m_Version >= 2)
+    {
+        switch (e.GetIndex())
+        {
+        case 15:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT8) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_ConfigurationExtension = e.GetValue();
+            return 0;
+        case 16:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_ARRAY) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_InvocationStatus = e.GetValue();
+            return 0;
+        }
+    }
     if (e.GetIndex() == 1)
     {
         return SetLogicalName(this, e.GetValue());

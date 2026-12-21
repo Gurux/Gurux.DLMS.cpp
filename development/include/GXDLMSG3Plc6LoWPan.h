@@ -41,6 +41,61 @@
  */
 class CGXDLMSG3Plc6LoWPan : public CGXDLMSObject
 {
+private:
+    void InitVersion4();
+    CGXDLMSVariant m_DelayLowLqi;
+    CGXDLMSVariant m_DelayHighLqi;
+    CGXDLMSVariant m_RreqJitterLowLqi;
+    CGXDLMSVariant m_RreqJitterHighLqi;
+    CGXDLMSVariant m_TrickleDataEnabled;
+    CGXDLMSVariant m_TrickleLqiThresholdLow;
+    CGXDLMSVariant m_TrickleStep;
+    CGXDLMSVariant m_TrickleImin;
+    CGXDLMSVariant m_TrickleMaxKi;
+    CGXDLMSVariant m_TrickleAdaptiveImin;
+    CGXDLMSVariant m_TrickleAdaptiveKi;
+    CGXDLMSVariant m_ClusterTrickleEnabled;
+    CGXDLMSVariant m_ClusterMinLqi;
+    CGXDLMSVariant m_ClusterTrickleK;
+    CGXDLMSVariant m_ClusterRreqRouteCostDeviation;
+    CGXDLMSVariant m_ClusterTrickleI;
+    CGXDLMSVariant m_TrickleLqiThresholdHigh;
+public:
+    // COSEM attribute 24, version 4 and later.
+    const CGXDLMSVariant& GetDelayLowLqi() const { return m_DelayLowLqi; }
+    // COSEM attribute 25, version 4 and later.
+    const CGXDLMSVariant& GetDelayHighLqi() const { return m_DelayHighLqi; }
+    // COSEM attribute 26, version 4 and later.
+    const CGXDLMSVariant& GetRreqJitterLowLqi() const { return m_RreqJitterLowLqi; }
+    // COSEM attribute 27, version 4 and later.
+    const CGXDLMSVariant& GetRreqJitterHighLqi() const { return m_RreqJitterHighLqi; }
+    // COSEM attribute 28, version 4 and later.
+    const CGXDLMSVariant& GetTrickleDataEnabled() const { return m_TrickleDataEnabled; }
+    // COSEM attribute 29, version 4 and later.
+    const CGXDLMSVariant& GetTrickleLqiThresholdLow() const { return m_TrickleLqiThresholdLow; }
+    // COSEM attribute 30, version 4 and later.
+    const CGXDLMSVariant& GetTrickleStep() const { return m_TrickleStep; }
+    // COSEM attribute 31, version 4 and later.
+    const CGXDLMSVariant& GetTrickleImin() const { return m_TrickleImin; }
+    // COSEM attribute 32, version 4 and later.
+    const CGXDLMSVariant& GetTrickleMaxKi() const { return m_TrickleMaxKi; }
+    // COSEM attribute 33, version 4 and later.
+    const CGXDLMSVariant& GetTrickleAdaptiveImin() const { return m_TrickleAdaptiveImin; }
+    // COSEM attribute 34, version 4 and later.
+    const CGXDLMSVariant& GetTrickleAdaptiveKi() const { return m_TrickleAdaptiveKi; }
+    // COSEM attribute 35, version 4 and later.
+    const CGXDLMSVariant& GetClusterTrickleEnabled() const { return m_ClusterTrickleEnabled; }
+    // COSEM attribute 36, version 4 and later.
+    const CGXDLMSVariant& GetClusterMinLqi() const { return m_ClusterMinLqi; }
+    // COSEM attribute 37, version 4 and later.
+    const CGXDLMSVariant& GetClusterTrickleK() const { return m_ClusterTrickleK; }
+    // COSEM attribute 38, version 4 and later.
+    const CGXDLMSVariant& GetClusterRreqRouteCostDeviation() const { return m_ClusterRreqRouteCostDeviation; }
+    // COSEM attribute 39, version 4 and later.
+    const CGXDLMSVariant& GetClusterTrickleI() const { return m_ClusterTrickleI; }
+    // COSEM attribute 40, version 4 and later.
+    const CGXDLMSVariant& GetTrickleLqiThresholdHigh() const { return m_TrickleLqiThresholdHigh; }
+private:
     void Initialize();
     /** COSEM UINT8 value for MaxHops. */
     unsigned char m_MaxHops;

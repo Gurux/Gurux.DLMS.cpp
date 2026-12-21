@@ -55,6 +55,16 @@ http://www.gurux.fi/Gurux.DLMS.Objects.GXDLMSMBusClient
 */
 class CGXDLMSMBusClient : public CGXDLMSObject
 {
+private:
+    void InitVersion2();
+    CGXDLMSVariant m_ConfigurationExtension;
+    CGXDLMSVariant m_InvocationStatus;
+public:
+    // COSEM attribute 15, version 2 and later.
+    const CGXDLMSVariant& GetConfigurationExtension() const { return m_ConfigurationExtension; }
+    // COSEM attribute 16, version 2 and later.
+    const CGXDLMSVariant& GetInvocationStatus() const { return m_InvocationStatus; }
+private:
     void InitAttributes();
 
     long m_CapturePeriod;
@@ -206,6 +216,10 @@ public:
         CGXDLMSClient* client,
         CGXByteBuffer& encryptionKey,
         std::vector<CGXByteBuffer>& reply);
+
+    // Version 2 SITP command and invocation status selection (0..3).
+    int TransferSecurityInformation(CGXDLMSClient* client, CGXByteBuffer& command, std::vector<CGXByteBuffer>& reply);
+    int InvocationsReset(CGXDLMSClient* client, unsigned char selection, std::vector<CGXByteBuffer>& reply);
 };
 #endif //DLMS_IGNORE_MBUS_CLIENT
 #endif //GXDLMSMBUSCLIENT_H

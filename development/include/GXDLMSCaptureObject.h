@@ -35,11 +35,15 @@
 #ifndef GXDLMSCAPTUREOBJECT_H
 #define GXDLMSCAPTUREOBJECT_H
 
+#include "GXDLMSVariant.h"
+
 class CGXDLMSCaptureObject
 {
 private:
     int m_AttributeIndex;
     int m_DataIndex;
+    CGXDLMSVariant m_Restriction;
+    CGXDLMSVariant m_Columns;
 
 public:
     /*
@@ -60,6 +64,9 @@ public:
     /**
      Data index of DLMS object in the profile generic table.
     */
+    // A-XDR restriction_element and column_element for Compact Data v1 and Push Setup v3.
+    CGXDLMSVariant& GetRestriction() { return m_Restriction; }
+    CGXDLMSVariant& GetColumns() { return m_Columns; }
     int GetDataIndex();
     void SetDataIndex(int value);
 };

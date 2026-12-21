@@ -37,21 +37,29 @@
 #include "../include/GXDLMSAutoAnswer.h"
 #include <sstream>
 #ifndef DLMS_IGNORE_AUTO_ANSWER
+void CGXDLMSAutoAnswer::InitVersion2()
+{
+    m_AllowedCallers.vt = DLMS_DATA_TYPE_ARRAY;
+}
+
 CGXDLMSAutoAnswer::CGXDLMSAutoAnswer() :
     CGXDLMSObject(DLMS_OBJECT_TYPE_AUTO_ANSWER, "0.0.2.2.0.255", 0)
 {
+    InitVersion2();
     InitAttributes();
 }
 
 CGXDLMSAutoAnswer::CGXDLMSAutoAnswer(std::string ln) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_AUTO_ANSWER, ln, 0)
 {
+    InitVersion2();
     InitAttributes();
 }
 
 CGXDLMSAutoAnswer::CGXDLMSAutoAnswer(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_AUTO_ANSWER, ln, sn)
 {
+    InitVersion2();
     InitAttributes();
 }
 
@@ -122,6 +130,7 @@ void CGXDLMSAutoAnswer::SetNumberOfRingsOutListeningWindow(int value)
 // Returns amount of attributes.
 int CGXDLMSAutoAnswer::GetAttributeCount()
 {
+    if (m_Version >= 2) return 7;
     return 6;
 }
 
@@ -164,6 +173,10 @@ void CGXDLMSAutoAnswer::GetValues(std::vector<std::string>& values)
     sb << "/";
     sb << m_NumberOfRingsOutListeningWindow;
     values.push_back(sb.str());
+    if (m_Version >= 2)
+    {
+        values.push_back(m_AllowedCallers.ToString());
+    }
 }
 
 void CGXDLMSAutoAnswer::GetAttributeIndexToRead(bool all, std::vector<int>& attributes)
@@ -199,10 +212,21 @@ void CGXDLMSAutoAnswer::GetAttributeIndexToRead(bool all, std::vector<int>& attr
     {
         attributes.push_back(6);
     }
+    for (int i = 7; i <= GetAttributeCount(); ++i)
+    {
+        if (all || CanRead(i)) attributes.push_back(i);
+    }
 }
 
 int CGXDLMSAutoAnswer::GetDataType(int index, DLMS_DATA_TYPE& type)
 {
+    if (m_Version >= 2)
+    {
+        switch (index)
+        {
+        case 7: type = DLMS_DATA_TYPE_ARRAY; return 0;
+        }
+    }
     if (index == 1)
     {
         type = DLMS_DATA_TYPE_OCTET_STRING;
@@ -239,6 +263,13 @@ int CGXDLMSAutoAnswer::GetDataType(int index, DLMS_DATA_TYPE& type)
 // Returns value of given attribute.
 int CGXDLMSAutoAnswer::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
 {
+    if (m_Version >= 2)
+    {
+        switch (e.GetIndex())
+        {
+        case 7: e.SetValue(m_AllowedCallers); return 0;
+        }
+    }
     if (e.GetIndex() == 1)
     {
         int ret;
@@ -316,6 +347,16 @@ int CGXDLMSAutoAnswer::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg&
  */
 int CGXDLMSAutoAnswer::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
+    if (m_Version >= 2)
+    {
+        switch (e.GetIndex())
+        {
+        case 7:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_ARRAY) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_AllowedCallers = e.GetValue();
+            return 0;
+        }
+    }
     if (e.GetIndex() == 1)
     {
         return SetLogicalName(this, e.GetValue());

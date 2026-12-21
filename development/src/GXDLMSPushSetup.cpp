@@ -132,7 +132,6 @@ void CGXDLMSPushSetup::InitAttributes()
     m_RepetitionDelay2.SetMax(0);
     m_RepetitionDelay2.SetExponent(0);
     m_RandomisationStartInterval = m_NumberOfRetries = m_RepetitionDelay = 0;
-    GXHelpers::SetLogicalName("0.7.25.9.0.255", m_LN);
     m_Service = DLMS_SERVICE_TYPE_TCP;
     m_Message = DLMS_MESSAGE_TYPE_COSEM_APDU;
     m_PortReference = NULL;
@@ -370,7 +369,7 @@ void CGXDLMSPushSetup::GetAttributeIndexToRead(bool all, std::vector<int>& attri
         {
             attributes.push_back(10);
         }
-        if (m_Version < 1)
+        if (m_Version > 1)
         {
             // PushOperationMethod
             if (all || CanRead(11))
@@ -480,6 +479,25 @@ int CGXDLMSPushSetup::GetDataType(int index, DLMS_DATA_TYPE& type)
 }
 
 // Returns value of given attribute.
+static bool ValidPushRestriction(CGXDLMSVariant& value, int version)
+{
+    if (value.vt != DLMS_DATA_TYPE_STRUCTURE || value.Arr.size() != 2 ||
+        value.Arr[0].vt != DLMS_DATA_TYPE_ENUM)
+    {
+        return false;
+    }
+    int type = value.Arr[0].ToInteger();
+    CGXDLMSVariant& bounds = value.Arr[1];
+    if (type == 0)
+    {
+        return bounds.vt == DLMS_DATA_TYPE_NONE;
+    }
+    DLMS_DATA_TYPE expected = type == 1 ? DLMS_DATA_TYPE_OCTET_STRING :
+        (version >= 3 ? DLMS_DATA_TYPE_UINT32 : DLMS_DATA_TYPE_UINT16);
+    return (type == 1 || type == 2) && bounds.vt == DLMS_DATA_TYPE_STRUCTURE &&
+        bounds.Arr.size() == 2 && bounds.Arr[0].vt == expected && bounds.Arr[1].vt == expected;
+}
+
 int CGXDLMSPushSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
 {
     CGXDLMSVariant tmp;
@@ -502,7 +520,7 @@ int CGXDLMSPushSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& 
         for (std::vector<std::pair<CGXDLMSObject*, CGXDLMSCaptureObject> >::iterator it = m_PushObjectList.begin(); it != m_PushObjectList.end(); ++it)
         {
             buff.SetUInt8(DLMS_DATA_TYPE_STRUCTURE);
-            buff.SetUInt8(4);
+            buff.SetUInt8(m_Version == 0 ? 4 : m_Version == 1 ? 5 : 6);
 
             tmp = it->first->GetObjectType();
             if ((ret = GXHelpers::SetData(&settings, buff, DLMS_DATA_TYPE_UINT16, tmp)) != 0)
@@ -527,6 +545,39 @@ int CGXDLMSPushSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& 
             if ((ret = GXHelpers::SetData(&settings, buff, DLMS_DATA_TYPE_UINT16, tmp)) != 0)
             {
                 return ret;
+            }
+            if (m_Version >= 1)
+            {
+                CGXDLMSVariant& restriction = it->second.GetRestriction();
+                if (restriction.vt == DLMS_DATA_TYPE_NONE)
+                {
+                    buff.SetUInt8(DLMS_DATA_TYPE_STRUCTURE);
+                    buff.SetUInt8(2);
+                    buff.SetUInt8(DLMS_DATA_TYPE_ENUM);
+                    buff.SetUInt8(0);
+                    buff.SetUInt8(DLMS_DATA_TYPE_NONE);
+                }
+                else if (!ValidPushRestriction(restriction, m_Version))
+                {
+                    return DLMS_ERROR_CODE_INVALID_PARAMETER;
+                }
+                else if ((ret = GXHelpers::SetData(&settings, buff, DLMS_DATA_TYPE_STRUCTURE, restriction)) != 0)
+                {
+                    return ret;
+                }
+            }
+            if (m_Version >= 2)
+            {
+                CGXDLMSVariant& columns = it->second.GetColumns();
+                if (columns.vt == DLMS_DATA_TYPE_NONE)
+                {
+                    buff.SetUInt8(DLMS_DATA_TYPE_ARRAY);
+                    buff.SetUInt8(0);
+                }
+                else if ((ret = GXHelpers::SetData(&settings, buff, DLMS_DATA_TYPE_ARRAY, columns)) != 0)
+                {
+                    return ret;
+                }
             }
         }
         e.SetValue(buff);
@@ -733,6 +784,13 @@ int CGXDLMSPushSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& 
         {
             for (std::vector<CGXDLMSVariant>::iterator it = e.GetValue().Arr.begin(); it != e.GetValue().Arr.end(); ++it)
             {
+                if (it->Arr.size() != (m_Version == 0 ? 4u : m_Version == 1 ? 5u : 6u) ||
+                    it->Arr[1].vt != DLMS_DATA_TYPE_OCTET_STRING || it->Arr[1].GetSize() != 6 ||
+                    (m_Version >= 1 && !ValidPushRestriction(it->Arr[4], m_Version)) ||
+                    (m_Version >= 2 && it->Arr[5].vt != DLMS_DATA_TYPE_ARRAY))
+                {
+                    return DLMS_ERROR_CODE_INVALID_PARAMETER;
+                }
                 DLMS_OBJECT_TYPE type = (DLMS_OBJECT_TYPE)it->Arr[0].ToInteger();
                 GXHelpers::GetLogicalName(it->Arr[1].byteArr, ln);
                 CGXDLMSObject* obj = settings.GetObjects().FindByLN(type, ln);
@@ -748,6 +806,14 @@ int CGXDLMSPushSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& 
                 if (obj != NULL)
                 {
                     CGXDLMSCaptureObject co(it->Arr[2].ToInteger(), it->Arr[3].ToInteger());
+                    if (m_Version >= 1)
+                    {
+                        co.GetRestriction() = it->Arr[4];
+                    }
+                    if (m_Version >= 2)
+                    {
+                        co.GetColumns() = it->Arr[5];
+                    }
                     m_PushObjectList.push_back(std::pair<CGXDLMSObject*, CGXDLMSCaptureObject>(obj, co));
                 }
             }
@@ -879,10 +945,12 @@ int CGXDLMSPushSetup::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& 
     }
     else if (m_Version > 1 && e.GetIndex() == 12)
     {
-        if (e.GetValue().vt == DLMS_DATA_TYPE_STRUCTURE)
+        // The confirmation structure contains a start date and an interval in seconds.
+        if (e.GetValue().vt == DLMS_DATA_TYPE_STRUCTURE && e.GetValue().Arr.size() == 2 &&
+            e.GetValue().Arr[0].vt == DLMS_DATA_TYPE_DATETIME && e.GetValue().Arr[1].vt == DLMS_DATA_TYPE_UINT32)
         {
             m_ConfirmationParameters.SetStartDate(e.GetValue().Arr.at(0).dateTime);
-            m_ConfirmationParameters.SetInterval(e.GetValue().Arr.at(0).ToInteger());
+            m_ConfirmationParameters.SetInterval(e.GetValue().Arr[1].ulVal);
         }
         else
         {

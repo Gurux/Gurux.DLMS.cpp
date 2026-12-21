@@ -31,9 +31,20 @@
 
 #ifndef DLMS_IGNORE_G3_PLC_MAC_SETUP
 
+void CGXDLMSG3PlcMacSetup::InitVersion4()
+{
+    m_MacPosRecentEntryThreshold = CGXDLMSVariant((unsigned char)120);
+    m_MacPosRecentEntryThreshold.vt = DLMS_DATA_TYPE_UINT8;
+    m_MacPosRecentEntries = CGXDLMSVariant((unsigned short)1);
+    m_MacPosRecentEntries.vt = DLMS_DATA_TYPE_UINT16;
+    m_MacPreambleLength = CGXDLMSVariant((unsigned char)8);
+    m_MacPreambleLength.vt = DLMS_DATA_TYPE_UINT8;
+}
+
 CGXDLMSG3PlcMacSetup::CGXDLMSG3PlcMacSetup() :
     CGXDLMSObject(DLMS_OBJECT_TYPE_G3_PLC_MAC_SETUP)
 {
+    InitVersion4();
     GXHelpers::SetLogicalName("0.0.29.1.0.255", m_LN);
     Initialize();
 }
@@ -41,12 +52,14 @@ CGXDLMSG3PlcMacSetup::CGXDLMSG3PlcMacSetup() :
 CGXDLMSG3PlcMacSetup::CGXDLMSG3PlcMacSetup(std::string ln) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_G3_PLC_MAC_SETUP, ln, 0)
 {
+    InitVersion4();
     Initialize();
 }
 
 CGXDLMSG3PlcMacSetup::CGXDLMSG3PlcMacSetup(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_G3_PLC_MAC_SETUP, ln, sn)
 {
+    InitVersion4();
     Initialize();
 }
 
@@ -349,6 +362,7 @@ int CGXDLMSG3PlcMacSetup::GetPosTableEntry(CGXDLMSClient* client, unsigned short
 
 int CGXDLMSG3PlcMacSetup::GetAttributeCount()
 {
+    if (m_Version >= 4) return 29;
     switch (m_Version)
     {
     case 0:
@@ -388,6 +402,15 @@ int CGXDLMSG3PlcMacSetup::GetMethodCount()
 
 int CGXDLMSG3PlcMacSetup::GetDataType(int index, DLMS_DATA_TYPE& type)
 {
+    if (m_Version >= 4)
+    {
+        switch (index)
+        {
+        case 27: type = DLMS_DATA_TYPE_UINT8; return 0;
+        case 28: type = DLMS_DATA_TYPE_UINT16; return 0;
+        case 29: type = DLMS_DATA_TYPE_UINT8; return 0;
+        }
+    }
     if (index < 1 || index > GetAttributeCount())
     {
         return DLMS_ERROR_CODE_INVALID_PARAMETER;
@@ -493,6 +516,15 @@ void CGXDLMSG3PlcMacSetup::GetAttributeIndexToRead(bool all, std::vector<int>& a
 
 int CGXDLMSG3PlcMacSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
 {
+    if (m_Version >= 4)
+    {
+        switch (e.GetIndex())
+        {
+        case 27: e.SetValue(m_MacPosRecentEntryThreshold); return 0;
+        case 28: e.SetValue(m_MacPosRecentEntries); return 0;
+        case 29: e.SetValue(m_MacPreambleLength); return 0;
+        }
+    }
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
     if (ret != 0)
@@ -594,6 +626,24 @@ int CGXDLMSG3PlcMacSetup::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventA
 
 int CGXDLMSG3PlcMacSetup::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEventArg& e)
 {
+    if (m_Version >= 4)
+    {
+        switch (e.GetIndex())
+        {
+        case 27:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT8) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_MacPosRecentEntryThreshold = e.GetValue();
+            return 0;
+        case 28:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT16) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_MacPosRecentEntries = e.GetValue();
+            return 0;
+        case 29:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_UINT8) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_MacPreambleLength = e.GetValue();
+            return 0;
+        }
+    }
     DLMS_DATA_TYPE type;
     int ret = GetDataType(e.GetIndex(), type);
     if (ret != 0)

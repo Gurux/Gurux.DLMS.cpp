@@ -212,7 +212,7 @@ int CGXDLMSCompactData::GetCaptureObjects(CGXDLMSSettings& settings, CGXDLMSValu
     for (std::vector<std::pair<CGXDLMSObject*, CGXDLMSCaptureObject*> >::iterator it = m_CaptureObjects.begin(); it != m_CaptureObjects.end(); ++it)
     {
         data.SetUInt8(DLMS_DATA_TYPE_STRUCTURE);
-        data.SetUInt8(4); //Count
+        data.SetUInt8(m_Version >= 1 ? 5 : 4); //Count
         tmp = it->first->GetObjectType();
         //ClassID
         if ((ret = GXHelpers::SetData(&settings, data, DLMS_DATA_TYPE_UINT16, tmp)) != 0)
@@ -234,6 +234,22 @@ int CGXDLMSCompactData::GetCaptureObjects(CGXDLMSSettings& settings, CGXDLMSValu
             (ret = GXHelpers::SetData(&settings, data, DLMS_DATA_TYPE_UINT16, di)) != 0)
         {
             return ret;
+        }
+        if (m_Version >= 1)
+        {
+            CGXDLMSVariant& restriction = it->second->GetRestriction();
+            if (restriction.vt == DLMS_DATA_TYPE_NONE)
+            {
+                data.SetUInt8(DLMS_DATA_TYPE_STRUCTURE);
+                data.SetUInt8(2);
+                data.SetUInt8(DLMS_DATA_TYPE_ENUM);
+                data.SetUInt8(0);
+                data.SetUInt8(DLMS_DATA_TYPE_NONE);
+            }
+            else if ((ret = GXHelpers::SetData(&settings, data, DLMS_DATA_TYPE_STRUCTURE, restriction)) != 0)
+            {
+                return ret;
+            }
         }
     }
     e.SetValue(data);
@@ -303,7 +319,8 @@ int CGXDLMSCompactData::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg
         {
             for (std::vector<CGXDLMSVariant >::iterator it = e.GetValue().Arr.begin(); it != e.GetValue().Arr.end(); ++it)
             {
-                if ((*it).Arr.size() != 4)
+                if (it->Arr.size() != (m_Version >= 1 ? 5 : 4) ||
+                    (m_Version >= 1 && (it->Arr[4].vt != DLMS_DATA_TYPE_STRUCTURE || it->Arr[4].Arr.size() != 2)))
                 {
                     //Invalid structure format.
                     return DLMS_ERROR_CODE_INVALID_PARAMETER;
@@ -322,6 +339,10 @@ int CGXDLMSCompactData::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg
                     }
                 }
                 CGXDLMSCaptureObject* pCO = new CGXDLMSCaptureObject(it->Arr[2].ToInteger(), it->Arr[3].ToInteger());
+                if (m_Version >= 1)
+                {
+                    pCO->GetRestriction() = it->Arr[4];
+                }
                 m_CaptureObjects.push_back(std::pair<CGXDLMSObject*, CGXDLMSCaptureObject*>(pObj, pCO));
             }
         }

@@ -39,21 +39,33 @@
 #include "../include/GXDLMSSettings.h"
 
 //Constructor.
+void CGXDLMSParameterMonitor::InitVersion1()
+{
+    m_ParameterListName.vt = DLMS_DATA_TYPE_OCTET_STRING;
+    m_HashAlgorithmId = CGXDLMSVariant((unsigned char)0);
+    m_HashAlgorithmId.vt = DLMS_DATA_TYPE_ENUM;
+    m_ParameterValueDigest.vt = DLMS_DATA_TYPE_OCTET_STRING;
+    m_ParameterValues.vt = DLMS_DATA_TYPE_STRUCTURE;
+}
+
 CGXDLMSParameterMonitor::CGXDLMSParameterMonitor() :
     CGXDLMSObject(DLMS_OBJECT_TYPE_PARAMETER_MONITOR, "0.0.16.2.0.255", 0)
 {
+    InitVersion1();
 }
 
 //SN Constructor.
 CGXDLMSParameterMonitor::CGXDLMSParameterMonitor(std::string ln, unsigned short sn) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_PARAMETER_MONITOR, ln, sn)
 {
+    InitVersion1();
 }
 
 //LN Constructor.
 CGXDLMSParameterMonitor::CGXDLMSParameterMonitor(std::string ln) :
     CGXDLMSObject(DLMS_OBJECT_TYPE_PARAMETER_MONITOR, ln, 0)
 {
+    InitVersion1();
 }
 
 CGXDLMSParameterMonitor::~CGXDLMSParameterMonitor()
@@ -102,6 +114,7 @@ void CGXDLMSParameterMonitor::SetParameters(std::vector<CGXDLMSTarget*>& value)
 // Returns amount of attributes.
 int CGXDLMSParameterMonitor::GetAttributeCount()
 {
+    if (m_Version >= 1) return 8;
     return 4;
 }
 
@@ -125,6 +138,13 @@ void CGXDLMSParameterMonitor::GetValues(std::vector<std::string>& values)
         tmp += (*it)->ToString();
     }
     values.push_back(tmp);
+    if (m_Version >= 1)
+    {
+        values.push_back(m_ParameterListName.ToString());
+        values.push_back(m_HashAlgorithmId.ToString());
+        values.push_back(m_ParameterValueDigest.ToString());
+        values.push_back(m_ParameterValues.ToString());
+    }
 }
 
 void CGXDLMSParameterMonitor::GetAttributeIndexToRead(bool all, std::vector<int>& attributes)
@@ -146,10 +166,24 @@ void CGXDLMSParameterMonitor::GetAttributeIndexToRead(bool all, std::vector<int>
     if (all || CanRead(4)) {
         attributes.push_back(4);
     }
+    for (int i = 5; i <= GetAttributeCount(); ++i)
+    {
+        if (all || CanRead(i)) attributes.push_back(i);
+    }
 }
 
 int CGXDLMSParameterMonitor::GetDataType(int index, DLMS_DATA_TYPE& type)
 {
+    if (m_Version >= 1)
+    {
+        switch (index)
+        {
+        case 5: type = DLMS_DATA_TYPE_OCTET_STRING; return 0;
+        case 6: type = DLMS_DATA_TYPE_ENUM; return 0;
+        case 7: type = DLMS_DATA_TYPE_OCTET_STRING; return 0;
+        case 8: type = DLMS_DATA_TYPE_STRUCTURE; return 0;
+        }
+    }
     switch (index)
     {
     case 1:
@@ -173,6 +207,16 @@ int CGXDLMSParameterMonitor::GetDataType(int index, DLMS_DATA_TYPE& type)
 // Returns value of given attribute.
 int CGXDLMSParameterMonitor::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
 {
+    if (m_Version >= 1)
+    {
+        switch (e.GetIndex())
+        {
+        case 5: e.SetValue(m_ParameterListName); return 0;
+        case 6: e.SetValue(m_HashAlgorithmId); return 0;
+        case 7: e.SetValue(m_ParameterValueDigest); return 0;
+        case 8: e.SetValue(m_ParameterValues); return 0;
+        }
+    }
     int ret;
     CGXDLMSVariant tmp;
     CGXByteBuffer data;
@@ -272,6 +316,28 @@ int CGXDLMSParameterMonitor::GetValue(CGXDLMSSettings& settings, CGXDLMSValueEve
 // Set value of given attribute.
 int CGXDLMSParameterMonitor::SetValue(CGXDLMSSettings& settings, CGXDLMSValueEventArg& e)
 {
+    if (m_Version >= 1)
+    {
+        switch (e.GetIndex())
+        {
+        case 5:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_OCTET_STRING) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_ParameterListName = e.GetValue();
+            return 0;
+        case 6:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_ENUM) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_HashAlgorithmId = e.GetValue();
+            return 0;
+        case 7:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_OCTET_STRING) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_ParameterValueDigest = e.GetValue();
+            return 0;
+        case 8:
+            if (e.GetValue().vt != DLMS_DATA_TYPE_STRUCTURE) return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            m_ParameterValues = e.GetValue();
+            return 0;
+        }
+    }
     int ret;
     CGXByteBuffer bb;
     CGXDLMSVariant tmp;

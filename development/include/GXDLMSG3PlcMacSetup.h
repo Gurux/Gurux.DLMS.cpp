@@ -43,6 +43,19 @@ class CGXDLMSClient;
  */
 class CGXDLMSG3PlcMacSetup : public CGXDLMSObject
 {
+private:
+    void InitVersion4();
+    CGXDLMSVariant m_MacPosRecentEntryThreshold;
+    CGXDLMSVariant m_MacPosRecentEntries;
+    CGXDLMSVariant m_MacPreambleLength;
+public:
+    // COSEM attribute 27, version 4 and later.
+    const CGXDLMSVariant& GetMacPosRecentEntryThreshold() const { return m_MacPosRecentEntryThreshold; }
+    // COSEM attribute 28, version 4 and later.
+    const CGXDLMSVariant& GetMacPosRecentEntries() const { return m_MacPosRecentEntries; }
+    // COSEM attribute 29, version 4 and later.
+    const CGXDLMSVariant& GetMacPreambleLength() const { return m_MacPreambleLength; }
+private:
     void Initialize();
     /** COSEM UINT16 value for ShortAddress. */
     unsigned short m_ShortAddress;
