@@ -561,7 +561,35 @@ int CGXDLMSMBusClient::GetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEvent
     }
     else if (e.GetIndex() == 3)
     {
-        //e.SetValue(m_CaptureDefinition);//TODO;
+        CGXByteBuffer data;
+        int ret;
+        if ((ret = data.SetUInt8(DLMS_DATA_TYPE_ARRAY)) != 0 ||
+            (ret = GXHelpers::SetObjectCount((unsigned long)m_CaptureDefinition.size(), data)) != 0)
+        {
+            return ret;
+        }
+        for (size_t pos = 0; pos != m_CaptureDefinition.size(); ++pos)
+        {
+            if ((ret = data.SetUInt8(DLMS_DATA_TYPE_STRUCTURE)) != 0 ||
+                (ret = data.SetUInt8(2)) != 0)
+            {
+                return ret;
+            }
+            for (int field = 0; field != 2; ++field)
+            {
+                CGXByteBuffer block;
+                GXHelpers::HexToBytes(field == 0 ? m_CaptureDefinition[pos].first :
+                    m_CaptureDefinition[pos].second, block);
+                if ((ret = data.SetUInt8(DLMS_DATA_TYPE_OCTET_STRING)) != 0 ||
+                    (ret = GXHelpers::SetObjectCount(block.GetSize(), data)) != 0 ||
+                    (block.GetSize() != 0 && (ret = data.Set(&block)) != 0))
+                {
+                    return ret;
+                }
+            }
+        }
+        e.SetByteArray(true);
+        e.SetValue(data);
     }
     else if (e.GetIndex() == 4)
     {
@@ -648,14 +676,25 @@ int CGXDLMSMBusClient::SetValue(CGXDLMSSettings& /*settings*/, CGXDLMSValueEvent
     }
     else if (e.GetIndex() == 3)
     {
-        m_CaptureDefinition.clear();
-        CGXDLMSVariant tmp1, tmp2;
-        for (std::vector<CGXDLMSVariant>::iterator it = e.GetValue().Arr.begin(); it != e.GetValue().Arr.end(); ++it)
+        if (e.GetValue().vt != DLMS_DATA_TYPE_ARRAY)
         {
-            CGXDLMSClient::ChangeType((*it).Arr[0], DLMS_DATA_TYPE_OCTET_STRING, tmp1);
-            CGXDLMSClient::ChangeType((*it).Arr[1], DLMS_DATA_TYPE_OCTET_STRING, tmp2);
-            m_CaptureDefinition.push_back(std::pair<std::string, std::string>(tmp1.ToString(), tmp2.ToString()));
+            return DLMS_ERROR_CODE_UNMATCH_TYPE;
         }
+        std::vector<std::pair<std::string, std::string> > rows;
+        for (size_t pos = 0; pos != e.GetValue().Arr.size(); ++pos)
+        {
+            const CGXDLMSVariant& row = e.GetValue().Arr[pos];
+            if (row.vt != DLMS_DATA_TYPE_STRUCTURE || row.Arr.size() != 2 ||
+                row.Arr[0].vt != DLMS_DATA_TYPE_OCTET_STRING ||
+                row.Arr[1].vt != DLMS_DATA_TYPE_OCTET_STRING)
+            {
+                return DLMS_ERROR_CODE_UNMATCH_TYPE;
+            }
+            rows.push_back(std::make_pair(
+                GXHelpers::BytesToHex(row.Arr[0].byteArr, row.Arr[0].size),
+                GXHelpers::BytesToHex(row.Arr[1].byteArr, row.Arr[1].size)));
+        }
+        m_CaptureDefinition.swap(rows);
     }
     else if (e.GetIndex() == 4)
     {

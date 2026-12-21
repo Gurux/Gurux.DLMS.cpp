@@ -56,6 +56,15 @@ private:
     uint32_t m_Interval;
 
 public:
+
+    /**
+     * Default constructor.
+     */
+    CGXPushConfirmationParameter()
+    {
+        m_Interval = 0;
+    }
+
     /**
      * Returns Confirmation start date. Fields of date-time not specified are
      *         not used.

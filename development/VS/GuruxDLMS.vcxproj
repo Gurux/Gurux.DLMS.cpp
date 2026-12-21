@@ -469,6 +469,8 @@
     <ClInclude Include="..\include\GXDLMSGSMCellInfo.h" />
     <ClInclude Include="..\include\GXDLMSGSMDiagnostic.h" />
     <ClInclude Include="..\include\GXDLMSHdlcSetup.h" />
+    <ClInclude Include="..\include\GXDLMSIECLocalPortSetup.h" />
+    <ClInclude Include="..\include\GXDLMSIecHdlcSetup.h" />
     <ClInclude Include="..\include\GXDLMSIec8802LlcType1Setup.h" />
     <ClInclude Include="..\include\GXDLMSIec8802LlcType2Setup.h" />
     <ClInclude Include="..\include\GXDLMSIec8802LlcType3Setup.h" />

@@ -795,6 +795,18 @@ static void MultipleBlocks(
     {
         len += CIPHERING_HEADER_SIZE;
     }
+    // GET includes a result choice. Block responses also encode the A-XDR data length.
+    if (p.GetCommand() == DLMS_COMMAND_GET_RESPONSE && p.GetStatus() == 0 &&
+        (p.GetSettings()->GetNegotiatedConformance() & DLMS_CONFORMANCE_GENERAL_BLOCK_TRANSFER) == 0)
+    {
+        p.SetMultipleBlocks(p.IsMultipleBlocks() || reply.GetSize() + 3 + len > p.GetSettings()->GetMaxPduSize());
+        if (p.IsMultipleBlocks())
+        {
+            p.SetLastBlock(p.GetSettings()->GetIndex() == p.GetSettings()->GetCount() &&
+                reply.GetSize() + 8 + len + GXHelpers::GetObjectCountSizeInBytes(len) <= p.GetSettings()->GetMaxPduSize());
+        }
+        return;
+    }
     if (!p.IsMultipleBlocks())
     {
         // Add command type and invoke and priority.
@@ -1112,6 +1124,10 @@ int CGXDLMS::GetLNPdu(
                 len = 0;
             }
             int totalLength = len + reply.GetSize();
+            if (p.GetCommand() == DLMS_COMMAND_GET_RESPONSE && p.GetStatus() == 0)
+            {
+                totalLength += GXHelpers::GetObjectCountSizeInBytes(len);
+            }
             if (ciphering)
             {
                 totalLength += CIPHERING_HEADER_SIZE;

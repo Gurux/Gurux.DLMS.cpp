@@ -123,6 +123,7 @@ CGXDLMSPushSetup::CGXDLMSPushSetup(std::string ln, unsigned short sn) :
 
 void CGXDLMSPushSetup::InitAttributes()
 {
+    m_PushClientSAP = 0;
     m_PushOperationMethod = DLMS_PUSH_OPERATION_METHOD_UNCONFIRMED_FAILURE;
     m_PendingId = 0;
     m_HasDate = m_Protected = false;

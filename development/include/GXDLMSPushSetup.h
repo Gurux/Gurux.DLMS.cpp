@@ -110,6 +110,9 @@ private:
     CGXDateTime m_LastConfirmationDateTime;
 
 public:
+    // Confirmation interval in seconds and the configured push client SAP.
+    uint32_t PushTimeout() { return m_ConfirmationParameters.GetInterval(); }
+    int PushSap() const { return m_PushClientSAP; }
     bool ConfirmationPending() const { return !m_PendingBody.empty(); }
     void SetPushOperationMethod(DLMS_PUSH_OPERATION_METHOD value) { m_PushOperationMethod = value; }
     DLMS_PUSH_OPERATION_METHOD GetPushOperationMethod() const { return m_PushOperationMethod; }

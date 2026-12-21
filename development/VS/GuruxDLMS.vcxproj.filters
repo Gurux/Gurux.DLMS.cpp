@@ -679,6 +679,12 @@
     <ClInclude Include="..\include\GXDLMSHdlcSetup.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\include\GXDLMSIECLocalPortSetup.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\GXDLMSIecHdlcSetup.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\include\GXDLMSIECOpticalPortSetup.h">
       <Filter>Header Files</Filter>
     </ClInclude>
