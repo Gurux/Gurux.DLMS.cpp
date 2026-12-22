@@ -80,6 +80,7 @@ void CGXDLMSServer::InitServer(bool logicalNameReferencing, DLMS_INTERFACE_TYPE 
 #endif //DLMS_IGNORE_TCP_UDP_SETUP
     m_DataReceived = 0;
     m_FrameReceived = 0;
+    m_SignedBlockNumber = 0;
     m_Settings.SetUseLogicalNameReferencing(logicalNameReferencing);
     m_Settings.SetInterfaceType(type);
     m_Settings.GetPlcSettings().Reset();
@@ -406,6 +407,7 @@ int CGXDLMSServer::UpdateShortNames(bool force)
 
 void CGXDLMSServer::Reset(bool connected)
 {
+    m_SignedBlocks.Clear();
     if (m_Transaction != NULL)
     {
         delete m_Transaction;
@@ -882,6 +884,35 @@ int CGXDLMSServer::HandleReleaseRequest(CGXByteBuffer& /*data*/)
     return 0;
 }
 
+int CGXDLMSServer::NextSignedBlock(CGXByteBuffer* ack)
+{
+    unsigned char control;
+    unsigned short received = 0, acknowledged;
+    unsigned long length;
+    if (ack != NULL && (ack->GetUInt8(&control) || ack->GetUInt16(&received) ||
+        ack->GetUInt16(&acknowledged) || acknowledged != m_SignedBlockNumber ||
+        GXHelpers::GetObjectCount(*ack, length) || length != 0 || ack->Available()))
+        return DLMS_ERROR_CODE_DATA_BLOCK_NUMBER_INVALID;
+    if (m_Settings.GetMaxPduSize() <= 9 || m_SignedBlockNumber == 0xFFFF)
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    length = m_Settings.GetMaxPduSize() - 9;
+    bool last = length >= m_SignedBlocks.Available();
+    if (last)
+        length = m_SignedBlocks.Available();
+    m_ReplyData.Clear();
+    if (CGXDLMS::UseHdlc(m_Settings.GetInterfaceType()))
+        m_ReplyData.Set(LLC_REPLY_BYTES, 3);
+    m_ReplyData.SetUInt8(DLMS_COMMAND_GENERAL_BLOCK_TRANSFER);
+    m_ReplyData.SetUInt8(last ? 0x81 : 1);
+    m_ReplyData.SetUInt16(++m_SignedBlockNumber);
+    m_ReplyData.SetUInt16(received);
+    GXHelpers::SetObjectCount(length, m_ReplyData);
+    m_ReplyData.Set(&m_SignedBlocks, m_SignedBlocks.GetPosition(), length);
+    if (last)
+        m_SignedBlocks.Clear();
+    return 0;
+}
+
 int CGXDLMSServer::HandleGeneralBlockTransfer(
     CGXServerReply& sr,
     CGXByteBuffer& data,
@@ -989,11 +1020,17 @@ int CGXDLMSServer::HandleCommand(
         //Get next frame.
         frame = m_Settings.GetNextSend(false);
     }
+    if (cmd != DLMS_COMMAND_NONE && cmd != DLMS_COMMAND_GENERAL_BLOCK_TRANSFER)
+        m_SignedBlocks.Clear();
     CGXDLMSConnectionEventArgs& connectionInfo = sr.GetConnectionInfo();
     switch (cmd)
     {
     case DLMS_COMMAND_ACCESS_REQUEST:
         ret = CGXDLMSLNCommandHandler::HandleAccessRequest(m_Settings, this, data, &m_ReplyData, NULL, cipheredCommand);
+        if (ret == 0 && m_ReplyData.GetSize() == 0)
+        {
+            return 0;
+        }
         break;
     case DLMS_COMMAND_SET_REQUEST:
         ret = CGXDLMSLNCommandHandler::HandleSetRequest(m_Settings, this, data, &m_ReplyData, NULL, cipheredCommand);
@@ -1055,7 +1092,8 @@ int CGXDLMSServer::HandleCommand(
         frame = DLMS_COMMAND_UA;
         break;
     case DLMS_COMMAND_GENERAL_BLOCK_TRANSFER:
-        ret = HandleGeneralBlockTransfer(sr, data, m_Info.GetCipheredCommand());
+        ret = m_SignedBlocks.Available() ? NextSignedBlock(&data) :
+            HandleGeneralBlockTransfer(sr, data, m_Info.GetCipheredCommand());
         break;
     case DLMS_COMMAND_DISCOVER_REQUEST:
     {
@@ -1102,6 +1140,20 @@ int CGXDLMSServer::HandleCommand(
     }
     if (ret == 0)
     {
+        if ((cmd == DLMS_COMMAND_GET_REQUEST || cmd == DLMS_COMMAND_SET_REQUEST ||
+            cmd == DLMS_COMMAND_METHOD_REQUEST || cmd == DLMS_COMMAND_ACCESS_REQUEST) &&
+            (m_Settings.GetNegotiatedConformance() & DLMS_CONFORMANCE_GENERAL_BLOCK_TRANSFER))
+        {
+            unsigned long offset = CGXDLMS::UseHdlc(m_Settings.GetInterfaceType()) ? 3 : 0;
+            if (m_ReplyData.GetSize() > offset + m_Settings.GetMaxPduSize() &&
+                m_ReplyData.GetData()[offset] == DLMS_COMMAND_GENERAL_SIGNING)
+            {
+                m_SignedBlocks.Set(m_ReplyData.GetData() + offset, m_ReplyData.GetSize() - offset);
+                m_SignedBlockNumber = 0;
+                if ((ret = NextSignedBlock(NULL)) != 0)
+                    return ret;
+            }
+        }
         CGXByteBuffer& reply = sr.GetReply();
         ret = FrameServerReply(m_Settings, cmd, frame, &m_ReplyData, reply);
     }
@@ -1320,7 +1372,8 @@ int CGXDLMSServer::HandleRequest(
     if (ret != 0)
     {
         if (m_Settings.GetInterfaceType() == DLMS_INTERFACE_TYPE_WRAPPER ||
-            m_Info.GetCommand() == DLMS_COMMAND_GET_REQUEST || m_Info.GetCommand() == DLMS_COMMAND_SET_REQUEST || m_Info.GetCommand() == DLMS_COMMAND_METHOD_REQUEST) {
+            m_Info.GetCommand() == DLMS_COMMAND_ACCESS_REQUEST || m_Info.GetCommand() == DLMS_COMMAND_GET_REQUEST ||
+            m_Info.GetCommand() == DLMS_COMMAND_SET_REQUEST || m_Info.GetCommand() == DLMS_COMMAND_METHOD_REQUEST) {
             m_ReplyData.Clear();
             if (CGXDLMS::UseHdlc(m_Settings.GetInterfaceType())) m_ReplyData.Set(LLC_REPLY_BYTES, 3);
             m_ReplyData.SetUInt8(DLMS_COMMAND_EXCEPTION_RESPONSE);

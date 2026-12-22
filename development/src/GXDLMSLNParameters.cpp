@@ -42,7 +42,8 @@ CGXDLMSLNParameters::CGXDLMSLNParameters(
     CGXByteBuffer* attributeDescriptor,
     CGXByteBuffer* data,
     int status,
-    unsigned char cipheredCommand)
+    unsigned char cipheredCommand) :
+    SignResponse(false)
 {
     m_Settings = settings;
     m_BlockIndex = settings->GetBlockIndex();

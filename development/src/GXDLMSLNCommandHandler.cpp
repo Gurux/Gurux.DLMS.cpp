@@ -81,6 +81,128 @@ void AppendMethodDescriptor(CGXDLMSTranslatorStructure* xml, int ci, unsigned ch
 }
 #endif //DLMS_IGNORE_XML_TRANSLATOR
 
+bool CGXDLMSLNCommandHandler::CheckProtection(CGXDLMSSettings& settings, CGXDLMSServer* server,
+    CGXDLMSValueEventArg* event, unsigned char command, bool& sign)
+{
+    unsigned char flags = server->GetAccessProtection(event);
+    CGXCipher* cipher = settings.GetCipher();
+    int security = cipher == NULL ? 0 : cipher->GetSecurity();
+    int request = (flags & 0x0C) << 2;
+    int response = (flags & 0x60) >> 1;
+    if ((request && (command == DLMS_COMMAND_NONE || (security & request) != request)) ||
+        (security & response) != response ||
+        ((flags & DLMS_REQUIRED_PROTECTION_DIGITALLY_SIGNED_REQUEST) && command != DLMS_COMMAND_GENERAL_SIGNING))
+        return false;
+    if (sign || command == DLMS_COMMAND_GENERAL_SIGNING || (flags & DLMS_REQUIRED_PROTECTION_DIGITALLY_SIGNED_RESPONSE))
+    {
+        if (cipher == NULL || cipher->GetSystemTitle().GetSize() != 8 || settings.GetSourceSystemTitle().GetSize() != 8)
+            return false;
+        unsigned long size = cipher->GetSigningKeyPair().second.GetRawValue().GetSize();
+        if (!((cipher->GetSecuritySuite() == DLMS_SECURITY_SUITE_V1 && size == 32) ||
+              (cipher->GetSecuritySuite() == DLMS_SECURITY_SUITE_V2 && size == 48)))
+            return false;
+        sign = true;
+    }
+    return true;
+}
+
+int CGXDLMSLNCommandHandler::WriteList(CGXDLMSSettings& settings, CGXDLMSServer* server,
+    CGXByteBuffer& data, CGXByteBuffer& reply, unsigned char invoke, unsigned char command, bool action)
+{
+    unsigned long count, values;
+    if (!(settings.GetConnected() & DLMS_CONNECTION_STATE_DLMS) ||
+        !(settings.GetNegotiatedConformance() & (action ? DLMS_CONFORMANCE_ACTION : DLMS_CONFORMANCE_SET)) ||
+        GXHelpers::GetObjectCount(data, count) || count == 0 || count > data.Available() / 9)
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    CGXDLMSValueEventCollection items;
+    for (unsigned long i = 0; i < count; ++i)
+    {
+        unsigned short id;
+        unsigned char name[6], index, selection;
+        if (data.GetUInt16(&id) || data.Get(name, 6) || data.GetUInt8(&index) ||
+            (!action && (data.GetUInt8(&selection) || selection)))
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        CGXDLMSObject* target = settings.GetObjects().FindByLN((DLMS_OBJECT_TYPE)id, name);
+        CGXDLMSValueEventArg* event = new CGXDLMSValueEventArg(server, target, index);
+        event->SetAction(action);
+        items.push_back(event);
+    }
+    if (GXHelpers::GetObjectCount(data, values) || values != count)
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    for (unsigned long i = 0; i < count; ++i)
+    {
+        CGXDataInfo info;
+        CGXDLMSVariant value;
+        if (GXHelpers::GetData(&settings, data, info, value) || !info.IsComplete())
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        if (action)
+            items[i]->SetParameters(value);
+        else
+            items[i]->SetValue(value);
+    }
+    if (data.Available())
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    CGXByteBuffer body;
+    GXHelpers::SetObjectCount(count, body);
+    bool sign = command == DLMS_COMMAND_GENERAL_SIGNING;
+    for (unsigned long i = 0; i < count; ++i)
+    {
+        CGXDLMSValueEventArg* e = items[i];
+        CGXDLMSObject* obj = e->GetTarget();
+        int ret = 0;
+        if (obj == NULL)
+            e->SetError(DLMS_ERROR_CODE_UNDEFINED_OBJECT);
+        else if (e->GetIndex() < (action ? 1 : 2) ||
+            e->GetIndex() > (action ? obj->GetMethodCount() : obj->GetAttributeCount()) ||
+            (action ? server->GetMethodAccess(e) == DLMS_METHOD_ACCESS_MODE_NONE :
+            (server->GetAttributeAccess(e) & DLMS_ACCESS_MODE_WRITE) == 0) ||
+            !CheckProtection(settings, server, e, command, sign))
+            e->SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
+        else
+        {
+            CGXDLMSValueEventCollection args;
+            args.push_back(e);
+            if (action)
+            {
+                server->PreAction(args);
+                if (!e->GetHandled() && !e->GetError())
+                    ret = obj->Invoke(settings, *e);
+                server->PostAction(args);
+            }
+            else
+            {
+                server->PreWrite(args);
+                if (!e->GetHandled() && !e->GetError())
+                    ret = obj->SetValue(settings, *e);
+                server->PostWrite(args);
+            }
+            args.clear();
+        }
+        if (ret && !e->GetError())
+            e->SetError(DLMS_ERROR_CODE_HARDWARE_FAULT);
+        body.SetUInt8(e->GetError());
+        if (action)
+        {
+            CGXDLMSVariant& answer = e->GetValue();
+            if (e->GetError() || answer.vt == DLMS_DATA_TYPE_NONE)
+                body.SetUInt8(0);
+            else
+            {
+                body.SetUInt8(1);
+                body.SetUInt8(0);
+                if (e->IsByteArray() && answer.vt == DLMS_DATA_TYPE_OCTET_STRING)
+                    body.Set(answer.byteArr, answer.GetSize());
+                else if (GXHelpers::SetData(&settings, body, answer.vt, answer))
+                    return DLMS_ERROR_CODE_INVALID_PARAMETER;
+            }
+        }
+    }
+    CGXDLMSLNParameters p(&settings, invoke, action ? DLMS_COMMAND_METHOD_RESPONSE : DLMS_COMMAND_SET_RESPONSE,
+        action ? 3 : 5, NULL, &body, 0xFF, command);
+    p.SignResponse = sign;
+    return CGXDLMS::GetLNPdu(p, reply);
+}
+
 int CGXDLMSLNCommandHandler::GetRequestNormal(
     CGXDLMSSettings& settings,
     unsigned char invokeID,
@@ -170,6 +292,7 @@ int CGXDLMSLNCommandHandler::GetRequestNormal(
     CGXDLMSValueEventArg* e = new CGXDLMSValueEventArg(server, obj, attributeIndex, selector, parameters);
     e->SetInvokeId(invokeID);
     arr.push_back(e);
+    bool sign = cipheredCommand == DLMS_COMMAND_GENERAL_SIGNING;
     if (obj == NULL)
     {
         // "Access Error : Device reports a undefined object."
@@ -177,7 +300,7 @@ int CGXDLMSLNCommandHandler::GetRequestNormal(
     }
     else
     {
-        if (server->GetAttributeAccess(e) == DLMS_ACCESS_MODE_NONE)
+        if (!(server->GetAttributeAccess(e) & DLMS_ACCESS_MODE_READ) || !CheckProtection(settings, server, e, cipheredCommand, sign))
         {
             // Read Write denied.
             status = DLMS_ERROR_CODE_READ_WRITE_DENIED;
@@ -215,6 +338,7 @@ int CGXDLMSLNCommandHandler::GetRequestNormal(
         }
     }
     CGXDLMSLNParameters p(&settings, invokeID, DLMS_COMMAND_GET_RESPONSE, 1, NULL, &bb, status, cipheredCommand);
+    p.SignResponse = sign;
     ret = CGXDLMS::GetLNPdu(p, *replyData);
     if (settings.GetCount() != settings.GetIndex()
         || bb.GetSize() != bb.GetPosition())
@@ -225,6 +349,8 @@ int CGXDLMSLNCommandHandler::GetRequestNormal(
             server->m_Transaction = NULL;
         }
         server->m_Transaction = new CGXDLMSLongTransaction(arr, DLMS_COMMAND_GET_REQUEST, bb);
+        server->m_Transaction->SignResponse = p.SignResponse;
+        server->m_Transaction->SignedRequest = p.GetCipheredCommand() == DLMS_COMMAND_GENERAL_SIGNING;
     }
     return ret;
 }
@@ -279,6 +405,9 @@ int CGXDLMSLNCommandHandler::GetRequestNextDataBlock(
     }
     else
     {
+        if (server->m_Transaction->SignedRequest && cipheredCommand != DLMS_COMMAND_GENERAL_SIGNING && !streaming)
+            return DLMS_ERROR_CODE_READ_WRITE_DENIED;
+        p.SignResponse = !streaming && server->m_Transaction->SignResponse;
         bb.Set(&server->m_Transaction->GetData());
         unsigned char moreData = settings.GetIndex() != settings.GetCount();
         if (moreData)
@@ -342,6 +471,7 @@ int CGXDLMSLNCommandHandler::GetRequestWithList(
     CGXDLMSTranslatorStructure* xml,
     unsigned char cipheredCommand)
 {
+    bool sign = cipheredCommand == DLMS_COMMAND_GENERAL_SIGNING;
     CGXDLMSValueEventCollection list;
     CGXByteBuffer bb;
     int ret;
@@ -434,7 +564,7 @@ int CGXDLMSLNCommandHandler::GetRequestWithList(
             {
                 CGXDLMSValueEventArg* arg = new CGXDLMSValueEventArg(server, obj, attributeIndex, selector, parameters);
                 list.push_back(arg);
-                if (server->GetAttributeAccess(arg) == DLMS_ACCESS_MODE_NONE)
+                if (!(server->GetAttributeAccess(arg) & DLMS_ACCESS_MODE_READ) || !CheckProtection(settings, server, arg, cipheredCommand, sign))
                 {
                     // Read Write denied.
                     arg->SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
@@ -449,40 +579,47 @@ int CGXDLMSLNCommandHandler::GetRequestWithList(
         return 0;
     }
 #endif //DLMS_IGNORE_XML_TRANSLATOR
-    server->PreRead(list);
-    pos = 0;
-    for (std::vector<CGXDLMSValueEventArg*>::iterator it = list.begin(); it != list.end(); ++it)
+    CGXDLMSValueEventCollection admitted;
+    for (pos = 0; pos < list.size(); ++pos)
+        if (!list[pos]->GetError())
+            admitted.push_back(list[pos]);
+    if (!admitted.empty())
+        server->PreRead(admitted);
+    for (pos = 0; pos < list.size(); ++pos)
     {
-        if (!(*it)->GetHandled())
+        CGXDLMSValueEventArg* e = list[pos];
+        if (!e->GetError() && !e->GetHandled() && e->GetTarget()->GetValue(settings, *e) && !e->GetError())
+            e->SetError(DLMS_ERROR_CODE_HARDWARE_FAULT);
+        if (e->GetError())
         {
-            ret = (*it)->GetTarget()->GetValue(settings, *(*it));
+            bb.SetUInt8(1);
+            bb.SetUInt8(e->GetError());
+            continue;
         }
-        CGXDLMSVariant& value = (*it)->GetValue();
-        bb.SetUInt8((*it)->GetError());
-        if ((*it)->IsByteArray() && value.vt == DLMS_DATA_TYPE_OCTET_STRING)
-        {
-            // If byte array is added do not add type.
+        bb.SetUInt8(0);
+        CGXDLMSVariant& value = e->GetValue();
+        if (e->IsByteArray() && value.vt == DLMS_DATA_TYPE_OCTET_STRING)
             bb.Set(value.byteArr, value.GetSize());
-        }
-        else if ((ret = CGXDLMS::AppendData(&settings, (*it)->GetTarget(), (*it)->GetIndex(), bb, value)) != 0)
+        else if (CGXDLMS::AppendData(&settings, e->GetTarget(), e->GetIndex(), bb, value))
         {
+            admitted.clear();
             return DLMS_ERROR_CODE_HARDWARE_FAULT;
         }
-        if (settings.GetIndex() != settings.GetCount())
-        {
-            if (server->m_Transaction != NULL)
-            {
-                delete server->m_Transaction;
-                server->m_Transaction = NULL;
-            }
-            CGXByteBuffer empty;
-            server->m_Transaction = new CGXDLMSLongTransaction(list, DLMS_COMMAND_GET_REQUEST, empty);
-        }
-        ++pos;
     }
-    server->PostRead(list);
+    if (!admitted.empty())
+        server->PostRead(admitted);
+    admitted.clear();
     CGXDLMSLNParameters p(&settings, invokeID, DLMS_COMMAND_GET_RESPONSE, 3, NULL, &bb, 0xFF, cipheredCommand);
-    return CGXDLMS::GetLNPdu(p, *replyData);
+    p.SignResponse = sign;
+    ret = CGXDLMS::GetLNPdu(p, *replyData);
+    if (!ret && (settings.GetIndex() != settings.GetCount() || bb.Available()))
+    {
+        delete server->m_Transaction;
+        server->m_Transaction = new CGXDLMSLongTransaction(list, DLMS_COMMAND_GET_REQUEST, bb);
+        server->m_Transaction->SignResponse = p.SignResponse;
+        server->m_Transaction->SignedRequest = p.GetCipheredCommand() == DLMS_COMMAND_GENERAL_SIGNING;
+    }
+    return ret;
 }
 
 int CGXDLMSLNCommandHandler::HandleGetRequest(
@@ -692,7 +829,8 @@ int CGXDLMSLNCommandHandler::HandleSetRequestNormal(
         list.push_back(e);
         DLMS_ACCESS_MODE am = server->GetAttributeAccess(e);
         // If write is denied.
-        if (am != DLMS_ACCESS_MODE_WRITE && am != DLMS_ACCESS_MODE_READ_WRITE)
+        if ((am != DLMS_ACCESS_MODE_WRITE && am != DLMS_ACCESS_MODE_READ_WRITE) ||
+            !CheckProtection(settings, server, e, p.GetCipheredCommand(), p.SignResponse))
         {
             //Read Write denied.
             p.SetStatus(DLMS_ERROR_CODE_READ_WRITE_DENIED);
@@ -721,6 +859,8 @@ int CGXDLMSLNCommandHandler::HandleSetRequestNormal(
             if (p.IsMultipleBlocks())
             {
                 server->m_Transaction = new CGXDLMSLongTransaction(list, DLMS_COMMAND_GET_REQUEST, data);
+                server->m_Transaction->SignResponse = p.SignResponse;
+                server->m_Transaction->SignedRequest = p.GetCipheredCommand() == DLMS_COMMAND_GENERAL_SIGNING;
             }
             server->PreWrite(list);
             if (e->GetError() != 0)
@@ -788,6 +928,10 @@ int CGXDLMSLNCommandHandler::HanleSetRequestWithDataBlock(
             return 0;
         }
 #endif //DLMS_IGNORE_XML_TRANSLATOR
+        if (!server->m_Transaction || (server->m_Transaction->SignedRequest &&
+            p.GetCipheredCommand() != DLMS_COMMAND_GENERAL_SIGNING))
+            return DLMS_ERROR_CODE_READ_WRITE_DENIED;
+        p.SignResponse = server->m_Transaction->SignResponse;
         server->m_Transaction->GetData().Set(&data, data.GetPosition());
         // If all data is received.
         if (!p.IsMultipleBlocks())
@@ -1070,6 +1214,8 @@ int CGXDLMSLNCommandHandler::HandleSetRequest(
     }
     else if (type == DLMS_SET_COMMAND_TYPE_WITH_LIST)
     {
+        if (xml == NULL)
+            return WriteList(settings, server, data, *replyData, invoke, cipheredCommand, false);
         // Set Request With Data Block
         ret = HanleSetRequestWithList(settings, invoke, server, data, p, xml, cipheredCommand);
     }
@@ -1099,6 +1245,7 @@ int CGXDLMSLNCommandHandler::MethodRequestNormal(
     CGXDLMSTranslatorStructure* xml,
     unsigned char cipheredCommand)
 {
+    bool sign = cipheredCommand == DLMS_COMMAND_GENERAL_SIGNING;
     int ret;
     DLMS_ERROR_CODE error = DLMS_ERROR_CODE_OK;
     unsigned char id, selection;
@@ -1176,12 +1323,14 @@ int CGXDLMSLNCommandHandler::MethodRequestNormal(
     {
         e = new CGXDLMSValueEventArg(server, obj, id, 0, parameters);
         arr.push_back(e);
+        e->SetAction(true);
         bool hls = ci == DLMS_OBJECT_TYPE_ASSOCIATION_LOGICAL_NAME && id == 1 &&
             settings.GetAuthentication() > DLMS_AUTHENTICATION_LOW &&
             (settings.GetConnected() & DLMS_CONNECTION_STATE_DLMS) == 0;
         if ((!hls && ((settings.GetNegotiatedConformance() & DLMS_CONFORMANCE_ACTION) == 0 ||
                 ((settings.GetConnected() & DLMS_CONNECTION_STATE_DLMS) == 0 && settings.GetPreEstablishedSystemTitle().GetSize() == 0))) ||
-            server->GetMethodAccess(e) == DLMS_METHOD_ACCESS_MODE_NONE)
+            server->GetMethodAccess(e) == DLMS_METHOD_ACCESS_MODE_NONE ||
+            !CheckProtection(settings, server, e, cipheredCommand, sign))
         {
             error = DLMS_ERROR_CODE_READ_WRITE_DENIED;
         }
@@ -1215,6 +1364,7 @@ int CGXDLMSLNCommandHandler::MethodRequestNormal(
         }
     }
     CGXDLMSLNParameters p(&settings, invokeId, DLMS_COMMAND_METHOD_RESPONSE, 1, NULL, &bb, error, cipheredCommand);
+    p.SignResponse = sign;
     ret = CGXDLMS::GetLNPdu(p, *replyData);
 #ifndef DLMS_IGNORE_ASSOCIATION_LOGICAL_NAME
     if (error == 0 && obj->GetObjectType() == DLMS_OBJECT_TYPE_ASSOCIATION_LOGICAL_NAME && id == 1)
@@ -1295,6 +1445,9 @@ int CGXDLMSLNCommandHandler::MethodRequestNextBlock(
     }
     else
     {
+        if (server->m_Transaction->SignedRequest && cipheredCommand != DLMS_COMMAND_GENERAL_SIGNING && !streaming)
+            return DLMS_ERROR_CODE_READ_WRITE_DENIED;
+        p.SignResponse = !streaming && server->m_Transaction->SignResponse;
         bb.Set(&server->m_Transaction->GetData());
         bool moreData = settings.GetIndex() != settings.GetCount();
         if (moreData)
@@ -1386,6 +1539,10 @@ int CGXDLMSLNCommandHandler::HandleMethodRequest(
 
     switch (type)
     {
+    case DLMS_ACTION_REQUEST_TYPE_WITH_LIST:
+        if (xml == NULL)
+            return WriteList(settings, server, data, *replyData, invokeId, cipheredCommand, true);
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
     case DLMS_ACTION_REQUEST_TYPE_NORMAL:
         ret = MethodRequestNormal(settings, invokeId, server, data, connectionInfo, replyData, xml, cipheredCommand);
         break;
@@ -1430,7 +1587,8 @@ int CGXDLMSLNCommandHandler::HandleAccessRequest(
     unsigned char cipheredCommand)
 {
     //Return error if connection is not established.
-    if (xml == NULL && settings.GetConnected() == DLMS_CONNECTION_STATE_NONE)
+    if (xml == NULL && ((settings.GetConnected() & DLMS_CONNECTION_STATE_DLMS) == 0 ||
+        (settings.GetNegotiatedConformance() & DLMS_CONFORMANCE_ACCESS) == 0))
     {
         CGXDLMSServer::GenerateConfirmedServiceError(DLMS_CONFIRMED_SERVICE_ERROR_INITIATE_ERROR,
             DLMS_SERVICE_ERROR_SERVICE, DLMS_SERVICE_UNSUPPORTED,
@@ -1445,7 +1603,7 @@ int CGXDLMSLNCommandHandler::HandleAccessRequest(
     {
         return ret;
     }
-    settings.SetLongInvokeID(invokeId);
+    settings.SetLongInvokeID(invokeId & 0xFFFFFFUL);
     unsigned long len, cnt;
     if ((ret = GXHelpers::GetObjectCount(data, len)) != 0)
     {
@@ -1456,6 +1614,10 @@ int CGXDLMSLNCommandHandler::HandleAccessRequest(
     // If date time is given.
     if (len != 0)
     {
+        if (len > data.Available() || (len != 4 && len != 5 && len != 12))
+        {
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        }
         tmp.Set(&data, data.GetPosition(), len);
         if (xml == NULL)
         {
@@ -1471,7 +1633,7 @@ int CGXDLMSLNCommandHandler::HandleAccessRequest(
             CGXDataInfo info;
             CGXDLMSVariant value;
             info.SetType(dt);
-            if ((ret = GXHelpers::GetData(&settings, data, info, value)) != 0)
+            if ((ret = GXHelpers::GetData(&settings, tmp, info, value)) != 0)
             {
                 return ret;
             }
@@ -1498,10 +1660,13 @@ int CGXDLMSLNCommandHandler::HandleAccessRequest(
 #endif //DLMS_IGNORE_XML_TRANSLATOR
     DLMS_ACCESS_SERVICE_COMMAND_TYPE type;
     unsigned short id;
-#ifndef DLMS_IGNORE_XML_TRANSLATOR
     unsigned char* ln;
-#endif //DLMS_IGNORE_XML_TRANSLATOR
+    if (xml == NULL && (server == NULL || cnt == 0 || cnt > 16))
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
     unsigned char attributeIndex;
+    unsigned long descriptors = data.GetPosition();
     std::vector<CGXDLMSAccessItem> list;
     for (unsigned long pos = 0; pos != cnt; ++pos)
     {
@@ -1521,9 +1686,11 @@ int CGXDLMSLNCommandHandler::HandleAccessRequest(
         {
             return ret;
         }
-#ifndef DLMS_IGNORE_XML_TRANSLATOR
+        if (data.Available() < 7)
+        {
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        }
         ln = data.GetData() + data.GetPosition();
-#endif //DLMS_IGNORE_XML_TRANSLATOR
         data.SetPosition(data.GetPosition() + 6);
         // Attribute Id
         if ((ret = data.GetUInt8(&attributeIndex)) != 0)
@@ -1540,10 +1707,10 @@ int CGXDLMSLNCommandHandler::HandleAccessRequest(
             xml->AppendEndTag(DLMS_TRANSLATOR_TAGS_ACCESS_REQUEST_SPECIFICATION);
         }
         else
+#endif //DLMS_IGNORE_XML_TRANSLATOR
         {
             list.push_back(CGXDLMSAccessItem(type, settings.GetObjects().FindByLN((DLMS_OBJECT_TYPE)id, ln), attributeIndex));
         }
-#endif //DLMS_IGNORE_XML_TRANSLATOR
     }
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
     if (xml != NULL)
@@ -1559,17 +1726,44 @@ int CGXDLMSLNCommandHandler::HandleAccessRequest(
     {
         return ret;
     }
+    // Validate all input values before applying any changes.
+    std::vector<CGXDLMSVariant> inputs;
+    if (xml == NULL)
+    {
+        if (cnt != list.size())
+        {
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        }
+        inputs.resize(cnt);
+        for (unsigned long i = 0; i < cnt; ++i)
+        {
+            CGXDataInfo info;
+            if (GXHelpers::GetData(&settings, data, info, inputs[i]) != 0 || !info.IsComplete())
+            {
+                return DLMS_ERROR_CODE_INVALID_PARAMETER;
+            }
+        }
+        if (data.Available() != 0)
+        {
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        }
+    }
     CGXByteBuffer bb;
     // access-request-specification.
-    bb.SetUInt8(0);
+    bool describe = (invokeId & 0x10000000UL) != 0;
+    bool stopped = false;
+    bool signResponse = cipheredCommand == DLMS_COMMAND_GENERAL_SIGNING;
+    bb.SetUInt8(describe ? 1 : 0);
+    if (describe)
+    {
+        GXHelpers::SetObjectCount(cnt, bb);
+        bb.Set(data.GetData() + descriptors, 10 * cnt);
+    }
     GXHelpers::SetObjectCount(cnt, bb);
     CGXByteBuffer results;
     GXHelpers::SetObjectCount(cnt, results);
-    CGXDLMSValueEventCollection args;
     for (unsigned long pos = 0; pos != cnt; ++pos)
     {
-        CGXDLMSValueEventArg* e = new CGXDLMSValueEventArg(server, NULL, 0);
-        args.push_back(e);
         CGXDLMSVariant value;
         CGXDataInfo di;
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
@@ -1579,95 +1773,176 @@ int CGXDLMSLNCommandHandler::HandleAccessRequest(
             xml->AppendStartTag(DLMS_COMMAND_WRITE_REQUEST, DLMS_SINGLE_READ_RESPONSE_DATA);
         }
 #endif //DLMS_IGNORE_XML_TRANSLATOR
-        if ((ret = GXHelpers::GetData(&settings, data, di, value)) != 0)
+        if (xml != NULL)
         {
-            return ret;
-        }
-        if (!di.IsComplete())
-        {
-            value = data.ToHexString(data.GetPosition(), data.Available(), false);
-        }
-        else if (value.vt == DLMS_DATA_TYPE_OCTET_STRING)
-        {
-            value = GXHelpers::BytesToHex(value.byteArr, value.GetSize());
-        }
-        if (xml == NULL)
-        {
-            if (server == NULL)
+            if ((ret = GXHelpers::GetData(&settings, data, di, value)) != 0)
             {
-                //The server should always be set, but this is just a safety check.
-                return DLMS_ERROR_CODE_INVALID_PARAMETER;
+                return ret;
             }
+        }
+        else
+        {
             CGXDLMSAccessItem& it = list.at(pos);
             results.SetUInt8(it.GetCommand());
-            if (it.GetTarget() == NULL)
+            CGXDLMSObject* target = it.GetTarget();
+            if (stopped)
             {
-                //If target is unknown.
+                bb.SetUInt8(0);
+                results.SetUInt8(DLMS_ERROR_CODE_READ_WRITE_DENIED);
+                continue;
+            }
+            stopped = (invokeId & 0x20000000UL) != 0;
+            if (target == NULL)
+            {
                 bb.SetUInt8(0);
                 results.SetUInt8(DLMS_ERROR_CODE_UNAVAILABLE_OBJECT);
+                continue;
+            }
+            int index = it.GetIndex();
+            bool method = it.GetCommand() == DLMS_ACCESS_SERVICE_COMMAND_TYPE_ACTION;
+            bool read = it.GetCommand() == DLMS_ACCESS_SERVICE_COMMAND_TYPE_GET;
+            bool all = read && index == 0 && target->GetObjectType() == DLMS_OBJECT_TYPE_DATA;
+            unsigned char protection = 0;
+            if (all)
+            {
+                CGXDLMSValueEventArg name(server, target, 1);
+                if ((server->GetAttributeAccess(&name) & DLMS_ACCESS_MODE_READ) == 0)
+                {
+                    bb.SetUInt8(0);
+                    results.SetUInt8(DLMS_ERROR_CODE_READ_WRITE_DENIED);
+                    continue;
+                }
+                protection = server->GetAccessProtection(&name);
+                index = 2;
+            }
+            CGXDLMSValueEventCollection args;
+            CGXDLMSValueEventArg* e = new CGXDLMSValueEventArg(server, target, index);
+            args.push_back(e);
+            e->SetAction(method);
+            CGXByteBuffer output;
+            ret = 0;
+            if (index < 1 || (index == 1 && !method && !read) || index > (method ? target->GetMethodCount() : target->GetAttributeCount()) ||
+                (method ? server->GetMethodAccess(e) == DLMS_METHOD_ACCESS_MODE_NONE :
+                (server->GetAttributeAccess(e) & (read ? DLMS_ACCESS_MODE_READ : DLMS_ACCESS_MODE_WRITE)) == 0))
+            {
+                e->SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
             }
             else
             {
-                e->SetTarget(it.GetTarget());
-                e->SetIndex(it.GetIndex());
-                e->SetValue(value);
-                if (it.GetCommand() == DLMS_ACCESS_SERVICE_COMMAND_TYPE_GET)
+                protection |= server->GetAccessProtection(e);
+                bool sign = signResponse || (protection & DLMS_REQUIRED_PROTECTION_DIGITALLY_SIGNED_RESPONSE) != 0;
+                CGXCipher* cipher = settings.GetCipher();
+                int security = cipher == NULL ? 0 : cipher->GetSecurity();
+                int request = (protection & 0x0C) << 2;
+                int response = (protection & 0x60) >> 1;
+                if ((request != 0 && (cipheredCommand == DLMS_COMMAND_NONE || (security & request) != request)) ||
+                    (security & response) != response ||
+                    ((protection & DLMS_REQUIRED_PROTECTION_DIGITALLY_SIGNED_REQUEST) != 0 &&
+                    cipheredCommand != DLMS_COMMAND_GENERAL_SIGNING) ||
+                    (sign && (cipher == NULL || cipher->GetSystemTitle().GetSize() != 8 ||
+                    settings.GetSourceSystemTitle().GetSize() != 8 ||
+                    !((cipher->GetSecuritySuite() == DLMS_SECURITY_SUITE_V1 &&
+                    cipher->GetSigningKeyPair().second.GetRawValue().GetSize() == 32) ||
+                    (cipher->GetSecuritySuite() == DLMS_SECURITY_SUITE_V2 &&
+                    cipher->GetSigningKeyPair().second.GetRawValue().GetSize() == 48)))))
                 {
-                    if ((server->GetAttributeAccess(e) & DLMS_ACCESS_MODE_READ) == 0)
-                    {
-                        //Read Write denied.
-                        results.SetUInt8(DLMS_ERROR_CODE_READ_WRITE_DENIED);
-                    }
-                    else
-                    {
-                        server->PreRead(args);
-                        if (e->GetHandled())
-                        {
-                            value = e->GetValue();
-                        }
-                        else
-                        {
-                            if ((ret = it.GetTarget()->GetValue(settings, *e)) == 0)
-                            {
-                                value = e->GetValue();
-                            }
-                        }
-                        //If all data is not fit to PDU and GBT is not used.
-                        if (settings.GetIndex() != settings.GetCount())
-                        {
-                            settings.SetCount(0);
-                            settings.SetIndex(0);
-                            bb.SetUInt8(0);
-                            results.SetUInt8(DLMS_ERROR_CODE_READ_WRITE_DENIED);
-                        }
-                        else
-                        {
-                            if (e->IsByteArray())
-                            {
-                                // If byte array is added do not add type.
-                                bb.Set(value.byteArr, value.GetSize());
-                            }
-                            else if ((ret = CGXDLMS::AppendData(&settings, it.GetTarget(), it.GetIndex(), bb, value)) != 0)
-                            {
-                                results.SetUInt8(DLMS_ERROR_CODE_HARDWARE_FAULT);
-                            }
-                            server->PostRead(args);
-                            if (ret == 0)
-                            {
-                                results.SetUInt8(DLMS_ERROR_CODE_OK);
-                            }
-                        }
-                    }
-                }
-                else if (it.GetCommand() == DLMS_ACCESS_SERVICE_COMMAND_TYPE_SET)
-                {
-                    results.SetUInt8(DLMS_ERROR_CODE_OK);
+                    e->SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
                 }
                 else
                 {
-                    results.SetUInt8(DLMS_ERROR_CODE_OK);
+                    signResponse = sign;
                 }
             }
+            if (e->GetError() != 0)
+            {
+                bb.SetUInt8(0);
+                results.SetUInt8(e->GetError());
+                continue;
+            }
+            if (method || read)
+            {
+                if (method)
+                {
+                    e->SetParameters(inputs[pos]);
+                    server->PreAction(args);
+                }
+                else
+                {
+                    if (all)
+                    {
+                        output.SetUInt8(DLMS_DATA_TYPE_STRUCTURE);
+                        output.SetUInt8(2);
+                        output.SetUInt8(DLMS_DATA_TYPE_OCTET_STRING);
+                        output.SetUInt8(6);
+                        output.Set(data.GetData() + descriptors + 10 * pos + 3, 6);
+                    }
+                    server->PreRead(args);
+                }
+                if (!e->GetHandled() && e->GetError() == 0)
+                {
+                    ret = method ? target->Invoke(settings, *e) : target->GetValue(settings, *e);
+                }
+                if (settings.GetIndex() != settings.GetCount())
+                {
+                    settings.SetCount(0);
+                    settings.SetIndex(0);
+                    e->SetError(DLMS_ERROR_CODE_READ_WRITE_DENIED);
+                }
+                if (ret == 0 && e->GetError() == 0)
+                {
+                    value = e->GetValue();
+                    if (e->IsByteArray())
+                    {
+                        ret = output.Set(value.byteArr, value.GetSize());
+                    }
+                    else if (method)
+                    {
+                        ret = GXHelpers::SetData(&settings, output, value.vt, value);
+                    }
+                    else
+                    {
+                        ret = CGXDLMS::AppendData(&settings, target, index, output, value);
+                    }
+                }
+                if (method)
+                    server->PostAction(args);
+                else
+                    server->PostRead(args);
+            }
+            else
+            {
+                value = inputs[pos];
+                if (value.vt == DLMS_DATA_TYPE_OCTET_STRING)
+                {
+                    DLMS_DATA_TYPE dt;
+                    ret = target->GetDataType(index, dt);
+                    if (ret == 0 && dt != DLMS_DATA_TYPE_NONE && dt != DLMS_DATA_TYPE_OCTET_STRING && dt != DLMS_DATA_TYPE_STRUCTURE)
+                    {
+                        CGXByteBuffer bytes;
+                        bytes.Set(value.byteArr, value.GetSize());
+                        value.Clear();
+                        ret = CGXDLMSClient::ChangeType(bytes, dt, value);
+                    }
+                }
+                if (ret == 0)
+                {
+                    e->SetValue(value);
+                    server->PreWrite(args);
+                    if (!e->GetHandled() && e->GetError() == 0)
+                    {
+                        ret = target->SetValue(settings, *e);
+                    }
+                    server->PostWrite(args);
+                }
+            }
+            if (ret != 0 && e->GetError() == 0)
+                e->SetError(DLMS_ERROR_CODE_HARDWARE_FAULT);
+            if (e->GetError() != 0 || output.GetSize() == 0)
+                bb.SetUInt8(0);
+            else
+                bb.Set(&output);
+            results.SetUInt8(e->GetError());
+            stopped = stopped && e->GetError() != 0;
         }
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
         if (xml != NULL && xml->GetOutputType() == DLMS_TRANSLATOR_OUTPUT_TYPE_STANDARD_XML)
@@ -1686,9 +1961,14 @@ int CGXDLMSLNCommandHandler::HandleAccessRequest(
     else
 #endif //DLMS_IGNORE_XML_TRANSLATOR
     {
+        if ((invokeId & 0x40000000UL) == 0)
+        {
+            return 0;
+        }
         // Append status codes.
         bb.Set(&results);
         CGXDLMSLNParameters p(&settings, invokeId, DLMS_COMMAND_ACCESS_RESPONSE, 0xFF, NULL, &bb, 0xFF, cipheredCommand);
+        p.SignResponse = signResponse;
         return CGXDLMS::GetLNPdu(p, *replyData);
     }
     return 0;

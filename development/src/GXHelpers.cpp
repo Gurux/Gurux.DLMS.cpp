@@ -89,6 +89,7 @@ static int GetArray(CGXDLMSSettings* settings, CGXByteBuffer& buff, CGXDataInfo&
     for (; pos != info.GetCount(); ++pos)
     {
         info2.Clear();
+        info2.SetDepth(info.GetDepth() + 1);
         tmp.Clear();
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
         info2.SetXml(info.GetXml());
@@ -1543,8 +1544,12 @@ int GXHelpers::GetCompactArrayItem(
 int GXHelpers::GetDataTypes(
     CGXByteBuffer& buff,
     std::vector<CGXDLMSVariant>& cols,
-    int len)
+    int len, int depth)
 {
+    if (depth > 64)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
     int ret;
     unsigned char ch;
     unsigned short cnt;
@@ -1565,7 +1570,10 @@ int GXHelpers::GetDataTypes(
             std::vector<CGXDLMSVariant> tmp;
             CGXDLMSVariant tmp2;
             tmp2.vt = DLMS_DATA_TYPE_ARRAY;
-            GetDataTypes(buff, tmp, 1);
+            if ((ret = GetDataTypes(buff, tmp, 1, depth + 1)) != 0)
+            {
+                return ret;
+            }
             for (int i = 0; i != cnt; ++i) {
                 tmp2.Arr.push_back(tmp[0]);
             }
@@ -1579,11 +1587,18 @@ int GXHelpers::GetDataTypes(
                 return ret;
             }
             tmp.vt = DLMS_DATA_TYPE_STRUCTURE;
-            GetDataTypes(buff, tmp.Arr, ch);
+            if ((ret = GetDataTypes(buff, tmp.Arr, ch, depth + 1)) != 0)
+            {
+                return ret;
+            }
             cols.push_back(tmp);
         }
         else
         {
+            if (dt == DLMS_DATA_TYPE_COMPACT_ARRAY)
+            {
+                return DLMS_ERROR_CODE_INVALID_PARAMETER;
+            }
             cols.push_back(dt);
         }
     }
@@ -1648,7 +1663,7 @@ int GXHelpers::GetCompactArray(
         return ret;
     }
     DLMS_DATA_TYPE dt = (DLMS_DATA_TYPE)ch;
-    if (dt == DLMS_DATA_TYPE_ARRAY)
+    if (info.GetDepth() >= 64 || dt == DLMS_DATA_TYPE_ARRAY || dt == DLMS_DATA_TYPE_COMPACT_ARRAY)
     {
         return DLMS_ERROR_CODE_INVALID_PARAMETER;
     }
@@ -1661,7 +1676,7 @@ int GXHelpers::GetCompactArray(
     {
         // Get data types.
         std::vector<CGXDLMSVariant> cols;
-        if ((ret = GetDataTypes(buff, cols, len)) != 0)
+        if ((ret = GetDataTypes(buff, cols, len, info.GetDepth() + 2)) != 0)
         {
             return ret;
         }
@@ -1884,6 +1899,10 @@ int GXHelpers::GetData(
     {
     case DLMS_DATA_TYPE_ARRAY:
     case DLMS_DATA_TYPE_STRUCTURE:
+        if (info.GetDepth() >= 64)
+        {
+            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+        }
         ret = GetArray(settings, data, info, startIndex, value);
         value.vt = info.GetType();
         break;

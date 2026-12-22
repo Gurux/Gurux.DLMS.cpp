@@ -27,6 +27,7 @@
 
 #include "../include/GXHelpers.h"
 #include "../include/GXDLMS.h"
+#include "../include/GXEcdsa.h"
 #include "../include/GXAPDU.h"
 #include "../include/GXDLMSClient.h"
 #include "../include/GXDLMSObjectFactory.h"
@@ -874,7 +875,29 @@ static int Cipher0(CGXDLMSLNParameters& p,
     CGXByteBuffer* key;
     unsigned char cmd;
     // If client.
-    if (p.GetCipheredCommand() == DLMS_COMMAND_NONE) {
+    if (p.SignResponse)
+    {
+        CGXCipher* cipher = p.GetSettings()->GetCipher();
+        bool dedicated = cipher->GetDedicatedKey().GetSize() != 0;
+        key = dedicated ? &cipher->GetDedicatedKey() : &cipher->GetBlockCipherKey();
+        if (p.GetCommand() == DLMS_COMMAND_ACCESS_RESPONSE)
+        {
+            // The signing header already carries the system titles.
+            int ret = ProtectPdu(*p.GetSettings(), DLMS_COMMAND_GENERAL_CIPHERING, *key, reply);
+            if (!ret && dedicated)
+                reply.SetUInt8(0, DLMS_COMMAND_GENERAL_DED_CIPHERING);
+            return ret;
+        }
+        cmd = dedicated ? GetDedMessage(p.GetCommand()) : GetGloMessage(p.GetCommand());
+    }
+    else if (p.GetCommand() == DLMS_COMMAND_ACCESS_RESPONSE)
+    {
+        CGXCipher* cipher = p.GetSettings()->GetCipher();
+        bool dedicated = cipher->GetDedicatedKey().GetSize() != 0;
+        cmd = dedicated ? DLMS_COMMAND_GENERAL_DED_CIPHERING : DLMS_COMMAND_GENERAL_GLO_CIPHERING;
+        key = dedicated ? &cipher->GetDedicatedKey() : &cipher->GetBlockCipherKey();
+    }
+    else if (p.GetCipheredCommand() == DLMS_COMMAND_NONE) {
         if (((p.GetSettings()->GetConnected() & DLMS_CONNECTION_STATE_DLMS) == 0 ||
             (p.GetSettings()->GetNegotiatedConformance() & DLMS_CONFORMANCE_GENERAL_PROTECTION) == 0) &&
             (p.GetSettings()->GetPreEstablishedSystemTitle().GetSize() == 0 || (p.GetSettings()->GetProposedConformance() & DLMS_CONFORMANCE_GENERAL_PROTECTION) == 0))
@@ -1163,7 +1186,7 @@ int CGXDLMS::GetLNPdu(
                 //Get request size can be bigger than PDU size.
                 if ((p.GetSettings()->GetNegotiatedConformance() & DLMS_CONFORMANCE_GENERAL_BLOCK_TRANSFER) != 0)
                 {
-                    if (7 + len + reply.GetSize() > p.GetSettings()->GetMaxPduSize())
+                    if (!p.SignResponse && 7 + len + reply.GetSize() > p.GetSettings()->GetMaxPduSize())
                     {
                         len = p.GetSettings()->GetMaxPduSize() - reply.GetSize() - 7;
                     }
@@ -1181,13 +1204,23 @@ int CGXDLMS::GetLNPdu(
                     ciphering = false;
                 }
                 // Get request size can be bigger than PDU size.
-                if (p.GetCommand() != DLMS_COMMAND_GET_REQUEST &&
-                    len + reply.GetSize() > p.GetSettings()->GetMaxPduSize())
+                if (len != 0)
                 {
-                    len = p.GetSettings()->GetMaxPduSize() - reply.GetSize()
-                        - p.GetData()->GetPosition();
+                    if (p.GetCommand() != DLMS_COMMAND_GET_REQUEST && !(p.SignResponse &&
+                        (p.GetSettings()->GetNegotiatedConformance() & DLMS_CONFORMANCE_GENERAL_BLOCK_TRANSFER)))
+                    {
+                        unsigned long limit = p.GetSettings()->GetMaxPduSize();
+                        if (reply.GetSize() >= limit)
+                        {
+                            return DLMS_ERROR_CODE_INVALID_PARAMETER;
+                        }
+                        if (len > static_cast<int>(limit - reply.GetSize()))
+                        {
+                            len = limit - reply.GetSize();
+                        }
+                    }
+                    reply.Set(p.GetData(), p.GetData()->GetPosition(), len);
                 }
-                reply.Set(p.GetData(), p.GetData()->GetPosition(), len);
             }
         }
 
@@ -1200,6 +1233,36 @@ int CGXDLMS::GetLNPdu(
             }
         }
 
+        if (p.SignResponse && (p.GetCommand() == DLMS_COMMAND_ACCESS_RESPONSE ||
+            p.GetCommand() == DLMS_COMMAND_GET_RESPONSE || p.GetCommand() == DLMS_COMMAND_SET_RESPONSE ||
+            p.GetCommand() == DLMS_COMMAND_METHOD_RESPONSE))
+        {
+            CGXCipher* cipher = p.GetSettings()->GetCipher();
+            CGXByteBuffer message, signature;
+            message.SetUInt8(0);
+            message.SetUInt8(8);
+            message.Set(cipher->GetSystemTitle().GetData(), 8);
+            message.SetUInt8(8);
+            message.Set(p.GetSettings()->GetSourceSystemTitle().GetData(), 8);
+            message.SetUInt16(0);
+            unsigned long header = message.GetSize();
+            message.Set(reply.GetData(), reply.GetSize());
+            CGXEcdsa signer(cipher->GetSigningKeyPair().second);
+            if ((ret = signer.Sign(message, signature)) != 0)
+            {
+                return ret;
+            }
+            unsigned long length = reply.GetSize();
+            reply.Clear();
+            reply.SetUInt8(DLMS_COMMAND_GENERAL_SIGNING);
+            reply.Set(message.GetData(), header);
+            GXHelpers::SetObjectCount(length, reply);
+            reply.Set(message.GetData() + header, length);
+            GXHelpers::SetObjectCount(signature.GetSize(), reply);
+            reply.Set(signature.GetData(), signature.GetSize());
+            if (p.GetSettings()->GetNegotiatedConformance() & DLMS_CONFORMANCE_GENERAL_BLOCK_TRANSFER)
+                p.SetMultipleBlocks(false);
+        }
         if (p.GetCommand() == DLMS_COMMAND_GENERAL_BLOCK_TRANSFER ||
             (p.IsMultipleBlocks() &&
                 (p.GetSettings()->GetNegotiatedConformance() & DLMS_CONFORMANCE_GENERAL_BLOCK_TRANSFER) != 0))
@@ -2871,7 +2934,10 @@ int CGXDLMS::HandleGbt(CGXDLMSSettings& settings, CGXReplyData& data)
         if (data.GetData().GetSize() != 0)
         {
             data.GetData().SetPosition(0);
-            GetPdu(settings, data);
+            if ((ret = GetPdu(settings, data)) != 0)
+            {
+                return ret;
+            }
         }
         // Get data if all data is read or we want to peek data.
         if (data.GetData().GetPosition() != data.GetData().GetSize()
@@ -2888,7 +2954,7 @@ int CGXDLMS::HandleGbt(CGXDLMSSettings& settings, CGXReplyData& data)
 
 // Validate the envelope and replay counter before invoking application code.
 static int UnprotectPdu(CGXDLMSSettings& settings, CGXByteBuffer& title,
-    CGXByteBuffer& key, CGXByteBuffer& data, bool request)
+    CGXByteBuffer& key, CGXByteBuffer& data, bool request, bool signedRequest = false)
 {
     DLMS_SECURITY security;
     DLMS_SECURITY_SUITE suite;
@@ -2908,7 +2974,8 @@ static int UnprotectPdu(CGXDLMSSettings& settings, CGXByteBuffer& title,
     }
     if (request)
     {
-        if ((settings.GetExpectedSecuritySuite() != 0xFF && suite != settings.GetExpectedSecuritySuite()) ||
+        if ((signedRequest && (security != cipher.GetSecurity() || suite != cipher.GetSecuritySuite())) ||
+            (settings.GetExpectedSecuritySuite() != 0xFF && suite != settings.GetExpectedSecuritySuite()) ||
             (settings.GetExpectedSecurityPolicy() != 0xFF && security != settings.GetExpectedSecurityPolicy()))
         {
             return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
@@ -2918,7 +2985,7 @@ static int UnprotectPdu(CGXDLMSSettings& settings, CGXByteBuffer& title,
     {
         return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
     }
-    if (settings.GetExpectedInvocationCounter() != 0)
+    if (signedRequest || settings.GetExpectedInvocationCounter() != 0)
     {
         if (counter < settings.GetExpectedInvocationCounter() || counter >= 0xFFFFFFFFUL)
         {
@@ -3004,7 +3071,7 @@ int CGXDLMS::HandleGloDedRequest(CGXDLMSSettings& settings,
             {
                 data.SetCommand(DLMS_COMMAND_NONE);
                 data.GetData().SetPosition(data.GetData().GetPosition() - 1);
-                GetPdu(settings, data);
+                return GetPdu(settings, data);
             }
         }
         else
@@ -3156,10 +3223,103 @@ int CGXDLMS::HandleGeneralCiphering(
 
 static int ParseExceptionResponse(CGXDLMSSettings* settings, CGXReplyData& data);
 
+// GeneralSigning with empty transaction ID, date-time and other-information.
+// The signature covers the header and APDU, excluding the content length.
+static int VerifySignedAccess(CGXDLMSSettings& settings, CGXReplyData& data)
+{
+    CGXCipher* cipher = settings.GetCipher();
+    CGXByteBuffer& packet = data.GetData();
+    if (cipher == NULL || !settings.IsServer() ||
+        settings.GetSourceSystemTitle().GetSize() != 8 || cipher->GetSystemTitle().GetSize() != 8)
+    {
+        return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+    }
+    unsigned long width = cipher->GetSecuritySuite() == DLMS_SECURITY_SUITE_V1 ? 32 :
+        cipher->GetSecuritySuite() == DLMS_SECURITY_SUITE_V2 ? 48 : 0;
+    CGXPublicKey& key = cipher->GetSigningKeyPair().first;
+    CGXByteBuffer message, signature;
+    message.SetUInt8(0);
+    message.SetUInt8(8);
+    message.Set(settings.GetSourceSystemTitle().GetData(), 8);
+    message.SetUInt8(8);
+    message.Set(cipher->GetSystemTitle().GetData(), 8);
+    message.SetUInt16(0);
+    unsigned long length, size;
+    if (width == 0 || key.GetRawValue().GetSize() != 1 + width * 2 ||
+        !packet.Compare(message.GetData(), message.GetSize()) ||
+        GXHelpers::GetObjectCount(packet, length) != 0 || length == 0 || length > packet.Available())
+    {
+        return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+    }
+    unsigned long header = message.GetSize();
+    message.Set(packet.GetData() + packet.GetPosition(), length);
+    packet.SetPosition(packet.GetPosition() + length);
+    if (GXHelpers::GetObjectCount(packet, size) != 0 || size != 2 * width || size != packet.Available())
+    {
+        return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+    }
+    signature.Set(packet.GetData() + packet.GetPosition(), size);
+    CGXEcdsa verifier(key);
+    bool valid = false;
+    if (verifier.Verify(signature, message, valid) != 0 || !valid)
+    {
+        return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+    }
+    packet.Clear();
+    packet.Set(message.GetData() + header, length);
+    packet.SetPosition(1);
+    DLMS_COMMAND command = (DLMS_COMMAND)packet.GetData()[0];
+    if (cipher->GetSecurity() != DLMS_SECURITY_NONE)
+    {
+        bool dedicated = cipher->GetDedicatedKey().GetSize() != 0;
+        DLMS_COMMAND expected;
+        if (command == (dedicated ? DLMS_COMMAND_GENERAL_DED_CIPHERING : DLMS_COMMAND_GENERAL_CIPHERING))
+        {
+            expected = DLMS_COMMAND_ACCESS_REQUEST;
+            // Decode the compact length + security header without a second title.
+            packet.SetUInt8(0, DLMS_COMMAND_GLO_GET_REQUEST);
+        }
+        else if (command == (dedicated ? DLMS_COMMAND_DED_GET_REQUEST : DLMS_COMMAND_GLO_GET_REQUEST))
+            expected = DLMS_COMMAND_GET_REQUEST;
+        else if (command == (dedicated ? DLMS_COMMAND_DED_SET_REQUEST : DLMS_COMMAND_GLO_SET_REQUEST))
+            expected = DLMS_COMMAND_SET_REQUEST;
+        else if (command == (dedicated ? DLMS_COMMAND_DED_METHOD_REQUEST : DLMS_COMMAND_GLO_METHOD_REQUEST))
+            expected = DLMS_COMMAND_METHOD_REQUEST;
+        else
+            return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+        packet.SetPosition(0);
+        int ret = UnprotectPdu(settings, settings.GetSourceSystemTitle(),
+            dedicated ? cipher->GetDedicatedKey() : cipher->GetBlockCipherKey(), packet, true, true);
+        if (ret != 0)
+            return ret;
+        unsigned char inner;
+        if (packet.GetUInt8(&inner) != 0 || inner != expected)
+            return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+        command = expected;
+    }
+    if (command != DLMS_COMMAND_ACCESS_REQUEST && command != DLMS_COMMAND_GET_REQUEST &&
+        command != DLMS_COMMAND_SET_REQUEST && command != DLMS_COMMAND_METHOD_REQUEST)
+        return DLMS_ERROR_CODE_INVALID_DECIPHERING_ERROR;
+    data.SetCommand(command);
+    data.SetCipheredCommand(DLMS_COMMAND_GENERAL_SIGNING);
+    return 0;
+}
+
 int CGXDLMS::GetPdu(
     CGXDLMSSettings& settings,
     CGXReplyData& data)
 {
+    if (settings.m_PduDepth >= 64)
+    {
+        return DLMS_ERROR_CODE_INVALID_PARAMETER;
+    }
+    // Restore the session depth on every return and exception.
+    struct PduScope
+    {
+        unsigned char& depth;
+        explicit PduScope(unsigned char& current) : depth(current) { ++depth; }
+        ~PduScope() { --depth; }
+    } scope(settings.m_PduDepth);
     int ret = DLMS_ERROR_CODE_OK;
     unsigned char ch;
     DLMS_COMMAND cmd = data.GetCommand();
@@ -3337,6 +3497,10 @@ int CGXDLMS::GetPdu(
         case DLMS_COMMAND_INFORMATION_REPORT:
             // Client handles this.
             break;
+        case DLMS_COMMAND_GENERAL_SIGNING:
+            if ((data.GetMoreData() & DLMS_DATA_REQUEST_TYPES_FRAME) == 0)
+                ret = VerifySignedAccess(settings, data);
+            break;
         case DLMS_COMMAND_GENERAL_CIPHERING:
             ret = HandleGeneralCiphering(settings, data);
             break;
@@ -3380,6 +3544,7 @@ int CGXDLMS::GetPdu(
             case DLMS_COMMAND_GLO_GET_REQUEST:
             case DLMS_COMMAND_GLO_SET_REQUEST:
             case DLMS_COMMAND_GLO_METHOD_REQUEST:
+            case DLMS_COMMAND_GENERAL_SIGNING:
                 data.SetCommand(DLMS_COMMAND_NONE);
                 data.GetData().SetPosition(data.GetCipherIndex());
                 ret = GetPdu(settings, data);

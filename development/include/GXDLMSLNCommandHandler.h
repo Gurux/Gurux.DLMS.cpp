@@ -41,8 +41,14 @@
 #include "GXDLMSConnectionEventArgs.h"
 
 
+class CGXDLMSValueEventArg;
+
 class CGXDLMSLNCommandHandler
 {
+    static bool CheckProtection(CGXDLMSSettings& settings, CGXDLMSServer* server,
+        CGXDLMSValueEventArg* event, unsigned char command, bool& sign);
+    static int WriteList(CGXDLMSSettings& settings, CGXDLMSServer* server,
+        CGXByteBuffer& data, CGXByteBuffer& reply, unsigned char invoke, unsigned char command, bool action);
     /**
  * Handle get request normal command.
  *

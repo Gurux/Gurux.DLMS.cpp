@@ -78,6 +78,9 @@ private:
      * Reply data.
      */
     CGXByteBuffer m_ReplyData;
+    CGXByteBuffer m_SignedBlocks;
+    unsigned short m_SignedBlockNumber;
+    int NextSignedBlock(CGXByteBuffer* ack);
 
     /**
      * Long get or read transaction information.
@@ -295,6 +298,10 @@ protected:
     * @return Access mode.
     */
     virtual DLMS_ACCESS_MODE GetAttributeAccess(CGXDLMSValueEventArg* arg) = 0;
+
+    // Association LN v3 protection flags for the current attribute or method.
+    // Keep these separate from legacy authenticated access enum values.
+    virtual unsigned char GetAccessProtection(CGXDLMSValueEventArg*) { return 0; }
 
     /**
     * Get method access mode.

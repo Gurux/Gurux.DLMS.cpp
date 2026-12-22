@@ -36,19 +36,22 @@
 #ifndef DLMS_IGNORE_IP6_SETUP
 //Constructor.
 CGXDLMSIp6Setup::CGXDLMSIp6Setup() :
-    CGXDLMSObject(DLMS_OBJECT_TYPE_IP6_SETUP, "0.0.25.7.0.255", 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IP6_SETUP, "0.0.25.7.0.255", 0),
+    m_PrimaryDNSAddress(), m_SecondaryDNSAddress()
 {
 }
 
 //SN Constructor.
 CGXDLMSIp6Setup::CGXDLMSIp6Setup(std::string ln, unsigned short sn) :
-    CGXDLMSObject(DLMS_OBJECT_TYPE_IP6_SETUP, ln, sn)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IP6_SETUP, ln, sn),
+    m_PrimaryDNSAddress(), m_SecondaryDNSAddress()
 {
 }
 
 //LN Constructor.
 CGXDLMSIp6Setup::CGXDLMSIp6Setup(std::string ln) :
-    CGXDLMSObject(DLMS_OBJECT_TYPE_IP6_SETUP, ln, 0)
+    CGXDLMSObject(DLMS_OBJECT_TYPE_IP6_SETUP, ln, 0),
+    m_PrimaryDNSAddress(), m_SecondaryDNSAddress()
 {
 }
 

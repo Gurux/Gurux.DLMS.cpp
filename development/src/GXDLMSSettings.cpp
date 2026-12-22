@@ -31,6 +31,7 @@ CGXDLMSSettings::CGXDLMSSettings(bool isServer) :
     // PLC member construction reads the owning session's transport defaults.
     m_InterfaceType(DLMS_INTERFACE_TYPE_HDLC),
     m_Server(isServer),
+    m_PduDepth(0),
     m_PlcSettings(this)
 {
 #ifdef USE_COMPRESSION

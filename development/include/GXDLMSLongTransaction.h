@@ -60,6 +60,8 @@ private:
     CGXByteBuffer m_Data;
 
 public:
+    bool SignResponse;
+    bool SignedRequest;
 
     /**
      * Constructor.
@@ -69,7 +71,8 @@ public:
      * @param data
      */
     CGXDLMSLongTransaction(CGXDLMSValueEventCollection& targets,
-                           DLMS_COMMAND command, CGXByteBuffer& data)
+                           DLMS_COMMAND command, CGXByteBuffer& data) :
+        SignResponse(false), SignedRequest(false)
     {
         m_Targets.insert(m_Targets.end(), targets.begin(), targets.end());
         targets.clear();
@@ -84,7 +87,8 @@ public:
  * @param command
  * @param data
  */
-    CGXDLMSLongTransaction(DLMS_COMMAND command, CGXByteBuffer& data)
+    CGXDLMSLongTransaction(DLMS_COMMAND command, CGXByteBuffer& data) :
+        SignResponse(false), SignedRequest(false)
     {
         m_Command = command;
         m_Data.Set(&data, data.GetPosition());

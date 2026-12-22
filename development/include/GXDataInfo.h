@@ -50,6 +50,7 @@ private:
     DLMS_DATA_TYPE m_Type;
     // Is data parsed to the end.
     bool m_Complete;
+    unsigned char m_Depth;
 #ifndef DLMS_IGNORE_XML_TRANSLATOR
     CGXDLMSTranslatorStructure* m_xml;
 #endif //DLMS_IGNORE_XML_TRANSLATOR
@@ -60,8 +61,12 @@ public:
         : m_xml(NULL)
 #endif //DLMS_IGNORE_XML_TRANSLATOR
     {
+        m_Depth = 0;
         Clear();
     }
+
+    unsigned char GetDepth() const { return m_Depth; }
+    void SetDepth(unsigned char depth) { m_Depth = depth; }
 
     // Get Last array index.
     int GetIndex()

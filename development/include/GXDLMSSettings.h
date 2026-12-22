@@ -147,6 +147,8 @@ class CGXDLMSSettings
 
     // Is this server or client.
     bool m_Server;
+    friend class CGXDLMS;
+    unsigned char m_PduDepth;
 
     // HDLC connection settings.
     CGXDLMSLimits m_HdlcSettings;

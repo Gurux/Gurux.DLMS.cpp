@@ -68,7 +68,7 @@ class GXHelpers
     static int GetDataTypes(
         CGXByteBuffer& buff,
         std::vector<CGXDLMSVariant>& cols,
-        int len);
+        int len, int depth);
     static int AppendDataTypeAsXml(
         std::vector<CGXDLMSVariant>& cols,
         CGXDataInfo info);

@@ -307,6 +307,8 @@ public:
     /**
      * Returns ciphered DLMS Command.
      */
+    bool SignResponse;
+
     unsigned char GetCipheredCommand()
     {
         return m_CipheredCommand;
